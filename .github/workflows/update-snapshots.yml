@@ -40,10 +40,16 @@ jobs:
           pattern="@visual"
           [ -n "$ONLY" ] && pattern="(?=.*@visual)(?=.*${ONLY})"
           npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
+      # Upload only this device's baselines: every checkout holds all devices' files, and merging
+      # whole folders would let one job's stale copies overwrite another job's fresh ones.
+      - name: Collect this device's baselines
+        run: |
+          mkdir -p out
+          find snapshots -name "*--${{ matrix.project }}.png" -exec cp --parents {} out/ \;
       - uses: actions/upload-artifact@v5
         with:
           name: snapshots-${{ matrix.project }}
-          path: snapshots
+          path: out
           retention-days: 3
 
   commit:
@@ -55,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
-        with: { pattern: snapshots-*, path: snapshots, merge-multiple: true }
+        with: { pattern: snapshots-*, path: ., merge-multiple: true }
       - run: |
           git add snapshots
           if git diff --cached --quiet; then echo "Baselines unchanged"; exit 0; fi
