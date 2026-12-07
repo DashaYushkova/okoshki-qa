@@ -6,17 +6,11 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 | # | Where | Severity | Finding | Test |
 |---|---|---|---|---|
-| 1 | «Офлайн-субботы» | **High (data loss)** | An answer typed into the logbook is saved only when you press «Дальше»/«Назад» or switch tab/language. If the app is closed, reloaded or killed by the phone while you are typing, the text is lost. «Год с собой» and «Итоги» save on every keystroke. | `subboty.stand.logbook.spec.ts` → *known issue: a half-written answer survives a reload* |
-| 2 | «Офлайн-субботы» | Medium (a11y) | White text on the red primary buttons (`#e8453c`) has ~3.6:1 contrast; WCAG AA needs 4.5:1 for 16 px text. Small grey captions on the beige pass (seat label, statistics captions) are also below 4.5:1. | `subboty.stand.quality.spec.ts` → *known issue: primary red buttons meet AA contrast* |
-| 3 | «Слово дня» | Medium (functional, small phones) | On 320 px Android phones (Galaxy S9+ class) the hint box under the pad (~390 px wide) stretches the page, and the **EN button ends up off-screen**, so English can't be chosen; on 360 px phones (Galaxy S24) it sticks out by ~4 px. On 320–375 px iPhones the page is also wider than the screen. | `slovo.*` → *the language switch is fully on screen*, *the page is no wider than a small phone* |
-| 4 | «Год с собой» | Low (a11y) | WCAG 2.5.3 *Label in Name*: the RU/EN buttons are announced as "Русский"/"English" and month tabs as "Январь" while they show "RU"/"EN"/"Янв". Voice-control users saying "click RU" may miss. | `god.stand.a11y.spec.ts` → *known issue: visible button text is part of the accessible name* |
-| 5 | «Офлайн-субботы» | Low (a11y) | The stacked boarding passes are a button named only "Мои посадочные талоны" while it shows pass text (2.5.3). | recorded in `known-issues.ts` |
-| 6 | «Слово дня» | Low (SEO) | The social preview has no `og:url`, `og:image:width`, `og:image:height`, `og:image:alt` (the other pages have them), so some messengers build a weaker preview. | `slovo.static.spec.ts` → *known issue: the social preview misses og:url…* |
-| 7 | Hub | Low (layout, 320 px) | «Календари для рефлексии»: "для рефлексии" is glued with a no-break space and is ~5 px too wide on 320 px screens (iPhone SE in Safari, Galaxy S9+ in Chrome), so the page scrolls sideways. | `hub.layout.spec.ts` → *known issue: the Russian heading fits a 320 px screen* |
-| 8 | «Итоги года» | Low (a11y) · **planned for January 2027** | Door buttons are named "Окно N, откроется N декабря" while showing only the number (WCAG 2.5.3). | `itogi.spec.ts` → *known issue: door names include their visible number* |
-
-Since 7 Dec 2026 «Итоги года» lives on okoshki.space/itogi/ (a copy; the original at
-dashayushkova.github.io/itogi/ is never changed). Its fix is planned for January 2027, in the copy.
+| 1 | «Офлайн-субботы» | Medium (functional) | The Baggage tab switches to check-in mode only on Saturday from 4:00 (`bagTab()`), a leftover of the old 4:00 boarding. While a flight is already open — on Friday 1 January (the first flight boards early) and on any Saturday 0:00–4:00 — it shows the Sunday «Выдача багажа» screen, so items can be ticked as received before the flight has even landed. | `subboty.stand.baggage.spec.ts` → *known issue: on Friday 1 January… / on Saturday at 1:00…* |
+| 2 | Hub, «Слово дня», «Офлайн-субботы», «Итоги года» | Low (i18n) | Switching the language on a page opened as `?lang=en` leaves `?lang=en` in the address, so a reload (or pull-to-refresh) brings English back. «Год с собой» updates the address and keeps the choice. | `*.i18n.spec.ts` → *known issue: a language picked on the page survives a reload…* |
+| 3 | «Офлайн-субботы» | Low (a11y) | The «Как это работает» guide is `aria-modal` but keeps no focus inside: Tab moves to the covered page, and Escape no longer closes the guide once focus has left it (WCAG 2.4.3). | `subboty.stand.guide.spec.ts` → *known issue: Tab stays inside the guide…* |
+| 4 | «Офлайн-субботы» | Low (a11y) | After the guide closes, focus falls back to `<body>` instead of the button that opened it. | `subboty.stand.guide.spec.ts` → *known issue: closing the guide returns focus…* |
+| 5 | «Офлайн-субботы» | Low (a11y) | The envelope in the seat pocket (`button.env`) is named «Достать конверт» but shows «рейс 01» (WCAG 2.5.3), since 7 Dec 2026. | `subboty.stand.quality.spec.ts` → *known issue: the envelope is named…* |
 
 ## Observations (not defects, worth a decision)
 
@@ -27,6 +21,9 @@ dashayushkova.github.io/itogi/ is never changed). Its fix is planned for January
   «Офлайн-субботы» always start in Russian (a deliberate choice in their code).
 - **Restoring a backup in «Офлайн-субботы»** switches to the tab that was open when the backup was saved.
   Backups are saved from the Board tab, so in practice you land back there and see the message.
+- **Test stand of «Офлайн-субботы» (not the calendar): «Суббота →»** jumps to 10:00 of the next flight that
+  has not opened yet: from 31 December it lands on Friday 1 January, and from Friday it skips Saturday 2
+  January. Covered by *known issue (stand)* tests in `subboty.stand.flight.spec.ts`.
 - **Test stand of «Офлайн-субботы» (not the calendar):** after «Пример», the stacked boarding passes
   sit above the fixed test panel on 360–412 px phones (Pixel 7, Pixel 10 Pro XL, Galaxy S24), so
   «Сначала» can't be tapped until you scroll. Tests press the panel buttons directly.
@@ -34,6 +31,14 @@ dashayushkova.github.io/itogi/ is never changed). Its fix is planned for January
   month tabs do the same job at full size, which satisfies WCAG 2.5.8's "equivalent" exception.
 
 ## Resolved
+
+- **7 Dec 2026 — the whole first bug report was fixed the same day:** logbook text lost on reload
+  («Офлайн-субботы»; now saved while typing and on `pagehide`/`visibilitychange`), red buttons, grey captions
+  and the «Как это работает» link below 4.5:1 contrast, the boarding-pass stack and «Год с собой» buttons
+  (RU/EN, month tabs, day doors) named differently from what they show, «Итоги года» door names (planned for
+  January, fixed early), «Слово дня» hint wider than small phones (EN button off-screen at 320 px) and its
+  missing `og:url`/image tags, and the hub heading overflowing 320 px screens. Their tests are regular
+  checks now.
 
 - **7 Dec 2026 — "no analytics" vs. Cloudflare Web Analytics.** Production pages load Cloudflare's
   cookieless visit counter (`static.cloudflareinsights.com`, `POST /cdn-cgi/rum`) while the privacy notes

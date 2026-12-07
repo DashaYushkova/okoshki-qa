@@ -1,0 +1,208 @@
+import { test, expect } from '../../src/fixtures/test';
+import type { Page } from '@playwright/test';
+import { readStorage } from '../../src/utils/storage';
+import { axeViolations } from '../../src/utils/a11y';
+import { horizontalOverflow, settle, smallTapTargets } from '../../src/utils/layout';
+import { landedFlights, openStand, T } from './helpers';
+
+/**
+ * «Как это работает»: a four-step guide (Взлёт, Багаж, Посадка, Табло). It opens by itself over the page on
+ * a first visit until it is closed once (S.ui.how), and can be reopened from the cover and from the Board.
+ */
+const STEPS = {
+  ru: { title: 'Как это работает', of: (n: number) => `${n} из 4`, steps: ['Взлёт', 'Багаж', 'Посадка', 'Табло'], next: 'Дальше', back: 'Назад', done: 'Понятно', close: 'Закрыть подсказку', note: 'Ответы хранятся только на этом устройстве' },
+  en: { title: 'How it works', of: (n: number) => `${n} of 4`, steps: ['Take-off', 'Baggage', 'Landing', 'Board'], next: 'Next', back: 'Back', done: 'Got it', close: 'Close the guide', note: 'Answers are stored only on this device' },
+} as const;
+
+const seen = async (page: Page) => ((await readStorage<{ ui?: { how?: number } }>(page, 'subboty-2027', { stand: true }))?.ui?.how ?? 0) === 1;
+
+test.describe('Офлайн-субботы · guide «Как это работает» @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const lang of ['ru', 'en'] as const) {
+    const L = STEPS[lang];
+
+    test.describe(lang.toUpperCase(), () => {
+      test('opens by itself on the first visit, as a modal dialog on step 1 of 4', async ({ page }) => {
+        const s = await openStand(page, T.newYearsEve, { lang, guide: true });
+        await expect(s.guideDialog).toBeVisible();
+        await expect(s.guideDialog).toHaveAttribute('aria-modal', 'true');
+        await expect(s.guideDialog).toHaveAccessibleName(L.title);
+        await expect(s.guideCounter).toHaveText(`${L.title} · ${L.of(1)}`);
+        await expect(s.guideStep).toHaveText(L.steps[0]);
+        await expect(s.guideBack).toHaveCount(0);
+        await expect(s.guideNext).toHaveText(L.next);
+        await expect(s.guideClose).toHaveAccessibleName(L.close);
+        await expect(page.locator('.sheet.how .howpic')).toHaveAttribute('aria-hidden', 'true');
+      });
+
+      test('walks through the four steps forwards and back', async ({ page }) => {
+        const s = await openStand(page, T.newYearsEve, { lang, guide: true });
+        for (let k = 0; k < 4; k++) {
+          await expect(s.guideStep).toHaveText(L.steps[k]);
+          await expect(s.guideCounter).toContainText(L.of(k + 1));
+          await expect(page.locator('.sheet.how .dots i.on')).toHaveCount(k + 1);
+          await expect(page.locator('.sheet.how .dots i')).toHaveCount(4);
+          if (k < 3) await s.guideNext.click();
+        }
+        await expect(s.guideNext).toHaveText(L.done);
+        await expect(page.locator('.sheet.how .note')).toContainText(L.note);
+        await s.guideBack.click();
+        await expect(s.guideStep).toHaveText(L.steps[2]);
+        await expect(page.locator('.sheet.how .note')).toHaveCount(0);
+      });
+
+      test(`«${L.done}» on the last step closes it for good`, async ({ page }) => {
+        const s = await openStand(page, T.newYearsEve, { lang, guide: true });
+        for (let k = 0; k < 4; k++) await s.guideNext.click();
+        await expect(s.guide).toHaveCount(0);
+        expect(await seen(page)).toBe(true);
+        await s.reload();
+        await page.waitForTimeout(300);
+        await expect(s.guide).toHaveCount(0);
+      });
+    });
+  }
+
+  for (const [how, close] of [
+    ['×', async (p: Page) => p.locator('.sheet.how [data-hx]').click()],
+    ['Escape', async (p: Page) => p.keyboard.press('Escape')],
+    ['a tap outside the card', async (p: Page) => p.locator('.sheet.how').click({ position: { x: 4, y: 4 } })],
+  ] as const) {
+    test(`closes with ${how}, is remembered and stays closed after a reload`, async ({ page }) => {
+      const s = await openStand(page, T.newYearsEve, { guide: true });
+      await expect(s.guideDialog).toBeVisible();
+      await close(page);
+      await expect(s.guide).toHaveCount(0);
+      expect(await seen(page)).toBe(true);
+      await s.reload();
+      await page.waitForTimeout(300);
+      await expect(s.guide).toHaveCount(0);
+    });
+  }
+
+  test('a tap inside the card does not close it', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    await page.locator('.sheet.how h2').click();
+    await expect(s.guideDialog).toBeVisible();
+    expect(await seen(page)).toBe(false);
+  });
+
+  test('the page underneath cannot be used while it is open', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    await expect(s.guideDialog).toBeVisible();
+    // the start button sits under the overlay: a tap lands on the guide, not on the calendar
+    const start = s.button(/Получить посадочный талон/);
+    await start.click({ trial: true, timeout: 1500 }).then(() => { throw new Error('the start button was clickable under the guide'); }, () => undefined);
+  });
+
+  test('takes focus when it opens', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    await expect(s.guideDialog).toBeFocused();
+  });
+
+  test('opens from the cover link with the keyboard', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
+    const s = await openStand(page, T.newYearsEve);
+    await s.app.getByRole('button', { name: 'Как это работает' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(s.guideDialog).toBeFocused();
+  });
+
+  test('known issue: Tab stays inside the guide while it is open', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
+    test.fail(true, 'No focus trap: Tab moves to the covered page, where Escape no longer closes the guide — see docs/FINDINGS.md');
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    await expect(s.guideDialog).toBeFocused();
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet.how')), `after Tab ×${i + 1}`).toBe(true);
+    }
+  });
+
+  test('known issue: closing the guide returns focus to the button that opened it', async ({ page }) => {
+    test.fail(true, 'Focus falls back to <body> after closing — see docs/FINDINGS.md');
+    const s = await openStand(page, T.newYearsEve);
+    const link = s.app.getByRole('button', { name: 'Как это работает' });
+    await link.click();
+    await page.keyboard.press('Escape');
+    await expect(s.guide).toHaveCount(0);
+    await expect(link).toBeFocused();
+  });
+
+  test('reopens on step 1 from the cover link', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.app.getByRole('button', { name: 'Как это работает' }).click();
+    await expect(s.guideDialog).toBeVisible();
+    await expect(s.guideStep).toHaveText('Взлёт');
+    await s.guideClose.click();
+    await expect(s.guide).toHaveCount(0);
+  });
+
+  test('reopens from the button in the backup block on the Board', async ({ page }) => {
+    const s = await openStand(page, T.firstSunday, { state: landedFlights(1) });
+    await s.tab('Табло').click();
+    await s.app.locator('[data-act="how"]').filter({ hasText: 'Как это работает' }).click();
+    await expect(s.guideDialog).toBeVisible();
+    await expect(s.guideStep).toHaveText('Взлёт');
+  });
+
+  test('a reopened guide that is closed again does not come back', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.app.getByRole('button', { name: 'Как это работает' }).click();
+    await page.keyboard.press('Escape');
+    await s.reload();
+    await page.waitForTimeout(300);
+    await expect(s.guide).toHaveCount(0);
+  });
+
+  test('also opens over a calendar that is already in use, until it is seen once', async ({ page }) => {
+    const s = await openStand(page, T.firstSunday, { state: landedFlights(2), guide: true });
+    await expect(s.guideDialog).toBeVisible();
+  });
+
+  test('does not appear after «Пример», but comes back after «Сначала»', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.pressStand(s.demo);
+    await page.waitForTimeout(300);
+    await expect(s.guide).toHaveCount(0);
+    await s.pressStand(s.reset);
+    await expect(s.guideDialog).toBeVisible();
+    await expect(s.guideStep).toHaveText('Взлёт');
+  });
+
+  test('switching language while it is closed keeps it closed', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.langButton('en').click();
+    await page.waitForTimeout(300);
+    await expect(s.guide).toHaveCount(0);
+  });
+
+  test.describe('quality @a11y @ui', () => {
+    test('no serious WCAG violations on any step', async ({ page }, testInfo) => {
+      const s = await openStand(page, T.newYearsEve, { guide: true });
+      for (let k = 0; k < 4; k++) {
+        expect(await axeViolations(page, testInfo, { known: 'subboty', include: '.sheet.how' }), `step ${k + 1}`).toEqual([]);
+        if (k < 3) await s.guideNext.click();
+      }
+    });
+
+    test('fits the screen and its buttons are big enough to tap', async ({ page }) => {
+      const s = await openStand(page, T.newYearsEve, { guide: true });
+      for (let k = 0; k < 4; k++) {
+        expect(await horizontalOverflow(page), `step ${k + 1}`).toEqual([]);
+        const card = (await s.guideDialog.boundingBox())!;
+        const vh = page.viewportSize()!.height;
+        expect(card.y + card.height, `step ${k + 1} card bottom`).toBeLessThanOrEqual(vh + 1);
+        if (k < 3) await s.guideNext.click();
+      }
+      expect(await smallTapTargets(page, '.sheet.how')).toEqual([]);
+    });
+
+    test('visual: step 1 @visual', async ({ page }) => {
+      await openStand(page, T.newYearsEve, { guide: true });
+      await settle(page);
+      await expect(page).toHaveScreenshot('subboty-guide-step1.png');
+    });
+  });
+});

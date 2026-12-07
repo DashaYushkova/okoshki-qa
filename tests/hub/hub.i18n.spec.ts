@@ -111,13 +111,26 @@ test.describe('Hub · languages @i18n', () => {
     expect(await readStorage(page, 'god-lang')).toBeNull();
   });
 
-  test('«Итоги года» is Russian-only and hidden on the English page', async ({ page }) => {
+  test('«Итоги года» is on both pages: itogi/ in Russian, itogi/?lang=en in English', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
     await expect(hub.itogi).toBeVisible();
+    await expect(hub.itogi).toHaveAttribute('href', 'itogi/');
+    await expect(hub.itogi).toContainText('Итоги года');
     await hub.switchTo('en');
-    await expect(hub.itogi).toBeHidden();
-    await expect(hub.cards.filter({ visible: true })).toHaveCount(2);
+    await expect(hub.itogi).toBeVisible();
+    await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
+    await expect(hub.itogi).toContainText('Year in Review');
+    await expect(hub.itogi).not.toContainText(/In Russian only/i);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount(3);
+  });
+
+  test('the English hub opened directly also shows «Year in Review»', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open({ lang: 'en' });
+    await expect(hub.itogi).toBeVisible();
+    await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
+    await expect(hub.cards.filter({ visible: true })).toHaveCount(3);
   });
 
   test('calendar links carry the chosen language', async ({ page }) => {
@@ -166,5 +179,14 @@ test.describe('Hub · languages @i18n', () => {
     await page.waitForURL(/\/\?lang=en$/);
     expect(await page.locator('html').getAttribute('lang')).toBe('en');
     await expect(page.locator('h1')).toHaveText('Calendars for reflection');
+  });
+
+  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
+    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+    const hub = new HubPage(page);
+    await hub.open({ lang: 'en' });
+    await hub.switchTo('ru');
+    await hub.reload();
+    expect(await hub.htmlLang()).toBe('ru');
   });
 });

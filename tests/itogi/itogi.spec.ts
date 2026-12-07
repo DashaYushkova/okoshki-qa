@@ -103,6 +103,35 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
       expect(await doorStates(page)).toBe('D' + 'L'.repeat(30));
     });
 
+    test('an answered door is named «date: title, записано» (the name itself is never read out here)', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('ответ');
+      await page.keyboard.press('Escape');
+      const name = (await it.door(1).getAttribute('aria-label')) ?? '';
+      // booleans only, so a failure never prints the window title
+      expect(name.endsWith(', записано'), 'ends with ", записано"').toBe(true);
+      expect(name.includes('есть ответ'), 'no old ", есть ответ"').toBe(false);
+      expect(/^\S+, 1 декабря: /.test(name), 'starts with the weekday and date').toBe(true);
+    });
+
+    test('the hub lights one window and counts the answer after window 1 is opened here', async ({ page }) => {
+      test.skip(new URL(ITOGI_URL).origin !== new URL(BASE_URL).origin, 'only when «Итоги» shares okoshki.space with the hub');
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      await page.keyboard.press('Escape');
+      await page.goto(`${BASE_URL}/?lang=ru`);
+      await expect(page.locator('#mItogi')).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 0.');
+      await expect(page.locator('#pItogi .doors i.on')).toHaveCount(1);
+      await page.goto(ITOGI_URL);
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('ответ');
+      await page.keyboard.press('Escape');
+      await page.goto(`${BASE_URL}/?lang=ru`);
+      await expect(page.locator('#mItogi')).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 1.');
+      await expect(page.locator('#pItogi .doors i.on')).toHaveCount(1);
+    });
+
     test('the answer stays on the device after a reload', async ({ page }) => {
       const it = await openItogi(page, at(2026, 12, 1));
       await it.openDoor(1);
@@ -204,8 +233,7 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     expect(await axeViolations(page, testInfo, { known: 'itogi', attach: false })).toEqual([]);
   });
 
-  test('known issue: door names include their visible number (WCAG 2.5.3), planned for January 2027', async ({ page }, testInfo) => {
-    test.fail(true, 'Doors are named "Окно N, откроется N декабря" — fix planned for January 2027, see docs/FINDINGS.md');
+  test('door names include their visible text (WCAG 2.5.3; fixed 7 Dec 2026)', async ({ page }, testInfo) => {
     await openItogi(page, at(2026, 11, 20));
     expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'], attach: false })).toEqual([]);
   });

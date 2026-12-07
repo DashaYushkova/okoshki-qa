@@ -74,4 +74,12 @@ test.describe('Слово дня · languages @i18n', () => {
     await expect(slovo.styleSheet.locator('.topt')).toHaveText(['Paper', 'Neon', 'Glass']);
     await expect(slovo.styleSheet.locator('.sub')).toHaveText('how the calendar looks');
   });
+
+  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
+    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+    const slovo = await openStand(page, 5, { lang: 'en' });
+    await slovo.press(slovo.langButton('ru'));
+    await slovo.reload();
+    expect(await slovo.htmlLang()).toBe('ru');
+  });
 });

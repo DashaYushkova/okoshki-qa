@@ -1,5 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { KNOWN_LAYOUT } from '../data/known-issues';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage, type Lang } from './BasePage';
 
 export type SlovoTheme = 'paper' | 'neon' | 'glass';
@@ -42,18 +41,12 @@ export class SlovoPage extends BasePage {
   readonly styleClose = this.page.locator('#tsheet button.close');
 
   /**
-   * Press a button, working around two test-tool limits (not calendar defects):
-   *  - where the page is zoomed out by its known overflow (KNOWN_LAYOUT.slovoZoomedOut), Chrome's emulated
-   *    taps miss, so the click is dispatched on the element itself;
-   *  - in WebKit on CI the frosted (backdrop-filter) sheets on big high-DPR screens render too slowly for
-   *    Playwright's "element is stable" check, so finite animations are awaited and the click is forced.
-   * Either way the element must be visible and enabled first.
+   * Press a button, working around a test-tool limit (not a calendar defect): in WebKit on CI the frosted
+   * (backdrop-filter) sheets on big high-DPR screens render too slowly for Playwright's "element is stable"
+   * check, so finite animations are awaited and the click is forced once the element is visible and enabled.
    */
   async press(l: Locator, o: { position?: { x: number; y: number } } = {}) {
-    if (KNOWN_LAYOUT.slovoZoomedOut.projects.includes(test.info().project.name)) {
-      await expect(l).toBeVisible();
-      await l.dispatchEvent('click');
-    } else if (this.page.context().browser()?.browserType().name() === 'webkit') {
+    if (this.page.context().browser()?.browserType().name() === 'webkit') {
       await expect(l).toBeVisible();
       await expect(l).toBeEnabled();
       await this.animationsDone();

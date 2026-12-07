@@ -132,13 +132,15 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
     });
   });
 
-  test('the privacy list discloses the anonymous Cloudflare visit counter in both languages', async ({ page }) => {
+  test('the privacy list says visits are counted only anonymously, in both languages', async ({ page }) => {
     const god = await openStand(page, 3);
     const priv = page.locator('ul[data-i="priv"]');
-    await expect(priv).toContainText('посещения считаются только анонимно (Cloudflare Web Analytics, без cookies)');
+    await expect(priv).toContainText('посещения считаются только анонимно.');
     await expect(priv).toContainText('шрифты Google Fonts и анонимный счётчик посещений Cloudflare');
+    await expect(priv).not.toContainText('Web Analytics');
     await god.langButton('en').click();
-    await expect(priv).toContainText('visits are counted only anonymously (Cloudflare Web Analytics, no cookies)');
+    await expect(priv).toContainText('visits are counted only anonymously.');
+    await expect(priv).not.toContainText('Web Analytics');
     await expect(priv).not.toContainText('no analytics');
   });
 
@@ -146,5 +148,13 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
     await page.goto('/god-s-soboy/en/#today');
     await page.waitForURL(/\/god-s-soboy\/\?lang=en#today$/);
     expect(await page.locator('html').getAttribute('lang')).toBe('en');
+  });
+
+  test('a language picked on the page survives a reload of a ?lang=en address (the address follows the switch)', async ({ page }) => {
+    const god = await openStand(page, 3, { lang: 'en' });
+    await god.langButton('ru').click();
+    await expect(page).toHaveURL(/lang=ru/);
+    await god.reload();
+    expect(await god.htmlLang()).toBe('ru');
   });
 });

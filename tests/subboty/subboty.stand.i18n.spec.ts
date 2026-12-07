@@ -50,6 +50,18 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
     await expect(s.app.getByRole('group', { name: 'Обращение' })).toHaveCount(0);
   });
 
+  test('in the header Она / Он sits on the left and RU / EN on the right', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    const g = (await s.app.getByRole('group', { name: 'Обращение' }).boundingBox())!;
+    const l = (await s.app.getByRole('group', { name: /Язык|Language/ }).boundingBox())!;
+    expect(g.x + g.width).toBeLessThanOrEqual(l.x + 1);
+    const bar = (await s.app.locator('.top .bar').boundingBox())!;
+    expect(Math.abs(l.x + l.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+    await s.langButton('en').click();
+    const l2 = (await s.app.getByRole('group', { name: /Язык|Language/ }).boundingBox())!;
+    expect(Math.abs(l2.x + l2.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+  });
+
   test('«Он» is remembered', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve);
     await s.gender('m').click();
@@ -70,5 +82,13 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
     await page.goto('/subboty/en/');
     await page.waitForURL(/\/subboty\/\?lang=en$/);
     expect(await page.locator('html').getAttribute('lang')).toBe('en');
+  });
+
+  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
+    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+    const s = await openStand(page, T.newYearsEve, { lang: 'en' });
+    await s.langButton('ru').click();
+    await s.reload();
+    expect(await s.htmlLang()).toBe('ru');
   });
 });

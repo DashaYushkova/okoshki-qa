@@ -25,6 +25,8 @@ test.describe('Итоги года · static checks @seo @pwa', () => {
   test('its service worker caches under its own name and precaches files that exist', async ({ request }) => {
     const sw = await (await request.get(new URL('sw.js', ITOGI_URL).toString())).text();
     expect(swConst(sw, 'CACHE')).toMatch(/^itogi-v\d+$/);
+    // bumped with every change of the copy: v6 came with the English version (7 Dec 2026)
+    expect(Number(swConst(sw, 'CACHE')!.replace('itogi-v', ''))).toBeGreaterThanOrEqual(6);
     for (const f of swFiles(sw)) expect((await request.get(new URL(f, ITOGI_URL).toString())).status(), f).toBe(200);
   });
 

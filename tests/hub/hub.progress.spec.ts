@@ -7,6 +7,13 @@ import { seedStorage } from '../../src/utils/storage';
  * The hub reads each calendar's progress from the browser (same origin) and shows a personal line
  * under the card. Progress is seeded straight into localStorage, so no calendar content is touched.
  */
+/** «Итоги» progress: windows 1..opened opened, the first `answered` of them with an answer. */
+const itogiState = (opened: number, answered = 0) => {
+  const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
+  for (let d = 1; d <= opened; d++) { o[d] = 1; if (d <= answered) a[d] = { 0: 'ответ' }; }
+  return { opened: o, ans: a };
+};
+
 const godState = (opened: number, answered: number) => {
   const o: Record<string, number> = {}, a: Record<string, Record<string, string>> = {};
   for (let i = 0; i < opened; i++) {
@@ -107,6 +114,69 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 3 окна из 31, с ответами 2.');
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(3);
     });
+    for (const [n, line] of [
+      [1, 'Твои итоги 2026: открыто 1 окно из 31, с ответами 0.'],
+      [4, 'Твои итоги 2026: открыто 4 окна из 31, с ответами 0.'],
+      [12, 'Твои итоги 2026: открыто 12 окон из 31, с ответами 0.'],
+      [31, 'Твои итоги 2026: открыто 31 окно из 31, с ответами 0.'],
+    ] as const) {
+      test(`${n} opened → ${n} lit windows in the card picture`, async ({ page }) => {
+        await page.clock.setSystemTime(at(2026, 12, 31));
+        await seedStorage(page, { 'itogi-2026': itogiState(n) });
+        const hub = new HubPage(page);
+        await hub.open();
+        await expect(hub.mineItogi).toHaveText(line);
+        await expect(hub.picItogi.locator('.doors i')).toHaveCount(32);
+        await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
+        // the lit windows are the first ones, in reading order
+        const on = await hub.picItogi.locator('.doors i').evaluateAll((is) => is.map((i) => i.classList.contains('on')));
+        expect(on.slice(0, n).every(Boolean) && !on.slice(n).some(Boolean)).toBe(true);
+      });
+    }
+
+    test('nothing opened → no line and no lit windows', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 7));
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.mineItogi).toBeEmpty();
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
+    });
+
+    test('answers do not light extra windows', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 7));
+      await seedStorage(page, { 'itogi-2026': itogiState(2, 2) });
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 2 окна из 31, с ответами 2.');
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(2);
+    });
+
+    test('the English hub lights the same windows', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 7));
+      await seedStorage(page, { 'itogi-2026': itogiState(4, 1) });
+      const hub = new HubPage(page);
+      await hub.open({ lang: 'en' });
+      await expect(hub.mineItogi).toHaveText('Your 2026 review: 4 of 31 windows opened, 1 with answers.');
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(4);
+    });
+
+    test('in January the picture still shows last December', async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 1, 20));
+      await seedStorage(page, { 'itogi-2026': itogiState(5) });
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(5);
+    });
+
+    test('from February a new December starts dark', async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 2, 1));
+      await seedStorage(page, { 'itogi-2026': itogiState(5) });
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.mineItogi).toBeEmpty();
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
+    });
+
     test('in January it still counts last December', async ({ page }) => {
       await page.clock.setSystemTime(at(2027, 1, 12));
       await seedStorage(page, { 'itogi-2026': { opened: { 1: 1 }, ans: {} } });

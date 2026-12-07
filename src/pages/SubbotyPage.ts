@@ -33,6 +33,27 @@ export class SubbotyPage extends BasePage {
 
   button(name: string | RegExp, exact = true) { return this.app.getByRole('button', { name, exact }); }
 
+  // «Как это работает»: a four-step guide that opens by itself until it is closed once (S.ui.how).
+  readonly guide = this.page.locator('.sheet.how');
+  readonly guideDialog = this.page.getByRole('dialog', { name: /Как это работает|How it works/ });
+  readonly guideClose = this.page.locator('.sheet.how [data-hx]');
+  readonly guideNext = this.page.locator('.sheet.how .nav [data-hk]').last();
+  readonly guideBack = this.page.locator('.sheet.how .nav .ghost[data-hk]');
+  readonly guideStep = this.page.locator('.sheet.how h2');
+  readonly guideCounter = this.page.locator('.sheet.how .howtop span');
+
+  /** Close the guide if it opens (it does on a first visit); returns whether it was there. */
+  async closeGuide(): Promise<boolean> {
+    try {
+      await this.guide.waitFor({ state: 'visible', timeout: 2500 });
+    } catch {
+      return false;
+    }
+    await this.guideClose.click();
+    await this.guide.waitFor({ state: 'detached' });
+    return true;
+  }
+
   /** A value on the boarding pass, by its small caption: passValue('Без сети') → "6 ч 00". */
   passValue(caption: string) {
     return this.app.locator('.pass .fld').filter({ has: this.page.locator('small', { hasText: new RegExp(`^${caption}$`) }) }).locator('b, button, input').first();

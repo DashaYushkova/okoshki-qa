@@ -51,8 +51,12 @@ test.describe('Год с собой · month grid @e2e', () => {
 
   test('door numbers match their dates', async ({ page }) => {
     const god = await openStand(page, 1);
-    const nums = await god.doors.locator('.in b').allTextContents();
-    expect(nums).toEqual(Array.from({ length: 31 }, (_, i) => String(i + 1)));
+    // the number inside is drawn from data-n (CSS), the one on the closed leaf is text
+    const inner = await god.doors.locator('.in b').evaluateAll((bs) => bs.map((b) => b.getAttribute('data-n')));
+    const leaf = await god.doors.locator('.leaf .tag').allTextContents();
+    const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+    expect(inner).toEqual(days);
+    expect(leaf).toEqual(days);
   });
 
   test('a locked window shakes and says when it opens', async ({ page }) => {
@@ -90,7 +94,9 @@ test.describe('Год с собой · month grid @e2e', () => {
     await expect(god.monthTab(1)).toHaveClass(/\bnow\b/);
     for (let m = 2; m <= 12; m++) {
       await expect(god.monthTab(m)).toHaveAttribute('aria-disabled', 'true');
-      await expect(god.monthTab(m)).toHaveAttribute('aria-label', RU_MONTHS[m - 1]);
+      await expect(god.monthTab(m)).not.toHaveAttribute('aria-label', /./);
+      await expect(god.monthTab(m)).toHaveAttribute('title', RU_MONTHS[m - 1]);
+      await expect(god.monthTab(m)).toHaveAccessibleName(new RegExp(`^${['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'][m - 1]}`));
     }
   });
 

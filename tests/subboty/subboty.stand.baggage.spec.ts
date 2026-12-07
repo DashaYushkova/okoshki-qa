@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
-import { openStarted, T } from './helpers';
+import { openStarted, standHours, T } from './helpers';
 
 /** «Багаж»: everything you wanted to look up online is checked in on Saturday and claimed on Sunday. */
 test.describe('Офлайн-субботы · baggage @e2e', () => {
@@ -41,9 +41,42 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
   test('on Saturday the baggage tab only accepts items', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.tab(/Багаж/).click();
-    await expect(s.app.getByRole('heading', { name: 'Багаж', level: 2 })).toBeVisible();
+    await expect(s.app.getByRole('heading', { name: 'Багаж', exact: true, level: 2 })).toBeVisible();
     await expect(s.app).toContainText('Сегодня только сдаём. Выдача в воскресенье, на ленте и с галочками.');
     await expect(s.app).toContainText('Багажа пока нет.');
+  });
+
+  test('at 4:00 on Saturday the tab is in check-in mode', async ({ page }) => {
+    const s = await openStarted(page, standHours(1, 2, 4));
+    await s.tab(/Багаж/).click();
+    await expect(s.app.getByRole('heading', { name: 'Багаж', exact: true, level: 2 })).toBeVisible();
+  });
+
+  // Boarding opens at midnight since 7 Dec 2026 (the first flight on Friday 1 January), but the tab still
+  // switches to check-in only on Saturday from 4:00, so an open flight shows the Sunday claim screen.
+  for (const [when, hours] of [['on Friday 1 January (the first flight boards early)', standHours(1, 1, 10)], ['on Saturday at 1:00 (boarding opened at midnight)', standHours(1, 9, 1)]] as const) {
+    test(`known issue: ${when} the tab accepts items and offers no claim checkboxes`, async ({ page }) => {
+      test.fail(true, 'bagTab() uses "Saturday from 4:00" for check-in mode — see docs/FINDINGS.md');
+      const s = await openStarted(page, hours);
+      await s.tab(/Багаж/).click();
+      await checkIn(s, 'рецепт');
+      await expect(s.app.getByRole('heading', { name: 'Багаж', exact: true, level: 2 })).toBeVisible({ timeout: 2000 });
+      await expect(s.app.locator('.ltag input[type=checkbox]')).toHaveCount(0);
+      await expect(s.app.getByRole('button', { name: 'Убрать полученное' })).toHaveCount(0);
+    });
+  }
+
+  test('on Friday 1 January items can already be checked in (the first flight is open)', async ({ page }) => {
+    const s = await openStarted(page, standHours(1, 1, 10));
+    await s.tab(/Багаж/).click();
+    await expect(s.app.getByRole('textbox', { name: 'Сдать в багаж' })).toBeVisible();
+  });
+
+  test('after Monday 4:00 the flight is closed: claim only, nothing new can be checked in', async ({ page }) => {
+    const s = await openStarted(page, T.afterFirstClosed);
+    await s.tab(/Багаж/).click();
+    await expect(s.app.getByRole('heading', { name: 'Выдача багажа', exact: true, level: 2 })).toBeVisible();
+    await expect(s.app.getByRole('textbox', { name: 'Сдать в багаж' })).toHaveCount(0);
   });
 
   test('items show their flight number and date', async ({ page }) => {

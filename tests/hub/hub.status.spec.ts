@@ -32,7 +32,7 @@ test.describe('Hub · status chips follow the calendar @e2e', () => {
         const hub = new HubPage(page);
         await hub.open({ lang });
         if (lang === 'ru') await expect(hub.chipItogi).toHaveText(r.itogi[li]);
-        else expect(await hub.chipItogi.textContent()).toBe(r.itogi[li]); // hidden on EN, still translated
+        else await expect(hub.chipItogi).toHaveText(r.itogi[li]); // shown on the English page too since 7 Dec 2026
         await expect(hub.chipGod).toHaveText(r.god[li]);
         await expect(hub.chipSlovo).toHaveText(r.slovo[li]);
       });

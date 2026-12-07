@@ -21,10 +21,12 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Офлайн-субботы (live) @e2e @smoke
 
 - opens on the cover with no stand panel
-- on 20 December the pass counts 12 day(s) to boarding (1 January, 4:00)
-- on 26 December the pass counts 6 day(s) to boarding (1 January, 4:00)
-- on 31 December the pass counts 1 day(s) to boarding (1 January, 4:00)
-- boarding opens on Friday 1 January at 4:00, a day early
+- on 20 December the pass counts 12 day(s) to boarding (1 January, midnight)
+- on 26 December the pass counts 6 day(s) to boarding (1 January, midnight)
+- on 31 December the pass counts 1 day(s) to boarding (1 January, midnight)
+- boarding opens at midnight on Friday 1 January, a day early
+- the opening time is not written anywhere before boarding
+- the guide «Как это работает» opens by itself on the first visit
 - a real take-off and landing on the first Saturday
 - English cover
 - cover: no serious WCAG violations and no overflow
@@ -36,6 +38,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - an empty item is not checked in
 - Enter in the field checks the item in
 - on Saturday the baggage tab only accepts items
+- at 4:00 on Saturday the tab is in check-in mode
+- known issue: on Friday 1 January (the first flight boards early) the tab accepts items and offers no claim checkboxes
+- known issue: on Saturday at 1:00 (boarding opened at midnight) the tab accepts items and offers no claim checkboxes
+- on Friday 1 January items can already be checked in (the first flight is open)
+- after Monday 4:00 the flight is closed: claim only, nothing new can be checked in
 - items show their flight number and date
 - a single item can be removed with ×
 - baggage survives a reload
@@ -71,6 +78,10 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - downloads a weekly Saturday reminder for 2027 at 20:00 by default
 - remembers a custom time
+- an emptied field falls back to the saved time
+- a morning time and a late-evening time both land on Saturday 2 January
+- English: «Remind me at» and an English summary
+- the backup and reminder block also opens the guide
 
 ## Офлайн-субботы · a flight @e2e
 
@@ -88,6 +99,51 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the logbook opens behind the raised shade
 - a cancelled flight is shown after Monday 4:00 if the Saturday was skipped
 
+## Офлайн-субботы · stand time panel @e2e
+
+- the panel shows the stand time and +3 часа / +1 день move it
+- «Суббота →» from Saturday 2 January, noon goes to 10:00 on Saturday 9 January
+- «Суббота →» from Sunday 3 January goes to 10:00 on Saturday 9 January
+- «Суббота →» from Monday 4 January goes to 10:00 on Saturday 9 January
+- known issue (stand): «Суббота →» from New Year’s Eve goes to 10:00 on Saturday 2 January
+- known issue (stand): «Суббота →» from Friday 1 January, noon goes to 10:00 on Saturday 2 January
+
+## Офлайн-субботы · guide «Как это работает» @e2e
+
+- closes with ×, is remembered and stays closed after a reload
+- closes with Escape, is remembered and stays closed after a reload
+- closes with a tap outside the card, is remembered and stays closed after a reload
+- a tap inside the card does not close it
+- the page underneath cannot be used while it is open
+- takes focus when it opens
+- opens from the cover link with the keyboard
+- known issue: Tab stays inside the guide while it is open
+- known issue: closing the guide returns focus to the button that opened it
+- reopens on step 1 from the cover link
+- reopens from the button in the backup block on the Board
+- a reopened guide that is closed again does not come back
+- also opens over a calendar that is already in use, until it is seen once
+- does not appear after «Пример», but comes back after «Сначала»
+- switching language while it is closed keeps it closed
+
+## Офлайн-субботы · guide «Как это работает» @e2e › RU
+
+- opens by itself on the first visit, as a modal dialog on step 1 of 4
+- walks through the four steps forwards and back
+- «Понятно» on the last step closes it for good
+
+## Офлайн-субботы · guide «Как это работает» @e2e › EN
+
+- opens by itself on the first visit, as a modal dialog on step 1 of 4
+- walks through the four steps forwards and back
+- «Got it» on the last step closes it for good
+
+## Офлайн-субботы · guide «Как это работает» @e2e › quality @a11y @ui
+
+- no serious WCAG violations on any step
+- fits the screen and its buttons are big enough to tap
+- visual: step 1 @visual
+
 ## Офлайн-субботы · languages and address @i18n
 
 - ?lang=en opens the English calendar
@@ -95,9 +151,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the language is remembered by this calendar
 - no Russian is left on the English pages
 - the she/he switch exists only in Russian
+- in the header Она / Он sits on the left and RU / EN on the right
 - «Он» is remembered
 - switching language mid-logbook keeps the typed answer
 - /subboty/en/ redirects to the English calendar
+- known issue: a language picked on the page survives a reload of a ?lang=en address
 
 ## Офлайн-субботы · logbook @e2e
 
@@ -108,11 +166,23 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the pull question offers six reasons as toggles plus free text
 - the rating is a group of five toggles, with a turbulence ↔ soft landing scale
 - the surprise envelope slides out of the seat pocket
+- a taken-out envelope stays a letter after a reload
+- the bonus letter in English
 - «Изменить» reopens a finished log with its answers
 - «Начать рейс заново» asks once more before wiping the flight
-- the log can be edited until Monday 4:00
+- the log can be edited until the end of Sunday (it closes on Monday at 4:00)
 - the form of address changes the questions (Она → Он)
-- known issue: a half-written answer survives a reload
+- a half-written answer survives a reload (fixed 7 Dec 2026: was lost until «Дальше»)
+- a half-written answer in a later question survives a reload too
+- a half-written answer is kept when the page is hidden (phone locked, app switched)
+
+## Офлайн-субботы · the envelope in the seat pocket @ui
+
+- wiggles now and then so it looks tappable
+
+## Офлайн-субботы · the envelope in the seat pocket @ui › with reduced motion
+
+- stays still
 
 ## Офлайн-субботы · offline (the whole point of the calendar) @pwa
 
@@ -124,8 +194,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - cover: no serious WCAG violations
 - flight: no serious WCAG violations
 - logbook: no serious WCAG violations
+- seat pocket and letter: no serious WCAG violations
+- known issue: the envelope is named with the text it shows (WCAG 2.5.3)
 - board: no serious WCAG violations
-- known issue: primary red buttons meet AA contrast
+- primary red buttons meet AA contrast (fixed 7 Dec 2026: was 3.9:1)
+- the «Как это работает» link on the cover meets AA contrast (fixed 7 Dec 2026: was 2.95:1)
 - tabs use the tablist pattern
 - the app region announces changes politely
 - the flight card is a modal dialog that takes focus

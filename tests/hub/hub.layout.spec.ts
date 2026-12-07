@@ -2,9 +2,6 @@ import { test, expect } from '../../src/fixtures/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { horizontalOverflow } from '../../src/utils/layout';
-import { KNOWN_LAYOUT } from '../../src/data/known-issues';
-
-const known = KNOWN_LAYOUT.hubTitle320;
 
 test.describe('Hub · responsive layout @ui', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,20 +9,22 @@ test.describe('Hub · responsive layout @ui', () => {
   });
 
   for (const lang of ['ru', 'en'] as const) {
-    test(`nothing sticks out horizontally · ${lang.toUpperCase()}`, async ({ page }, testInfo) => {
+    test(`nothing sticks out horizontally · ${lang.toUpperCase()}`, async ({ page }) => {
       const hub = new HubPage(page);
       await hub.open({ lang });
-      const ignore = known.projects.includes(testInfo.project.name) ? [known.selector] : [];
-      expect(await horizontalOverflow(page, ignore)).toEqual([]);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
   }
 
-  test('known issue: the Russian heading fits a 320 px screen', async ({ page }, testInfo) => {
-    test.skip(!known.projects.includes(testInfo.project.name), 'confirmed only on the listed devices');
-    test.fail(true, known.why + ' — see docs/FINDINGS.md');
+  test('the Russian heading fits inside its box (fixed 7 Dec 2026: overflowed 320 px screens)', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open({ lang: 'ru' });
-    expect(await horizontalOverflow(page)).toEqual([]);
+    const [text, box] = await page.locator('h1').evaluate((h) => {
+      const r = document.createRange(); r.selectNodeContents(h);
+      return [r.getBoundingClientRect().width, h.getBoundingClientRect().width];
+    });
+    expect(text).toBeLessThanOrEqual(box + 0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
   test('card pictures are painted (season scenes and doors)', async ({ page }) => {

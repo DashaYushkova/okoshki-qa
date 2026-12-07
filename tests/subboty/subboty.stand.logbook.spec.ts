@@ -17,7 +17,12 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
       await expect(s.app.locator('.dots i.on')).toHaveCount(i + 1);
       await s.button('Дальше').click();
     }
-    await expect(s.app.locator('.pocket .tag, .tag').first()).toHaveText('Сюрприз');
+    // after the eight questions: the seat pocket with the envelope, no «Сюрприз» tag any more
+    await expect(s.app.locator('.pocket')).toBeVisible();
+    await expect(s.app.locator('.pocket .tag')).toHaveCount(0);
+    await s.button('Достать конверт').last().click();
+    await expect(s.app.locator('.letter small')).toHaveText('Бонусный вопрос из конверта · рейс 01');
+    await expect(s.app.locator('.pocket .tag')).toHaveCount(0);
   });
 
   test('every text answer is kept and shown in the finished log', async ({ page }) => {
@@ -93,10 +98,35 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     for (let i = 0; i < 8; i++) await s.button('Дальше').click();
     await expect(s.app).toContainText('В кармашке кресла — бонусный вопрос этой субботы');
     await expect(s.app.locator('button.env')).toHaveAttribute('aria-label', 'Достать конверт');
-    await expect(s.app.locator('button.env')).toContainText('OS 001');
+    await expect(s.app.locator('button.env')).toHaveText('рейс 01');
     await s.button('Достать конверт').last().click();
     await expect(s.app.locator('#ta')).toBeVisible();
-    expect((await s.app.locator('.q').textContent())!.trim().length).toBeGreaterThan(5);
+    // the envelope turns into a letter that carries the bonus question
+    const letter = s.app.locator('.letter');
+    await expect(letter.locator('small')).toHaveText('Бонусный вопрос из конверта · рейс 01');
+    expect((await letter.locator('.q').textContent())!.trim().length).toBeGreaterThan(5);
+    await expect(s.app.locator('button.env')).toHaveCount(0);
+  });
+
+  test('a taken-out envelope stays a letter after a reload', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    await s.button('Достать конверт').last().click();
+    await expect(s.app.locator('.letter')).toBeVisible();
+    await s.reload();
+    await s.button(/Поднять шторку|Открыть журнал|Продолжить/).first().click().catch(() => undefined);
+    for (let i = 0; i < 8 && !(await s.app.locator('.letter').isVisible()); i++) await s.button('Дальше').click();
+    await expect(s.app.locator('.letter')).toBeVisible();
+    await expect(s.app.locator('button.env')).toHaveCount(0);
+  });
+
+  test('the bonus letter in English', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday, { lang: 'en' });
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Next').click();
+    await s.button('Take out the envelope').last().click();
+    await expect(s.app.locator('.letter small')).toHaveText('Bonus question from the envelope · flight 01');
   });
 
   test('«Изменить» reopens a finished log with its answers', async ({ page }) => {
@@ -125,14 +155,14 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.button('Взлёт')).toBeVisible();
   });
 
-  test('the log can be edited until Monday 4:00', async ({ page }) => {
+  test('the log can be edited until the end of Sunday (it closes on Monday at 4:00)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await flyAndLand(s);
     for (let i = 0; i < 8; i++) await s.button('Дальше').click();
     await s.button('Достать конверт').last().click();
     await s.button('Дальше').click();
     await s.button('Записать в журнал').click();
-    await expect(s.app).toContainText('Запись в журнале можно поправить до понедельника, 4:00.');
+    await expect(s.app).toContainText('Запись в журнале можно поправить до конца воскресенья.');
     await s.addHours(36); // landed Saturday 13:00 → Monday 01:00, still before the 4:00 close
     await expect(s.button('Изменить')).toBeVisible();
   });
@@ -146,13 +176,63 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.app.locator('.q')).toContainText('как ты планировал');
   });
 
-  test('known issue: a half-written answer survives a reload', async ({ page }) => {
-    test.fail(true, 'Typed text is saved only on «Дальше»/«Назад»; closing the app mid-answer loses it — see docs/FINDINGS.md');
+  test('a half-written answer survives a reload (fixed 7 Dec 2026: was lost until «Дальше»)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await flyAndLand(s);
-    await s.app.locator('#ta').fill('не успела нажать «Дальше»');
+    await s.app.locator('#ta').pressSequentially('не успела нажать «Дальше»', { delay: 10 });
+    await page.waitForTimeout(800); // any debounce of the save
     await s.reload();
     await s.button('Поднять шторку').click();
-    await expect(s.app.locator('#ta')).toHaveValue('не успела нажать «Дальше»', { timeout: 3000 });
+    await expect(s.app.locator('#ta')).toHaveValue('не успела нажать «Дальше»');
+  });
+
+  test('a half-written answer in a later question survives a reload too', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    await s.app.locator('#ta').fill('первый ответ');
+    await s.button('Дальше').click();
+    await s.app.locator('#ta').pressSequentially('второй, недописанный', { delay: 10 });
+    await page.waitForTimeout(800);
+    await s.reload();
+    await s.button('Поднять шторку').click();
+    await expect(s.app.locator('#ta')).toHaveValue('первый ответ');
+    await s.button('Дальше').click();
+    await expect(s.app.locator('#ta')).toHaveValue('второй, недописанный');
+  });
+
+  test('a half-written answer is kept when the page is hidden (phone locked, app switched)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    await s.app.locator('#ta').fill('ушла в другое приложение');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    });
+    expect(JSON.stringify(await readStorage(page, 'subboty-2027', { stand: true }))).toContain('ушла в другое приложение');
+  });
+});
+
+test.describe('Офлайн-субботы · the envelope in the seat pocket @ui', () => {
+  test('wiggles now and then so it looks tappable', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    const env = s.app.locator('.seatb button.env');
+    await expect(env).toBeVisible();
+    expect(await env.evaluate((e) => getComputedStyle(e).animationName)).toBe('envwig');
+    expect(await env.evaluate((e) => getComputedStyle(e).animationIterationCount)).toBe('infinite');
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('stays still', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await flyAndLand(s);
+      for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+      const env = s.app.locator('.seatb button.env');
+      await expect(env).toBeVisible();
+      expect(await env.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    });
   });
 });

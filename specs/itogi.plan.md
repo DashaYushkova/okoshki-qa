@@ -13,6 +13,21 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - link previews point at okoshki.space/itogi/ _(HTTP)_
 - the original address still answers (frozen, linked from LinkedIn) @live _(HTTP)_
 
+## Итоги года · two languages @i18n
+
+- opens in Russian by default, with Она / Он and RU pressed
+- ?lang=en opens the English calendar without the she/he switch
+- «All calendars» leads to the English hub, «Все календари» to the Russian one
+- the switch translates the page in place and is stored in the shared god-lang
+- a language picked elsewhere on the site is used here
+- a language picked here is used by the hub
+- in the header Она / Он sits on the left and RU / EN on the right
+- windows open on the same days in both languages
+- an answer written in Russian is there in English: answers do not depend on the language
+- an answer written in English is kept when switching back to Russian
+- English: no serious WCAG violations (locked view)
+- known issue: a language picked on the page survives a reload
+
 ## Итоги года · read-only, spoiler-safe @e2e
 
 - opens as «Итоги 2026» in Russian with 31 windows @smoke
@@ -62,7 +77,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - talks only to its own host, Google Fonts and the declared visit counter
 - answers never leave the device: nothing is sent but the anonymous visit count
 - no serious WCAG violations (locked view)
-- known issue: door names include their visible number (WCAG 2.5.3), planned for January 2027
+- door names include their visible text (WCAG 2.5.3; fixed 7 Dec 2026)
 - nothing overflows and controls are tappable
 - the grid switches to a portrait layout on narrow screens
 - visual: the locked calendar before December @visual
@@ -70,6 +85,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Итоги года · read-only, spoiler-safe @e2e › the first window (1 December, already opened by the author)
 
 - opens, saves an answer and counts it
+- an answered door is named «date: title, записано» (the name itself is never read out here)
+- the hub lights one window and counts the answer after window 1 is opened here
 - the answer stays on the device after a reload
 - closes with Escape and the backdrop, returning focus to the door
 

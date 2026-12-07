@@ -7,8 +7,8 @@ import { at } from '../../src/utils/dates';
 import { storageKeys } from '../../src/utils/storage';
 
 /**
- * The hub promises: no sign-up, no accounts, no ads, and only an anonymous, cookieless visit counter
- * (Cloudflare Web Analytics). These tests hold it to exactly that.
+ * The hub promises: no sign-up, no accounts, no ads, and visits counted only anonymously (technically:
+ * Cloudflare's cookieless counter, not named on the page since 7 Dec 2026). These tests hold it to exactly that.
  */
 test.describe('Hub · privacy promises @privacy', () => {
   test.beforeEach(async ({ page }) => {
@@ -65,10 +65,12 @@ test.describe('Hub · privacy promises @privacy', () => {
   test('the privacy note discloses the anonymous visit counter, in both languages', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open({ lang: 'ru' });
-    await expect(hub.footer).toContainText('посещения считаются только анонимно (Cloudflare Web Analytics, без cookies)');
+    await expect(hub.footer).toContainText('посещения считаются только анонимно');
+    await expect(hub.footer).not.toContainText('Cloudflare');
     await expect(hub.footer).not.toContainText('аналитики');
     await hub.switchTo('en');
-    await expect(hub.footer).toContainText('visits are counted only anonymously (Cloudflare Web Analytics, no cookies)');
+    await expect(hub.footer).toContainText('visits are counted only anonymously');
+    await expect(hub.footer).not.toContainText('Cloudflare');
     await expect(hub.footer).not.toContainText('no analytics');
   });
 

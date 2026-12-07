@@ -31,8 +31,7 @@ test.describe('Слово дня · static checks @seo @pwa', () => {
     await expectImage(request, onTarget(meta(html, 'og:image')!, BASE_URL), { type: 'png', width: 1200, height: 627 });
   });
 
-  test('known issue: the social preview misses og:url and image size/alt tags', async ({ request }) => {
-    test.fail(true, 'Слово дня has no og:url, og:image:width, og:image:height, og:image:alt — see docs/FINDINGS.md');
+  test('the social preview has og:url and the image size and description (fixed 7 Dec 2026)', async ({ request }) => {
     const html = await get(request, '/slovo-dnya/');
     expectSocialTags(html, { url: `${PROD_ORIGIN}/slovo-dnya/` });
   });

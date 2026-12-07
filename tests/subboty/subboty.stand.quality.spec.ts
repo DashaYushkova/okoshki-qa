@@ -23,16 +23,37 @@ test.describe('Офлайн-субботы · accessibility, layout and visuals 
     expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' })).toEqual([]);
   });
 
+  test('seat pocket and letter: no serious WCAG violations', async ({ page }, testInfo) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' }), 'pocket').toEqual([]);
+    await s.button('Достать конверт').last().click();
+    expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' }), 'letter').toEqual([]);
+  });
+
+  test('known issue: the envelope is named with the text it shows (WCAG 2.5.3)', async ({ page }, testInfo) => {
+    test.fail(true, 'button.env is named «Достать конверт» but shows «рейс 01» — see docs/FINDINGS.md');
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'], include: '#app' })).toEqual([]);
+  });
+
   test('board: no serious WCAG violations', async ({ page }, testInfo) => {
     const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
     await s.tab('Табло').click();
     expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' })).toEqual([]);
   });
 
-  test('known issue: primary red buttons meet AA contrast', async ({ page }, testInfo) => {
-    test.fail(true, 'White text on #e8453c is ~3.6:1 (needs 4.5:1) — see docs/FINDINGS.md');
+  test('primary red buttons meet AA contrast (fixed 7 Dec 2026: was 3.9:1)', async ({ page }, testInfo) => {
     await openStand(page, T.newYearsEve);
-    expect(await axeViolations(page, testInfo, { only: ['color-contrast'], include: '#app' })).toEqual([]);
+    expect(await axeViolations(page, testInfo, { only: ['color-contrast'], include: '#app .btn' })).toEqual([]);
+  });
+
+  test('the «Как это работает» link on the cover meets AA contrast (fixed 7 Dec 2026: was 2.95:1)', async ({ page }, testInfo) => {
+    await openStand(page, T.newYearsEve);
+    expect(await axeViolations(page, testInfo, { only: ['color-contrast'], include: '#app .linkbtn' })).toEqual([]);
   });
 
   test('tabs use the tablist pattern', async ({ page }) => {

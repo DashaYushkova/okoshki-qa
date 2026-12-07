@@ -152,5 +152,41 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       await s.tab('Табло').click();
       await expect(s.app.getByLabel('Во сколько напоминать')).toHaveValue('21:45');
     });
+
+    test('an emptied field falls back to the saved time', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      const t = s.app.getByLabel('Во сколько напоминать');
+      await t.fill('07:30');
+      await t.fill('');
+      const { text } = await captureDownload(page, () => s.button('Скачать напоминание').click());
+      expect(field(text, 'DTSTART')).toBe('20270102T073000');
+    });
+
+    test('a morning time and a late-evening time both land on Saturday 2 January', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      const t = s.app.getByLabel('Во сколько напоминать');
+      for (const [v, want] of [['00:05', '20270102T000500'], ['23:59', '20270102T235900']]) {
+        await t.fill(v);
+        const { text } = await captureDownload(page, () => s.button('Скачать напоминание').click());
+        expect(field(text, 'DTSTART'), v).toBe(want);
+      }
+    });
+
+    test('English: «Remind me at» and an English summary', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday, { lang: 'en' });
+      await s.tab('Board').click();
+      await expect(s.app.getByLabel('Remind me at')).toHaveValue('20:00');
+      const { text } = await captureDownload(page, () => s.button('Download the reminder').click());
+      expect(field(text, 'SUMMARY')).toBe('Logbook: how was your offline Saturday?');
+    });
+
+    test('the backup and reminder block also opens the guide', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      await s.app.locator('[data-act="how"]').click();
+      await expect(s.guideDialog).toBeVisible();
+    });
   });
 });

@@ -18,6 +18,10 @@ export class ItogiPage extends BasePage {
   readonly answered = this.page.locator('#cDone');
   readonly toast = this.page.locator('#toast');
   gender(g: 'f' | 'm') { return this.page.locator(`.seg button[data-g="${g}"]`); }
+  readonly who = this.page.locator('#who');
+  readonly langSwitch = this.page.locator('#lang');
+  langButton(l: 'ru' | 'en') { return this.page.locator(`#lang button[data-l="${l}"]`); }
+  readonly home = this.page.locator('a.home');
 
   readonly veil = this.page.locator('#veil');
   readonly sheetFields = this.page.locator('#sheet [data-i]');

@@ -119,19 +119,43 @@ are recorded). Typical loop: *"Plan tests for the new calendar at /kreativnost/"
 
 [`regression.yml`](.github/workflows/regression.yml):
 
-1. **Watcher** — every 30 minutes reads the latest *successful* GitHub Pages deployment of the site and
-   (and of the original «Итоги» address); if that deployment hasn't been tested yet, the full suite runs (no access to the site
-   repositories needed). Also runs nightly, on push/PR and on demand with an optional `grep`.
-2. **Matrix** — 15 device jobs + 1 static job in parallel, with retries and traces on failure.
-3. **Report** — blob reports are merged into one HTML report, published to GitHub Pages, and summarised
+1. **Instant trigger** — every push to the site repository sends a `repository_dispatch` (`site-deployed`,
+   with the commit sha). The run waits until GitHub Pages has published exactly that commit, then tests it.
+2. **Watcher** — as a safety net, every 30 minutes it reads the latest *successful* GitHub Pages deployment
+   and tests it if it hasn't been tested yet. Also runs nightly (the calendars change with the date), on
+   push/PR to this repo and on demand (Actions → Regression → Run workflow, optional `grep`).
+3. **Matrix** — 15 device jobs + 1 static job in parallel, with retries and traces on failure.
+4. **Report** — blob reports are merged into one HTML report, published to GitHub Pages, and summarised
    per device in the run summary.
-4. **Alert** — a failure opens (or comments on) a `regression` issue, so GitHub emails the owner; the issue
-   closes itself when the suite is green again.
-5. **Baselines** — the first run creates missing visual baselines and commits them; after an intentional
+5. **Alert** — a failure opens (or comments on) a `regression` issue assigned to the owner and mentioning
+   her, so GitHub notifies her by email and in the GitHub mobile app; the issue closes itself, with a
+   mention, when the suite is green again.
+6. **Baselines** — the first run creates missing visual baselines and commits them; after an intentional
    redesign, run **Update visual baselines** (optionally for one test).
 
-Optional instant trigger: a workflow in the site repository can send `repository_dispatch`
-(`site-deployed`) to this repo after deploying, using a token with access to `okoshki-qa`.
+### Hooking up the site repository
+
+The site repository has a small workflow that pings this repo on every push:
+
+```yaml
+# okoshki/okoshki.github.io · .github/workflows/qa.yml
+name: Run okoshki-qa
+on:
+  push:
+    branches: [main]
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask okoshki-qa to test this commit
+        env:
+          GH_TOKEN: ${{ secrets.QA_DISPATCH_TOKEN }}
+        run: gh api repos/DashaYushkova/okoshki-qa/dispatches -f event_type=site-deployed -f "client_payload[sha]=$GITHUB_SHA"
+```
+
+`QA_DISPATCH_TOKEN` is a fine-grained personal access token limited to `DashaYushkova/okoshki-qa` with
+*Contents: Read and write* (that is what `repository_dispatch` needs), stored as an Actions secret of the
+site repository.
 
 ## Running it
 

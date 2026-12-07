@@ -54,7 +54,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a window can be opened and answered with the keyboard only
 - nothing overflows horizontally in the calendar, window and book
 - controls are big enough to tap
-- known issue: visible button text is part of the accessible name (WCAG 2.5.3)
+- visible text is part of every button name: RU/EN, month tabs and day doors (WCAG 2.5.3)
+- every day door is named with the number it shows (fixed 7 Dec 2026)
 - the grid keeps 7 equal columns on every screen
 
 ## Год с собой · backup and restore @e2e
@@ -156,8 +157,9 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a ?lang link is rewritten when switching so it can be shared
 - locked-window messages are translated
 - the stand keeps its language apart from the real calendars
-- the privacy list discloses the anonymous Cloudflare visit counter in both languages
+- the privacy list says visits are counted only anonymously, in both languages
 - /god-s-soboy/en/ redirects to the English calendar and keeps the #hash
+- a language picked on the page survives a reload of a ?lang=en address (the address follows the switch)
 
 ## Год с собой · languages and forms of address @i18n › she / he (Она / Он)
 

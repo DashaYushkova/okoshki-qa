@@ -1,6 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
-import { KNOWN_LAYOUT } from '../../src/data/known-issues';
 import { horizontalOverflow, settle, smallTapTargets } from '../../src/utils/layout';
 import { openStand } from './helpers';
 
@@ -25,18 +24,17 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
     });
   }
 
-  test('known issue: the page is no wider than a small phone', async ({ page }, testInfo) => {
-    const k = KNOWN_LAYOUT.slovoHint;
-    test.skip(!k.projects.includes(testInfo.project.name), 'confirmed only on the listed devices');
-    test.fail(true, k.why + ' — see docs/FINDINGS.md');
+  test('the page is no wider than the phone, hint included (fixed 7 Dec 2026)', async ({ page }) => {
     await openStand(page, 5);
+    await expect(page.locator('#hint')).toBeVisible();
+    const hint = (await page.locator('#hint').boundingBox())!;
+    expect(hint.x).toBeGreaterThanOrEqual(0);
+    expect(hint.x + hint.width).toBeLessThanOrEqual(page.viewportSize()!.width + 0.5);
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
-  test('the language switch is fully on screen', async ({ page }, testInfo) => {
-    const k = KNOWN_LAYOUT.slovoLang320;
-    if (k.projects.includes(testInfo.project.name)) test.fail(true, k.why + ' — see docs/FINDINGS.md');
+  test('the language switch is fully on screen', async ({ page }) => {
     const slovo = await openStand(page, 5);
     // Compare with the device screen, not the layout viewport (a too-wide page stretches the latter).
     const screen = page.viewportSize()!.width;
@@ -52,11 +50,10 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
     for (const name of ['Вернуть листок', 'Избранное', 'Звук', 'Стиль']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   });
 
-  test('the whole calendar fits the screen without scrolling', async ({ page }, testInfo) => {
+  test('the whole calendar fits the screen without scrolling', async ({ page }) => {
     const slovo = await openStand(page, 5);
     await settle(page);
-    const ignore = [KNOWN_LAYOUT.slovoHint, KNOWN_LAYOUT.slovoLang320].filter((k) => k.projects.includes(testInfo.project.name)).map((k) => k.selector);
-    expect(await horizontalOverflow(page, ignore)).toEqual([]);
+    expect(await horizontalOverflow(page)).toEqual([]);
     const cal = (await slovo.cal.boundingBox())!;
     const vp = page.viewportSize()!;
     expect(cal.x).toBeGreaterThanOrEqual(0);

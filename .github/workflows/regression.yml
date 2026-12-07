@@ -1,9 +1,12 @@
 name: Regression
 
 # When does it run?
-#  • after every new deployment of okoshki.space or «Итоги года» (a watcher checks GitHub Pages every 30 minutes)
+#  • right after every push to the site repository: its "Run okoshki-qa" workflow sends a repository_dispatch
+#    (site-deployed, with the commit sha); this run waits until GitHub Pages has published that commit
+#  • as a safety net, a watcher checks GitHub Pages every 30 minutes and tests any deployment not tested yet
 #  • every night, because the calendars change with the date
 #  • on every push / pull request to this repository, and by hand (Actions → Regression → Run workflow)
+# Failures open (or comment on) an issue labelled "regression", assigned to the owner, so GitHub notifies her.
 on:
   push:
     branches: [main]
@@ -12,7 +15,7 @@ on:
     - cron: '*/30 * * * *' # deployment watcher
     - cron: '17 1 * * *'   # nightly full run (05:17 in Tbilisi)
   repository_dispatch:
-    types: [site-deployed]  # optional instant trigger from the site repository (see README)
+    types: [site-deployed]  # instant trigger from the site repository (see README → CI)
   workflow_dispatch:
     inputs:
       grep:
@@ -39,6 +42,29 @@ jobs:
       run: ${{ steps.decide.outputs.run }}
       key: ${{ steps.latest.outputs.key }}
     steps:
+      - name: Wait until GitHub Pages has published the commit that was pushed
+        if: github.event_name == 'repository_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.client_payload.sha }}
+        run: |
+          if ! [[ "$WANT" =~ ^[0-9a-f]{7,40}$ ]]; then echo "No commit sha in the dispatch; testing what is live"; exit 0; fi
+          echo "### Site commit [\`${WANT:0:7}\`](https://github.com/okoshki/okoshki.github.io/commit/$WANT)" >> "$GITHUB_STEP_SUMMARY"
+          for i in $(seq 1 60); do
+            id=$(gh api "repos/okoshki/okoshki.github.io/deployments?environment=github-pages&sha=$WANT&per_page=1" --jq '.[0].id // empty' 2>/dev/null || true)
+            if [ -n "$id" ]; then
+              state=$(gh api "repos/okoshki/okoshki.github.io/deployments/$id/statuses?per_page=1" --jq '.[0].state // empty' 2>/dev/null || true)
+              echo "deployment $id of ${WANT:0:7}: ${state:-queued}"
+              case "$state" in
+                success) exit 0 ;;
+                failure|error) echo "::error::GitHub Pages failed to publish ${WANT:0:7}"; exit 1 ;;
+              esac
+            else
+              echo "waiting for GitHub Pages to start deploying ${WANT:0:7}…"
+            fi
+            sleep 20
+          done
+          echo "::warning::GitHub Pages did not publish ${WANT:0:7} within 20 minutes; testing what is live"
       - name: Latest successful GitHub Pages deployments
         id: latest
         env:
@@ -238,17 +264,25 @@ jobs:
       REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - name: Report
+        env:
+          OWNER: ${{ github.repository_owner }}
+          SITE_SHA: ${{ github.event.client_payload.sha }}
         run: |
           gh label create regression --color B60205 --description "okoshki.space regression" 2>/dev/null || true
           open=$(gh issue list --label regression --state open --json number --jq '.[0].number')
+          commit=""
+          if [[ "$SITE_SHA" =~ ^[0-9a-f]{7,40}$ ]]; then commit="- Site commit: https://github.com/okoshki/okoshki.github.io/commit/$SITE_SHA"; fi
           if [ "${{ needs.e2e.result }}" = "failure" ] || [ "${{ needs.static.result }}" = "failure" ]; then
+            # The mention and the assignment make GitHub notify the owner (email and the GitHub mobile app).
             cat > body.md <<BODY
-          Regression tests failed for deployment \`${{ needs.watch.outputs.key }}\` (${{ github.event_name }}).
+          @$OWNER regression tests failed for deployment \`${{ needs.watch.outputs.key }}\` (${{ github.event_name }}).
 
+          $commit
           - Run: $RUN_URL
           - Report: $REPORT_URL
           BODY
-            if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md; else gh issue create --title "🔴 okoshki.space regression" --label regression --body-file body.md; fi
+            if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md
+            else gh issue create --title "🔴 okoshki.space regression" --label regression --assignee "$OWNER" --body-file body.md; fi
           elif [ -n "$open" ]; then
-            gh issue close "$open" --comment "✅ Green again: $RUN_URL"
+            gh issue close "$open" --comment "@$OWNER ✅ green again: $RUN_URL"
           fi

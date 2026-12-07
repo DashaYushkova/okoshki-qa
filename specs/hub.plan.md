@@ -52,13 +52,15 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - switching back to RU restores every Russian text
 - the choice is saved and shared with the calendars (key god-lang)
 - clicking the active language does nothing
-- «Итоги года» is Russian-only and hidden on the English page
+- «Итоги года» is on both pages: itogi/ in Russian, itogi/?lang=en in English
+- the English hub opened directly also shows «Year in Review»
 - calendar links carry the chosen language
 - the «Слово дня» card picture and its alt text switch language
 - no Russian text is left on the English page
 - no English UI text is left on the Russian page
 - every translatable element gets a non-empty English text
 - /en/ redirects to the English hub
+- known issue: a language picked on the page survives a reload of a ?lang=en address
 
 ## Hub · languages @i18n › first visit picks the language from the browser
 
@@ -88,7 +90,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - nothing sticks out horizontally · RU
 - nothing sticks out horizontally · EN
-- known issue: the Russian heading fits a 320 px screen
+- the Russian heading fits inside its box (fixed 7 Dec 2026: overflowed 320 px screens)
 - card pictures are painted (season scenes and doors)
 - pictures keep their 16:8.4 shape
 - cards share a row on wide screens and stack on phones
@@ -164,6 +166,15 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Hub · personal progress lines @e2e › in December the «Итоги» line counts this year
 
 - shows opened and answered windows out of 31
+- 1 opened → 1 lit windows in the card picture
+- 4 opened → 4 lit windows in the card picture
+- 12 opened → 12 lit windows in the card picture
+- 31 opened → 31 lit windows in the card picture
+- nothing opened → no line and no lit windows
+- answers do not light extra windows
+- the English hub lights the same windows
+- in January the picture still shows last December
+- from February a new December starts dark
 - in January it still counts last December
 
 ## Hub · smoke @smoke

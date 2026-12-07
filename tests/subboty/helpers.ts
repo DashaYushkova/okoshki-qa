@@ -21,12 +21,17 @@ export const T = {
   secondSaturday: standHours(1, 9, 10),
 };
 
-export async function openStand(page: Page, hours: number, o: { lang?: Lang; state?: unknown } = {}) {
+/**
+ * Open the stand at a moment. The «Как это работает» guide opens by itself on a first visit and covers
+ * the page, so it is closed here unless a test is about the guide ({ guide: true }).
+ */
+export async function openStand(page: Page, hours: number, o: { lang?: Lang; state?: unknown; guide?: boolean } = {}) {
   const seed: Record<string, unknown> = { 'subboty-stand-off': String(hours) };
   if (o.state) seed['subboty-2027'] = o.state;
   await seedStorage(page, seed, { stand: true });
   const s = new SubbotyPage(page, ROUTES.standSubboty);
   await s.open({ lang: o.lang });
+  if (!o.guide) await s.closeGuide();
   return s;
 }
 

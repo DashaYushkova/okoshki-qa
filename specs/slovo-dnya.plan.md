@@ -7,7 +7,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Слово дня · static checks @seo @pwa
 
 - page basics and social preview _(HTTP)_
-- known issue: the social preview misses og:url and image size/alt tags _(HTTP)_
+- the social preview has og:url and the image size and description (fixed 7 Dec 2026) _(HTTP)_
 - manifest.webmanifest is valid and uses icon-192.png _(HTTP)_
 - manifest-en.webmanifest is valid and uses icon-192.png _(HTTP)_
 - manifest-neon.webmanifest is valid and uses icon-neon-192.png _(HTTP)_
@@ -67,6 +67,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the English catch-up button
 - switching language while favourites are open re-renders them
 - the style sheet is translated
+- known issue: a language picked on the page survives a reload of a ?lang=en address
 
 ## Слово дня · languages @i18n › English browser
 
@@ -83,7 +84,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the favourites sheet has no serious WCAG violations
 - neon style keeps text readable (no contrast violations)
 - glass style keeps text readable (no contrast violations)
-- known issue: the page is no wider than a small phone
+- the page is no wider than the phone, hint included (fixed 7 Dec 2026)
 - the language switch is fully on screen
 - all toolbar buttons have names
 - the whole calendar fits the screen without scrolling

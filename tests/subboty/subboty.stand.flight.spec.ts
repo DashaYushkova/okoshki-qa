@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
-import { flyAndLand, openStand, openStarted, T } from './helpers';
+import { flyAndLand, standHours, openStand, openStarted, T } from './helpers';
 
 /** A Saturday as a flight: boarding pass, take-off when the internet goes off, landing in the evening. */
 test.describe('Офлайн-субботы · a flight @e2e', () => {
@@ -115,4 +115,36 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.tab('Табло').click();
     await expect(s.app.getByRole('button', { name: /02\.01 OS 001 ОТМЕНЁН/ })).toBeVisible();
   });
+});
+
+/** The stand's own time panel (test tooling, not the calendar). */
+test.describe('Офлайн-субботы · stand time panel @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const SAT_9_JAN = 'Сб, 9 января 2027 · 10:00';
+
+  test('the panel shows the stand time and +3 часа / +1 день move it', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await expect(s.standNow).toHaveText('Чт, 31 декабря 2026 · 20:00');
+    await s.pressStand(s.plus3h);
+    await expect(s.standNow).toHaveText('Чт, 31 декабря 2026 · 23:00');
+    await s.pressStand(s.plusDay);
+    await expect(s.standNow).toHaveText('Пт, 1 января 2027 · 23:00');
+  });
+
+  for (const [from, hours] of [['Saturday 2 January, noon', standHours(1, 2, 12)], ['Sunday 3 January', T.firstSunday], ['Monday 4 January', T.afterFirstClosed]] as const) {
+    test(`«Суббота →» from ${from} goes to 10:00 on Saturday 9 January`, async ({ page }) => {
+      const s = await openStand(page, hours);
+      await s.pressStand(s.toSaturday);
+      await expect(s.standNow).toHaveText(SAT_9_JAN);
+    });
+  }
+
+  for (const [from, hours] of [['New Year’s Eve', T.newYearsEve], ['Friday 1 January, noon', standHours(1, 1, 12)]] as const) {
+    test(`known issue (stand): «Суббота →» from ${from} goes to 10:00 on Saturday 2 January`, async ({ page }) => {
+      test.fail(true, 'The jump targets the next flight that has not opened yet: from 31 Dec it lands on Friday 1 Jan, from Friday it skips to 9 Jan — see docs/FINDINGS.md');
+      const s = await openStand(page, hours);
+      await s.pressStand(s.toSaturday);
+      await expect(s.standNow).toHaveText('Сб, 2 января 2027 · 10:00', { timeout: 2000 });
+    });
+  }
 });

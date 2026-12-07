@@ -82,10 +82,17 @@ test.describe('Год с собой · accessibility and layout @a11y', () => {
     expect(small).toEqual([]);
   });
 
-  test('known issue: visible button text is part of the accessible name (WCAG 2.5.3)', async ({ page }, testInfo) => {
-    test.fail(true, 'RU/EN and month-tab buttons have aria-labels that differ from their visible text — see docs/FINDINGS.md');
+  test('visible text is part of every button name: RU/EN, month tabs and day doors (WCAG 2.5.3)', async ({ page }, testInfo) => {
     await openStand(page, 5);
     expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'] })).toEqual([]);
+    for (const l of ['RU', 'EN']) await expect(page.getByRole('button', { name: new RegExp(`^${l}\\b`) }).first()).toBeVisible();
+  });
+
+  test('every day door is named with the number it shows (fixed 7 Dec 2026)', async ({ page }) => {
+    const god = await openStand(page, 5);
+    const names = await god.doors.evaluateAll((ds) => ds.map((d) => [(d as HTMLElement).innerText.trim(), d.getAttribute('aria-label') ?? (d as HTMLElement).innerText.trim()]));
+    expect(names).toHaveLength(31);
+    for (const [visible, name] of names) expect(new RegExp(`(^|\\D)${visible}(\\D|$)`).test(name), `${visible} → ${name}`).toBe(true);
   });
 
   test('the grid keeps 7 equal columns on every screen', async ({ page }) => {
