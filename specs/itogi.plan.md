@@ -55,6 +55,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - in January the past December stays fully open to finish it
 - from February a new year waits for its December
 - a new year keeps last year’s answers separately
+- the she/he switch is Она / Он, like in the other calendars, named for screen readers
 - the she/he switch is remembered
 - the book is empty until something is answered
 - stores nothing until something is opened

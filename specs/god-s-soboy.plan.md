@@ -164,6 +164,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - Russian texts default to the feminine form
 - «Он» switches every gendered text to the masculine form and is remembered
 - no unresolved {a\|b} template is ever shown
+- the Она / Он switch needs no caption: its group is named for screen readers only
 - the switch is hidden in English, which has no gendered forms
 
 ## Год с собой · monthly letter @e2e

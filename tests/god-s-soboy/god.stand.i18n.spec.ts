@@ -118,6 +118,12 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
       }
     });
 
+    test('the Она / Он switch needs no caption: its group is named for screen readers only', async ({ page }) => {
+      const god = await openStand(page, 2);
+      await expect(page.getByRole('group', { name: 'Обращаться ко мне' })).toBeVisible();
+      await expect(god.whoRow).toHaveText('ОнаОн');
+    });
+
     test('the switch is hidden in English, which has no gendered forms', async ({ page }) => {
       const god = await openStand(page, 2);
       await expect(god.whoRow).toBeVisible();

@@ -126,6 +126,13 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     });
   });
 
+  test('the she/he switch is Она / Он, like in the other calendars, named for screen readers', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 11, 20));
+    await expect(page.getByRole('group', { name: 'Обращаться ко мне' })).toBeVisible();
+    await expect(it.gender('f')).toHaveText('Она');
+    await expect(it.gender('m')).toHaveText('Он');
+  });
+
   test('the she/he switch is remembered', async ({ page }) => {
     const it = await openItogi(page, at(2026, 12, 7));
     await expect(it.gender('f')).toHaveAttribute('aria-pressed', 'true');
