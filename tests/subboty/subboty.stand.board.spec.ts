@@ -1,0 +1,156 @@
+import { test, expect } from '../../src/fixtures/test';
+import { captureDownload } from '../../src/utils/files';
+import { landedFlights, openStand, openStarted, T } from './helpers';
+
+/** «Табло»: the departures board of the year, statistics, boarding passes, backups and the reminder. */
+test.describe('Офлайн-субботы · board, stats and settings @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the board lists this month’s Saturdays with statuses', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    await expect(s.app).toContainText('Вылеты 2027');
+    const rows = s.app.locator('.br');
+    await expect(rows.first()).toContainText('02.01');
+    await expect(rows.first()).toContainText('OS 001');
+    await expect(s.app.getByRole('button', { name: /09\.01 OS 002 ПО РАСПИСАНИЮ/ })).toBeVisible();
+  });
+
+  test('«Все 52 рейса» expands the board to the whole year and folds back', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    await s.button('Все 52 рейса').click();
+    await expect(s.app.locator('.br')).toHaveCount(52);
+    await expect(s.app.locator('.br').last()).toContainText('25.12');
+    await expect(s.app.locator('.br').last()).toContainText('OS 052');
+    await s.button('Свернуть').click();
+    await expect(s.app.locator('.br')).not.toHaveCount(52);
+  });
+
+  test('every Saturday of 2027 gets a flight and the last one is 25 December', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    await s.button('Все 52 рейса').click();
+    const dates = await s.app.locator('.br > span:first-child').allTextContents();
+    expect(dates).toHaveLength(52);
+    for (const d of dates) {
+      const [dd, mm] = d.trim().split('.').map(Number);
+      expect(new Date(Date.UTC(2027, mm - 1, dd)).getUTCDay(), d).toBe(6);
+    }
+  });
+
+  test('a row opens a flight card that can be closed', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    await s.app.getByRole('button', { name: /09\.01 OS 002/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'OS 002' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Рейс по расписанию.');
+    await dialog.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('statistics add up landed flights, hours offline and the average rating', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2, { rate: 4, pulls: ['habit', 'bored'] }) });
+    await s.tab('Табло').click();
+    await expect(s.app.locator('.figs')).toContainText('12 ч');
+    await expect(s.app.locator('.figs')).toContainText('налёт без сети');
+    await expect(s.app.locator('.figs')).toContainText('2 из 2');
+    await expect(s.app.locator('.figs')).toContainText('4,0');
+    await expect(s.app.locator('.hb')).toContainText('Просто привычка');
+  });
+
+  test('boarding passes stack up and can be spread out', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
+    await s.tab('Табло').click();
+    await expect(s.app).toContainText('Мои посадочные талоны · 2');
+    await expect(s.app.locator('button.deck')).toHaveAttribute('aria-expanded', 'false');
+    await s.button('Разложить').click();
+    await expect(s.app.locator('button.deck')).toHaveCount(0);
+    await expect(s.app.locator('.mini, .pass').filter({ hasText: 'OS 002' }).first()).toBeVisible();
+    await s.button('Собрать в стопку').click();
+    await expect(s.app.locator('button.deck')).toHaveCount(1);
+  });
+
+  test('logbooks can be read question by question', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: 'Момент', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(s.app).toContainText('момент 1');
+    await expect(s.app).toContainText('момент 2');
+  });
+
+  test('«Пример» on the stand fills a demo year', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.demo.click();
+    await expect(s.tab('Табло')).toHaveAttribute('aria-selected', 'true');
+    await expect(s.app.locator('.br', { hasText: 'ПРИБЫЛ' }).first()).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('налёт без сети');
+  });
+
+  test('«Сначала» on the stand resets everything', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.demo.click();
+    await s.reset.click();
+    await expect(s.button('Получить посадочный талон')).toBeVisible();
+  });
+
+  test.describe('backup', () => {
+    test('«Сохранить копию» downloads the whole state as JSON', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday, { state: landedFlights(1) });
+      await s.tab('Табло').click();
+      const { name, text } = await captureDownload(page, () => s.button('Сохранить копию').click());
+      expect(name).toMatch(/^subboty-2027-\d{4}-\d{2}-\d{2}\.json$/);
+      const b = JSON.parse(text);
+      expect(b.app).toBe('subboty');
+      expect(b.v).toBe(1);
+      expect(b.data.e['0'].done).toBe(true);
+    });
+
+    test('a backup restores the year on another device', async ({ page }) => {
+      const s = await openStarted(page, T.secondSaturday);
+      await s.tab('Табло').click();
+      const backup = { app: 'subboty', v: 1, saved: '2027-01-10', data: { ...landedFlights(1), tab: 'year' } }; // saved from the Board tab, where the button is
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+      await expect(s.app.getByRole('button', { name: /02\.01 OS 001 ПРИБЫЛ/ })).toBeVisible();
+    });
+
+    for (const [what, data] of [['garbage', 'xyz'], ['another calendar', { app: 'god-s-soboy', data: {} }], ['no data', { app: 'subboty' }]] as const) {
+      test(`rejects ${what}`, async ({ page }) => {
+        const s = await openStarted(page, T.firstSaturday);
+        await s.tab('Табло').click();
+        await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)) });
+        await expect(s.app.locator('#msg')).toContainText('Не получилось прочитать');
+      });
+    }
+  });
+
+  test.describe('reminder', () => {
+    const field = (ics: string, k: string) => new RegExp(`^${k}[:;](.*)$`, 'm').exec(ics)?.[1];
+
+    test('downloads a weekly Saturday reminder for 2027 at 20:00 by default', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      await expect(s.app.getByLabel('Во сколько напоминать')).toHaveValue('20:00');
+      const { name, text } = await captureDownload(page, () => s.button('Скачать напоминание').click());
+      expect(name).toBe('subboty.ics');
+      expect(field(text, 'DTSTART')).toBe('20270102T200000');
+      expect(field(text, 'RRULE')).toBe('FREQ=WEEKLY;BYDAY=SA;UNTIL=20271226T000000');
+      expect(field(text, 'SUMMARY')).toBe('Бортовой журнал: как прошла офлайн-суббота?');
+      expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    });
+
+    test('remembers a custom time', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      const t = s.app.getByLabel('Во сколько напоминать');
+      await t.fill('21:45'); // fill() fires input + change
+      const { text } = await captureDownload(page, () => s.button('Скачать напоминание').click());
+      expect(field(text, 'DTSTART')).toBe('20270102T214500');
+      await s.reload();
+      await s.tab('Табло').click();
+      await expect(s.app.getByLabel('Во сколько напоминать')).toHaveValue('21:45');
+    });
+  });
+});

@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
+import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
+import { unscramble } from '../../src/utils/crypto';
+import { htmlLang, link, meta, swConst, swFiles, title } from '../../src/utils/html';
+import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
+
+const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
+  const res = await request.get(path);
+  expect(res.status(), path).toBe(200);
+  return res.text();
+};
+
+test.describe('Офлайн-субботы · static checks @seo @pwa', () => {
+  test('page basics and a complete social preview', async ({ request }) => {
+    const html = await get(request, '/subboty/');
+    expectBasics(html);
+    expect(htmlLang(html)).toBe('ru');
+    expect(title(html)).toBe('Офлайн-субботы');
+    const og = expectSocialTags(html, { url: `${PROD_ORIGIN}/subboty/`, title: 'Офлайн-субботы' });
+    await expectImage(request, onTarget(og, BASE_URL), { type: 'png', width: 1200, height: 627 });
+  });
+
+  test('installable in Russian and English', async ({ request }) => {
+    const html = await get(request, '/subboty/');
+    expect(link(html, 'manifest')).toBe('manifest.webmanifest');
+    await expectManifest(request, `${BASE_URL}/subboty/manifest.webmanifest`);
+    await expectManifest(request, `${BASE_URL}/subboty/manifest-en.webmanifest`);
+  });
+
+  test('works fully offline: fonts are self-hosted, no Google Fonts', async ({ request }) => {
+    const html = await get(request, '/subboty/');
+    expect(html).not.toContain('fonts.googleapis.com');
+    const fonts = [...new Set([...html.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1]))];
+    expect(fonts.length).toBeGreaterThanOrEqual(8);
+    for (const f of fonts) expect((await request.get(`${BASE_URL}/subboty/${f}`)).status(), f).toBe(200);
+  });
+
+  test('the service worker precaches the page, icons and every font', async ({ request }) => {
+    const sw = await get(request, '/subboty/sw.js');
+    expect(swConst(sw, 'CACHE')).toMatch(/^subboty-v\d+$/);
+    expect(sw).toMatch(/startsWith\(['"]subboty-['"]\)/);
+    const files = swFiles(sw);
+    const html = await get(request, '/subboty/');
+    for (const f of new Set([...html.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map((m) => `./${m[1]}`))) expect(files, `${f} must be precached`).toContain(f);
+    for (const f of files) expect((await request.get(new URL(f, `${BASE_URL}/subboty/`).toString())).status(), f).toBe(200);
+  });
+
+  test('is not linked from the hub yet (it is listed under «Скоро»)', async ({ request }) => {
+    const hub = await get(request, '/');
+    expect(hub).not.toMatch(/href="[^"]*subboty/);
+    expect(hub).toContain('Офлайн-субботы');
+  });
+
+  test('the stand is hidden from search engines', async ({ request }) => {
+    const html = await get(request, '/test/subboty/');
+    expect(meta(html, 'robots')).toMatch(/noindex/);
+    expect(swConst(await get(request, '/test/subboty/sw.js'), 'CACHE')).toMatch(/^test-subboty-v\d+$/);
+  });
+
+  test.describe('content integrity @spoiler-guarded', () => {
+    test.skip(!RUN_SPOILER_GUARDED, 'decodes secret content: runs only in CI or with SPOILER_GUARDED=1');
+
+    for (const path of ['/subboty/', '/test/subboty/']) {
+      test(`${path}: every weekly surprise decodes in both languages (nothing printed)`, async ({ request }) => {
+        const html = await get(request, path);
+        const sur = JSON.parse(/const SUR = (\{.*?\});/s.exec(html)![1]) as Record<string, string>;
+        const ids = Object.keys(sur).map(Number);
+        expect(ids.length, 'one surprise per Saturday').toBe(52);
+        expect(Math.max(...ids)).toBeLessThan(52);
+        let broken = 0;
+        for (const [i, b64] of Object.entries(sur)) {
+          try {
+            const o = unscramble('subboty', i, b64) as Record<string, unknown>;
+            if (!String(o.ru ?? '').trim() || !String(o.en ?? '').trim()) broken++;
+          } catch {
+            broken++;
+          }
+        }
+        expect(broken, 'surprises that fail to decode or miss a language').toBe(0);
+      });
+    }
+  });
+});

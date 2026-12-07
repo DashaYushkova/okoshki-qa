@@ -24,6 +24,11 @@ export class SubbotyPage extends BasePage {
 
   button(name: string | RegExp, exact = true) { return this.app.getByRole('button', { name, exact }); }
 
+  /** A value on the boarding pass, by its small caption: passValue('Без сети') → "6 ч 00". */
+  passValue(caption: string) {
+    return this.app.locator('.pass .fld').filter({ has: this.page.locator('small', { hasText: new RegExp(`^${caption}$`) }) }).locator('b, button, input').first();
+  }
+
   async start() {
     await this.button(/Получить посадочный талон|Get your boarding pass/).click();
   }

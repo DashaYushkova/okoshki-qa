@@ -1,0 +1,193 @@
+import { test, expect } from '../../src/fixtures/test';
+import { PROD_ORIGIN } from '../../src/config/env';
+import { axeViolations } from '../../src/utils/a11y';
+import { at } from '../../src/utils/dates';
+import { captureDownload } from '../../src/utils/files';
+import { horizontalOverflow, settle, smallTapTargets } from '../../src/utils/layout';
+import { storageKeys } from '../../src/utils/storage';
+import { doorStates, openItogi, SPOILER_SAFE } from './helpers';
+
+test.use({ ...SPOILER_SAFE, reducedMotion: 'reduce' });
+
+test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
+  test('opens as «Итоги 2026» in Russian with 31 windows @smoke', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 12, 7));
+    await expect(page).toHaveTitle('Итоги 2026');
+    await expect(it.h1).toHaveText('Итоги 2026');
+    expect(await it.htmlLang()).toBe('ru');
+    await expect(it.doors).toHaveCount(31);
+    await expect(it.ticks).toHaveCount(31);
+  });
+
+  test('links back to the hub at okoshki.space', async ({ page }) => {
+    await openItogi(page, at(2026, 12, 7));
+    await expect(page.locator('a.home')).toHaveAttribute('href', `${PROD_ORIGIN}/`);
+  });
+
+  test('before December every window is locked', async ({ page }) => {
+    await openItogi(page, at(2026, 11, 20));
+    expect(await doorStates(page)).toBe('L'.repeat(31));
+  });
+
+  for (let day = 1; day <= 31; day++) {
+    test(`on ${day} December ${day} window(s) can be opened and today is marked`, async ({ page }) => {
+      await openItogi(page, at(2026, 12, day));
+      expect(await doorStates(page)).toBe('A'.repeat(day - 1) + 'T' + 'L'.repeat(31 - day));
+    });
+  }
+
+  test('a locked window keeps its label free of the question', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 12, 7));
+    await expect(it.door(20)).toHaveAttribute('aria-label', 'Окно 20, откроется 20 декабря');
+    await expect(it.door(7)).toHaveAttribute('aria-label', 'Открыть окно 7');
+  });
+
+  test('knocking on a locked window shakes it and says when it opens', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 12, 7));
+    await it.door(15).click();
+    await expect(it.door(15)).toHaveClass(/\bshake\b/);
+    await expect(it.toast).toContainText('Окно 15 откроется 15 декабря.');
+    await expect(it.veil).not.toHaveClass(/\bon\b/);
+    await expect(it.opened).toHaveText('0');
+  });
+
+  test('in January the past December stays fully open to finish it', async ({ page }) => {
+    const it = await openItogi(page, at(2027, 1, 10));
+    await expect(it.h1).toHaveText('Итоги 2026');
+    expect(await doorStates(page)).toBe('A'.repeat(31));
+  });
+
+  test('from February a new year waits for its December', async ({ page }) => {
+    const it = await openItogi(page, at(2027, 2, 1));
+    await expect(it.h1).toHaveText('Итоги 2027');
+    expect(await doorStates(page)).toBe('L'.repeat(31));
+  });
+
+  test('a new year keeps last year’s answers separately', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('itogi-2026')) localStorage.setItem('itogi-2026', JSON.stringify({ opened: { 1: 1 }, ans: { 1: { 0: 'x' } } }));
+    });
+    const it = await openItogi(page, at(2027, 12, 3));
+    await expect(it.h1).toHaveText('Итоги 2027');
+    await expect(it.opened).toHaveText('0');
+  });
+
+  test.describe('the first window (1 December, already opened by the author)', () => {
+    test('opens, saves an answer and counts it', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      const field = page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first();
+      await field.fill('мой ответ');
+      await expect(it.saveState).toHaveText('Сохранено');
+      await page.keyboard.press('Escape');
+      await expect(it.opened).toHaveText('1');
+      await expect(it.answered).toHaveText('1');
+      expect(await doorStates(page)).toBe('D' + 'L'.repeat(30));
+    });
+
+    test('the answer stays on the device after a reload', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('останется');
+      await page.keyboard.press('Escape');
+      await it.reload();
+      await expect(it.answered).toHaveText('1');
+      expect(await storageKeys(page)).toContain('itogi-2026');
+    });
+
+    test('closes with Escape and the backdrop, returning focus to the door', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      await page.keyboard.press('Escape');
+      await expect(it.veil).not.toHaveClass(/\bon\b/);
+      await expect(it.door(1)).toBeFocused();
+      await it.door(1).click();
+      await expect(it.veil).toHaveClass(/\bon\b/);
+      await it.veil.click({ position: { x: 4, y: 4 } });
+      await expect(it.veil).not.toHaveClass(/\bon\b/);
+    });
+  });
+
+  test('the she/he switch is remembered', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 12, 7));
+    await expect(it.gender('f')).toHaveAttribute('aria-pressed', 'true');
+    await it.gender('m').click();
+    await expect(it.gender('m')).toHaveAttribute('aria-pressed', 'true');
+    await it.reload();
+    await expect(it.gender('m')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the book is empty until something is answered', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 12, 7));
+    await expect(it.bookOpen).toBeDisabled();
+  });
+
+  test.describe('backup', () => {
+    test('saves a JSON copy for this year', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 1));
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('в копию');
+      await page.keyboard.press('Escape');
+      const { name, text } = await captureDownload(page, () => it.backup.click());
+      expect(name).toBe('itogi-2026-kopiya.json');
+      const b = JSON.parse(text);
+      expect(b.app).toBe('itogi');
+      expect(b.year).toBe(2026);
+      expect(b.opened['1']).toBe(1);
+    });
+
+    test('restores a copy in a clean browser', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 3));
+      const copy = { app: 'itogi', year: 2026, opened: { 1: 1, 2: 1 }, ans: { 1: { 0: 'a' }, 2: { 0: 'b' } }, t: { 1: 1, 2: 1 } };
+      await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(copy)) });
+      await expect(it.backupMsg).toHaveText('Копия загружена.');
+      await expect(it.answered).toHaveText('2');
+    });
+
+    test('explains a copy from another year', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 3));
+      await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'itogi', year: 2025 })) });
+      await expect(it.backupMsg).toHaveText('Это копия за 2025 год, а календарь сейчас за 2026.');
+    });
+
+    test('rejects files that are not its copies', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 3));
+      await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"god-s-soboy"}') });
+      await expect(it.backupMsg).toHaveText('Не получилось прочитать файл. Нужна копия, сохранённая этой страницей.');
+    });
+  });
+
+  test('stores nothing until something is opened', async ({ page }) => {
+    await openItogi(page, at(2026, 12, 7));
+    expect(await storageKeys(page)).toEqual([]);
+  });
+
+  test('talks only to its own host and Google Fonts', async ({ page, network }) => {
+    await openItogi(page, at(2026, 12, 7));
+    await page.waitForLoadState('networkidle');
+    expect(network.foreignHosts([new URL(page.url()).hostname])).toEqual([]);
+  });
+
+  test('no serious WCAG violations (locked view)', async ({ page }, testInfo) => {
+    await openItogi(page, at(2026, 11, 20));
+    expect(await axeViolations(page, testInfo, { known: 'itogi' })).toEqual([]);
+  });
+
+  test('nothing overflows and controls are tappable', async ({ page }) => {
+    await openItogi(page, at(2026, 11, 20));
+    expect(await horizontalOverflow(page)).toEqual([]);
+    expect(await smallTapTargets(page, '.wrap')).toEqual([]);
+  });
+
+  test('the grid switches to a portrait layout on narrow screens', async ({ page }) => {
+    await openItogi(page, at(2026, 11, 20));
+    const narrow = (await page.locator('.frame').evaluate((e) => e.clientWidth)) < 600;
+    await expect(page.locator('#grid')).toHaveClass(narrow ? /\bpor\b/ : /^(?!.*\bpor\b).*$/);
+  });
+
+  test('visual: the locked calendar before December @visual', async ({ page }) => {
+    await openItogi(page, at(2026, 11, 20));
+    await settle(page);
+    await expect(page.locator('.frame')).toHaveScreenshot('itogi-locked-grid.png');
+  });
+});

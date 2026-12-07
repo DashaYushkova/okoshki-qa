@@ -41,7 +41,8 @@ const deviceProjects: Project[] = [
  */
 if (process.env.FORCE_CHROMIUM) {
   for (const p of deviceProjects) {
-    if (p.use?.defaultBrowserType === 'webkit') p.use = { ...p.use, defaultBrowserType: 'chromium', ...chrome };
+    const use = (p.use ?? {}) as { defaultBrowserType?: string };
+    if (use.defaultBrowserType === 'webkit') p.use = { ...p.use, defaultBrowserType: 'chromium', ...chrome } as Project['use'];
   }
 }
 

@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, IS_LIVE, PROD_ORIGIN } from '../../src/config/env';
 import { absoluteRefs, htmlLang, link, meta, title } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';

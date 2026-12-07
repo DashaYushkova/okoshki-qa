@@ -25,24 +25,36 @@ export async function horizontalOverflow(page: Page): Promise<string[]> {
   });
 }
 
-/** Interactive elements smaller than the minimum touch target (WCAG 2.5.8 says 24×24 CSS px). */
+/**
+ * Touch targets that fail WCAG 2.5.8 (Target Size, Minimum): smaller than 24×24 CSS px AND without
+ * the spacing exception (a 24 px circle centred on the target must not touch any other target).
+ * Inline text links are exempt, as the criterion allows.
+ */
 export async function smallTapTargets(page: Page, root = 'body', min = 24): Promise<string[]> {
   return page.evaluate(
     ([sel, m]) => {
-      const out: string[] = [];
-      for (const el of Array.from(document.querySelectorAll<HTMLElement>(`${sel} a[href], ${sel} button, ${sel} input:not([type=hidden]), ${sel} select, ${sel} textarea, ${sel} [role=button], ${sel} [role=tab]`))) {
+      const size = m as number;
+      const all = Array.from(document.querySelectorAll<HTMLElement>(`${sel} a[href], ${sel} button, ${sel} input:not([type=hidden]), ${sel} select, ${sel} textarea, ${sel} [role=button], ${sel} [role=tab]`)).filter((el) => {
         const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[hidden]') || el.closest('[aria-hidden="true"]')) continue;
+        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[hidden]') || el.closest('[aria-hidden="true"]')) return false;
+        if (el.matches('input') && el.closest('label')) return false; // the label is the target
         const r = el.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        // Visually hidden inputs wrapped in a <label> use the label as their target.
-        if (el.matches('input') && el.closest('label')) continue;
-        if (r.width < (m as number) || r.height < (m as number)) {
-          // Inline text links are exempt (WCAG 2.5.8 "inline" exception).
-          if (el.tagName === 'A' && cs.display === 'inline') continue;
-          out.push(`${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
-        }
-      }
+        return r.width > 0 && r.height > 0;
+      });
+      const rects = all.map((el) => el.getBoundingClientRect());
+      const out: string[] = [];
+      all.forEach((el, i) => {
+        const r = rects[i];
+        if (r.width >= size && r.height >= size) return;
+        if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return;
+        const cx = r.x + r.width / 2, cy = r.y + r.height / 2, rad = size / 2;
+        const clash = rects.some((o, j) => {
+          if (j === i || all[j].contains(el) || el.contains(all[j])) return false;
+          const dx = Math.max(o.x - cx, 0, cx - (o.x + o.width)), dy = Math.max(o.y - cy, 0, cy - (o.y + o.height));
+          return Math.hypot(dx, dy) < rad;
+        });
+        if (clash) out.push(`${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`);
+      });
       return out;
     },
     [root, min] as const,

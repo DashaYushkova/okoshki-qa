@@ -1,0 +1,244 @@
+name: Regression
+
+# When does it run?
+#  • after every new deployment of okoshki.space or «Итоги года» (a watcher checks GitHub Pages every 30 minutes)
+#  • every night, because the calendars change with the date
+#  • on every push / pull request to this repository, and by hand (Actions → Regression → Run workflow)
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '*/30 * * * *' # deployment watcher
+    - cron: '17 1 * * *'   # nightly full run (05:17 in Tbilisi)
+  repository_dispatch:
+    types: [site-deployed]  # optional instant trigger from the site repository (see README)
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Only run tests matching this tag or text (e.g. @smoke, @visual, Слово дня)'
+        required: false
+        default: ''
+
+concurrency:
+  group: regression-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  FORCE_COLOR: '1'
+
+jobs:
+  watch:
+    name: Should we test?
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      key: ${{ steps.latest.outputs.key }}
+    steps:
+      - name: Latest successful GitHub Pages deployments
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          deployed() { # prints "<sha>" of the newest github-pages deployment whose status is success, or "pending"
+            id=$(gh api "repos/$1/deployments?environment=github-pages&per_page=1" --jq '.[0].id' 2>/dev/null || true)
+            sha=$(gh api "repos/$1/deployments?environment=github-pages&per_page=1" --jq '.[0].sha' 2>/dev/null || true)
+            state=$(gh api "repos/$1/deployments/$id/statuses?per_page=1" --jq '.[0].state' 2>/dev/null || true)
+            if [ "$state" = "success" ]; then echo "${sha:0:12}"; else echo "pending"; fi
+          }
+          site=$(deployed okoshki/okoshki.github.io)
+          itogi=$(deployed DashaYushkova/itogi)
+          echo "site=$site itogi=$itogi"
+          echo "key=site-$site-itogi-$itogi" >> "$GITHUB_OUTPUT"
+      - name: Already tested this deployment?
+        id: seen
+        if: github.event_name == 'schedule' && github.event.schedule != '17 1 * * *'
+        uses: actions/cache/restore@v4
+        with:
+          path: .tested
+          key: tested-${{ steps.latest.outputs.key }}
+          lookup-only: true
+      - name: Decide
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then run=true
+          elif [ "${{ github.event.schedule }}" = "17 1 * * *" ]; then run=true
+          elif [[ "${{ steps.latest.outputs.key }}" == *pending* ]]; then run=false   # wait until Pages finishes deploying
+          elif [ "${{ steps.seen.outputs.cache-hit }}" = "true" ]; then run=false
+          else run=true; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "### Run tests: $run (${{ steps.latest.outputs.key }})" >> "$GITHUB_STEP_SUMMARY"
+
+  static:
+    name: static · HTTP, SEO, manifests, service workers
+    needs: watch
+    if: needs.watch.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Run
+        run: npx playwright test --project=static ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: blob-report-static, path: blob-report, retention-days: 7 }
+
+  e2e:
+    name: ${{ matrix.project }}
+    needs: watch
+    if: needs.watch.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - desktop-chrome
+          - desktop-chrome-fhd
+          - desktop-safari
+          - iphone-se
+          - iphone-se-3
+          - iphone-15
+          - iphone-17-pro-max
+          - ipad-mini
+          - pixel-7
+          - pixel-10-pro-xl
+          - galaxy-s9
+          - galaxy-s24
+          - galaxy-a55
+          - galaxy-z-fold-7
+          - galaxy-tab-s9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Install WebKit (Safari, iPhone, iPad)
+        if: contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project)
+        run: npx playwright install --with-deps webkit
+      - name: Google Chrome version
+        run: google-chrome --version
+      - name: Run
+        # Missing visual baselines are created on the first run (and committed below); existing ones are compared strictly.
+        run: npx playwright test --project=${{ matrix.project }} --update-snapshots=missing ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: blob-report-${{ matrix.project }}, path: blob-report, retention-days: 7 }
+      - name: Find newly created visual baselines
+        id: nb
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: |
+          git ls-files --others --exclude-standard snapshots | tee new-baselines.txt
+          echo "count=$(grep -c . new-baselines.txt || true)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.nb.outputs.count != '' && steps.nb.outputs.count != '0' }}
+        with: { name: new-baselines-${{ matrix.project }}, path: snapshots, retention-days: 3 }
+
+  baselines:
+    name: Commit first-time visual baselines
+    needs: e2e
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: new-baselines-*, path: incoming, merge-multiple: true }
+        continue-on-error: true
+      - name: Add only baselines that do not exist yet
+        run: |
+          [ -d incoming ] || { echo "nothing new"; exit 0; }
+          (cd incoming && find . -name '*.png') | while read -r f; do
+            [ -e "snapshots/$f" ] || { mkdir -p "$(dirname "snapshots/$f")"; cp "incoming/$f" "snapshots/$f"; }
+          done
+          git add snapshots
+          if git diff --cached --quiet; then echo "no new baselines"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add first visual baselines from CI"
+          git pull --rebase && git push
+
+  report:
+    name: HTML report
+    needs: [static, e2e]
+    if: ${{ !cancelled() && needs.static.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { pattern: blob-report-*, path: all-blob-reports, merge-multiple: true }
+      - name: Merge reports
+        run: npx playwright merge-reports --reporter html,json ./all-blob-reports > results.json
+      - name: Summary
+        run: node scripts/summary.mjs results.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: html-report, path: playwright-report, retention-days: 14 }
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with: { path: playwright-report }
+
+  publish:
+    name: Publish report to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true # until Pages is enabled (Settings → Pages → Source: GitHub Actions)
+
+  remember:
+    name: Mark deployment as tested
+    needs: [watch, static, e2e]
+    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && needs.e2e.result == 'success' && needs.static.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: mkdir -p .tested && echo "${{ needs.watch.outputs.key }}" > .tested/key
+      - uses: actions/cache/save@v4
+        with: { path: .tested, key: tested-${{ needs.watch.outputs.key }} }
+
+  alert:
+    name: Open or close the regression issue
+    needs: [watch, static, e2e]
+    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - name: Report
+        run: |
+          gh label create regression --color B60205 --description "okoshki.space regression" 2>/dev/null || true
+          open=$(gh issue list --label regression --state open --json number --jq '.[0].number')
+          if [ "${{ needs.e2e.result }}" = "failure" ] || [ "${{ needs.static.result }}" = "failure" ]; then
+            cat > body.md <<BODY
+          Regression tests failed for deployment \`${{ needs.watch.outputs.key }}\` (${{ github.event_name }}).
+
+          - Run: $RUN_URL
+          - Report: $REPORT_URL
+          BODY
+            if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md; else gh issue create --title "🔴 okoshki.space regression" --label regression --body-file body.md; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "✅ Green again: $RUN_URL"
+          fi

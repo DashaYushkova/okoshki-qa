@@ -37,8 +37,8 @@ test.describe('Hub · links and navigation @e2e', () => {
   test('every external link opens in a new tab with rel=noopener', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    const bad = await page.$$eval('a[href^="http"]', (as) =>
-      as.filter((a) => !a.href.startsWith(location.origin) && a.id !== 'cItogi' && (a.target !== '_blank' || !/noopener/.test(a.rel))).map((a) => a.href),
+    const bad = await page.$$eval('a[href^="http"]', (els) =>
+      (els as HTMLAnchorElement[]).filter((a) => !a.href.startsWith(location.origin) && a.id !== 'cItogi' && (a.target !== '_blank' || !/noopener/.test(a.rel))).map((a) => a.href),
     );
     expect(bad).toEqual([]);
   });

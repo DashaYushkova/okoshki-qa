@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { unscramble } from '../../src/utils/crypto';
 import { htmlLang, link, meta, swConst, swFiles, title } from '../../src/utils/html';

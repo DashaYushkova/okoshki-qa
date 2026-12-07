@@ -1,0 +1,61 @@
+name: Update visual baselines
+
+# Run by hand after an intentional design change: re-shoots every visual snapshot on every device
+# and commits the new baselines. Optionally limit it with a grep (e.g. "Слово дня" or "hub-footer").
+on:
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Only snapshots of tests matching this text (empty = all @visual tests)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+
+jobs:
+  shoot:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chrome, desktop-chrome-fhd, desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini, pixel-7, pixel-10-pro-xl, galaxy-s9, galaxy-s24, galaxy-a55, galaxy-z-fold-7, galaxy-tab-s9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - if: contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project)
+        run: npx playwright install --with-deps webkit
+      - name: Re-shoot
+        env:
+          ONLY: ${{ inputs.grep }}
+        run: |
+          pattern="@visual"
+          [ -n "$ONLY" ] && pattern="(?=.*@visual)(?=.*${ONLY})"
+          npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
+      - uses: actions/upload-artifact@v4
+        with: { name: snapshots-${{ matrix.project }}, path: snapshots, retention-days: 3 }
+
+  commit:
+    needs: shoot
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: snapshots-*, path: snapshots, merge-multiple: true }
+      - run: |
+          git add snapshots
+          if git diff --cached --quiet; then echo "Baselines unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update visual baselines${{ inputs.grep && format(' ({0})', inputs.grep) || '' }}"
+          git pull --rebase && git push

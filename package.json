@@ -28,7 +28,8 @@
     "serve:site": "node scripts/static-server.mjs",
     "report": "playwright show-report",
     "typecheck": "tsc --noEmit",
-    "test:list": "playwright test --list"
+    "test:list": "playwright test --list",
+    "docs": "node scripts/inventory.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
