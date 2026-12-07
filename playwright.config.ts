@@ -55,6 +55,8 @@ export default defineConfig({
   snapshotPathTemplate: '{testDir}/../snapshots/{testFileDir}/{testFileName}/{arg}--{projectName}{ext}',
   fullyParallel: true,
   forbidOnly: IS_CI,
+  // Baselines come only from CI (Linux). Locally a missing baseline fails instead of being written.
+  updateSnapshots: process.env.CI ? 'missing' : 'none',
   retries: IS_CI ? 2 : 0,
   workers: IS_CI ? 3 : undefined,
   timeout: 45_000,
