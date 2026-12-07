@@ -1,5 +1,7 @@
 import { test, expect } from '../../src/fixtures/test';
 import { BASE_URL, ITOGI_URL } from '../../src/config/env';
+import { DECLARED_ANALYTICS, isDeclaredAnalytics } from '../../src/data/known-issues';
+import { GOOGLE_FONTS } from '../../src/data/routes';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
@@ -178,10 +180,16 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     expect(await storageKeys(page)).toEqual([]);
   });
 
-  test('talks only to its own host and Google Fonts', async ({ page, network }) => {
+  test('talks only to its own host, Google Fonts and the declared visit counter', async ({ page, network }) => {
     await openItogi(page, at(2026, 12, 7));
     await page.waitForLoadState('networkidle');
-    expect(network.foreignHosts([new URL(page.url()).hostname])).toEqual([]);
+    expect(network.foreignHosts([new URL(page.url()).hostname], [...GOOGLE_FONTS, ...DECLARED_ANALYTICS.cloudflare.hosts])).toEqual([]);
+  });
+
+  test('answers never leave the device: nothing is sent but the anonymous visit count', async ({ page, network }) => {
+    await openItogi(page, at(2026, 12, 7));
+    await page.waitForLoadState('networkidle');
+    expect(network.outgoingWrites().map((r) => r.url()).filter((u) => !isDeclaredAnalytics(u))).toEqual([]);
   });
 
   test('no serious WCAG violations (locked view)', async ({ page }, testInfo) => {

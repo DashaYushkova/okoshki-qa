@@ -58,7 +58,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the she/he switch is remembered
 - the book is empty until something is answered
 - stores nothing until something is opened
-- talks only to its own host and Google Fonts
+- talks only to its own host, Google Fonts and the declared visit counter
+- answers never leave the device: nothing is sent but the anonymous visit count
 - no serious WCAG violations (locked view)
 - known issue: door names include their visible number (WCAG 2.5.3), planned for January 2027
 - nothing overflows and controls are tappable
