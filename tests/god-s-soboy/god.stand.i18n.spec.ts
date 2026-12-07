@@ -126,6 +126,16 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
     });
   });
 
+  test('the privacy list discloses the anonymous Cloudflare visit counter in both languages', async ({ page }) => {
+    const god = await openStand(page, 3);
+    const priv = page.locator('ul[data-i="priv"]');
+    await expect(priv).toContainText('посещения считаются только анонимно (Cloudflare Web Analytics, без cookies)');
+    await expect(priv).toContainText('шрифты Google Fonts и анонимный счётчик посещений Cloudflare');
+    await god.langButton('en').click();
+    await expect(priv).toContainText('visits are counted only anonymously (Cloudflare Web Analytics, no cookies)');
+    await expect(priv).not.toContainText('no analytics');
+  });
+
   test('/god-s-soboy/en/ redirects to the English calendar and keeps the #hash', async ({ page }) => {
     await page.goto('/god-s-soboy/en/#today');
     await page.waitForURL(/\/god-s-soboy\/\?lang=en#today$/);

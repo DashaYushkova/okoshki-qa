@@ -65,8 +65,12 @@ export const KNOWN_LAYOUT = {
   slovoLang320: { selector: '#lang', projects: ['galaxy-s9'], why: 'On a 320 px Android screen the too-wide hint stretches the page and pushes the EN button off-screen, so English cannot be chosen' },
 } satisfies Record<string, KnownLayoutIssue>;
 
-/** Third-party requests the site makes although it promises "no analytics". */
-export const KNOWN_TRACKERS = {
-  /** Cloudflare Web Analytics / RUM, injected by the Cloudflare proxy (not in the site's own HTML). */
-  cloudflareRum: { hosts: ['static.cloudflareinsights.com'], paths: [/\/cdn-cgi\/rum/], why: 'Cloudflare injects its Web Analytics beacon and POSTs page metrics to /cdn-cgi/rum' },
+/**
+ * Analytics the site declares in its privacy note (since 7 Dec 2026): Cloudflare Web Analytics,
+ * a cookieless visit counter injected by the Cloudflare proxy in production. Anything else is a regression.
+ */
+export const DECLARED_ANALYTICS = {
+  cloudflare: { hosts: ['static.cloudflareinsights.com'], paths: [/\/cdn-cgi\/rum/] },
 };
+export const isDeclaredAnalytics = (url: string) =>
+  DECLARED_ANALYTICS.cloudflare.hosts.some((h) => url.includes(h)) || DECLARED_ANALYTICS.cloudflare.paths.some((re) => re.test(url));
