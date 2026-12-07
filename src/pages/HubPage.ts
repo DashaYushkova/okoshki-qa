@@ -1,0 +1,44 @@
+import type { Page } from '@playwright/test';
+import { BasePage, type Lang } from './BasePage';
+
+/** okoshki.space — the hub with every calendar. */
+export class HubPage extends BasePage {
+  readonly path = '/';
+  constructor(page: Page) { super(page); }
+
+  readonly h1 = this.page.locator('h1');
+  readonly lead = this.page.locator('.lead');
+  readonly langGroup = this.page.locator('#lang');
+  langButton(l: Lang) { return this.page.locator(`#lang button[data-l="${l}"]`); }
+
+  readonly calendars = this.page.locator('section.live');
+  readonly cards = this.page.locator('section.live a.cal');
+  readonly itogi = this.page.locator('#cItogi');
+  readonly god = this.page.locator('#aGod');
+  readonly slovo = this.page.locator('#aSlovo');
+  readonly chipItogi = this.page.locator('#sItogi');
+  readonly chipGod = this.page.locator('#sGod');
+  readonly chipSlovo = this.page.locator('#sSlovo');
+  readonly mineItogi = this.page.locator('#mItogi');
+  readonly mineGod = this.page.locator('#mGod');
+  readonly mineSlovo = this.page.locator('#mSlovo');
+  readonly picItogi = this.page.locator('#pItogi');
+  readonly picGod = this.page.locator('#pGod');
+  readonly picSlovo = this.page.locator('.pic.slovo');
+
+  readonly soon = this.page.locator('section.soon');
+  readonly soonCards = this.page.locator('section.soon .idea');
+
+  readonly footer = this.page.locator('footer');
+  readonly about = this.page.locator('section.about');
+  readonly avatar = this.page.locator('section.about img.ava');
+  readonly contacts = this.page.locator('section.contacts');
+  readonly mail = this.page.locator('#ctMail');
+  readonly copyButtons = this.page.locator('button.cp');
+  readonly payBlocks = this.page.locator('.pay');
+  readonly copyright = this.page.locator('footer .copy');
+
+  async switchTo(l: Lang) {
+    await this.langButton(l).click();
+  }
+}

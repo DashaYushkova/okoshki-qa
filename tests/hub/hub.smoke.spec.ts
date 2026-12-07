@@ -1,0 +1,66 @@
+import { test, expect } from '../../src/fixtures/test';
+import { HubPage } from '../../src/pages/HubPage';
+import { at } from '../../src/utils/dates';
+
+test.describe('Hub · smoke @smoke', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: at(2026, 12, 10) });
+  });
+
+  test('opens with HTTP 200 and the Russian title', async ({ page }) => {
+    const hub = new HubPage(page);
+    const res = await hub.open();
+    expect(res?.status()).toBe(200);
+    await expect(page).toHaveTitle('Okoshki · Календари для рефлексии');
+    expect(await hub.htmlLang()).toBe('ru');
+  });
+
+  test('shows the main heading and the intro', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.h1).toHaveText('Календари для рефлексии');
+    await expect(hub.h1).toHaveCount(1);
+    await expect(hub.lead).toContainText('Ответы остаются только на твоём устройстве');
+  });
+
+  test('lists the three live calendars in order', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.cards).toHaveCount(3);
+    await expect(hub.cards.locator('h2')).toHaveText(['Итоги года', 'Год с собой', 'Слово дня']);
+    for (const card of await hub.cards.all()) await expect(card.locator('.go')).toHaveText('Открыть календарь →');
+  });
+
+  test('lists four upcoming calendars under «Скоро»', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.soon.locator('h2')).toHaveText('Скоро');
+    await expect(hub.soonCards.locator('h3')).toHaveText(['Офлайн-субботы', 'Одна привычка', 'Что-то новое', 'Креативность']);
+  });
+
+  test('shows the footer: privacy, install guide, author, contacts, copyright', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.footer).toContainText('Личные данные.');
+    await expect(hub.footer).toContainText('На экран „Домой“');
+    await expect(hub.about.locator('h3')).toHaveText('Об авторе');
+    await expect(hub.contacts.locator('h3')).toHaveText('Контакты проекта');
+    await expect(hub.copyright).toHaveText('© 2026 Okoshki');
+  });
+
+  test('never writes the project name in Cyrillic', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    const text = await page.locator('html').innerText();
+    expect(text).not.toMatch(/Окошки/i);
+    await expect(page).toHaveTitle(/Okoshki/);
+  });
+
+  test('loads without failed or 4xx/5xx requests', async ({ page, network }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await page.waitForLoadState('networkidle');
+    const own = network.badStatus.filter((r) => !/fonts\.(googleapis|gstatic)/.test(r.url));
+    expect(own, 'requests that returned an error status').toEqual([]);
+  });
+});

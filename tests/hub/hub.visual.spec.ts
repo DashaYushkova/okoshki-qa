@@ -1,0 +1,64 @@
+import { test, expect } from '../../src/fixtures/test';
+import { HubPage } from '../../src/pages/HubPage';
+import { at } from '../../src/utils/dates';
+import { settle } from '../../src/utils/layout';
+
+/**
+ * Visual regression: pixel snapshots of the hub on every device.
+ * Baselines live in /snapshots and are refreshed with the "Update snapshots" workflow.
+ * The clock is frozen so date-dependent chips never change the picture.
+ */
+test.describe('Hub · visual snapshots @visual', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: at(2026, 12, 10) });
+  });
+
+  for (const lang of ['ru', 'en'] as const) {
+    test(`first screen · ${lang}`, async ({ page }) => {
+      const hub = new HubPage(page);
+      await hub.open({ lang });
+      await settle(page);
+      await expect(page).toHaveScreenshot(`hub-first-screen-${lang}.png`);
+    });
+
+    test(`full page · ${lang}`, async ({ page }) => {
+      const hub = new HubPage(page);
+      await hub.open({ lang });
+      await settle(page);
+      await expect(page).toHaveScreenshot(`hub-full-${lang}.png`, { fullPage: true });
+    });
+  }
+
+  test('calendar cards', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await settle(page);
+    await expect(hub.calendars).toHaveScreenshot('hub-cards.png');
+  });
+
+  test('upcoming calendars', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await hub.soon.scrollIntoViewIfNeeded();
+    await settle(page);
+    await expect(hub.soon).toHaveScreenshot('hub-soon.png');
+  });
+
+  test('footer with contacts and support', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await hub.footer.scrollIntoViewIfNeeded();
+    await settle(page);
+    await expect(hub.footer).toHaveScreenshot('hub-footer.png');
+  });
+
+  test('card with personal progress', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('god-2027')) localStorage.setItem('god-2027', JSON.stringify({ opened: { '2027-01-01': 1, '2027-01-02': 1, '2027-01-03': 1 }, ans: { '2027-01-01': { 0: 'x' } } }));
+    });
+    const hub = new HubPage(page);
+    await hub.open();
+    await settle(page);
+    await expect(hub.god).toHaveScreenshot('hub-god-card-progress.png');
+  });
+});

@@ -1,0 +1,102 @@
+import { test, expect } from '../../src/fixtures/test';
+import { ROUTES } from '../../src/data/routes';
+import { SlovoPage } from '../../src/pages/SlovoPage';
+import { axeViolations } from '../../src/utils/a11y';
+import { at } from '../../src/utils/dates';
+import { horizontalOverflow, settle } from '../../src/utils/layout';
+
+/**
+ * The REAL «Слово дня». Spoiler-safe: only states where no phrase is ever rendered —
+ * the closed cover before 1 January 2027, and the empty pad after the year is over.
+ */
+async function openReal(page: import('@playwright/test').Page, when: Date, lang?: 'ru' | 'en') {
+  await page.clock.install({ time: when });
+  const slovo = new SlovoPage(page, ROUTES.slovo);
+  await slovo.open({ lang });
+  await slovo.ready();
+  return slovo;
+}
+
+test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('shows a closed cover that opens on 1 January', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15));
+    await expect(page).toHaveTitle('Слово дня · 2027');
+    await expect(slovo.cover).toHaveCount(1);
+    await expect(slovo.cover.locator('.cst')).toHaveText('откроется 1 января');
+    await expect(slovo.hint).toHaveText('календарь откроется 1 января');
+    await expect(slovo.back).toBeDisabled();
+    await expect(page.getByText('Тестовый стенд')).toHaveCount(0);
+  });
+
+  test('the cover cannot be torn early: it nudges and repeats the date', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 31, 23, 50));
+    await slovo.tearByKey();
+    await expect(slovo.cover).toHaveCount(1);
+    await expect(slovo.cover).toHaveClass(/\bnudge\b/);
+    await expect(slovo.hint).toHaveText('календарь откроется 1 января');
+    await slovo.tearByDrag();
+    await expect(slovo.cover).toHaveCount(1);
+  });
+
+  test('the English cover', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15), 'en');
+    await expect(page).toHaveTitle('Word of the Day · 2027');
+    await expect(slovo.cover.locator('.cst')).toHaveText('opens on January 1');
+    await expect(slovo.home).toHaveAttribute('href', '../?lang=en');
+  });
+
+  test('styles can be tried on the cover', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15));
+    await slovo.chooseTheme('neon');
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', 'manifest-neon.webmanifest');
+    await expect(slovo.cover.locator('svg.sunset')).toHaveCount(1);
+  });
+
+  test('favourites are empty before the year starts', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15));
+    await slovo.favs.click();
+    await expect(slovo.favEmpty).toBeVisible();
+    await expect(slovo.favMinis).toHaveCount(0);
+  });
+
+  test('«Все календари» leads to the hub in the same language', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15));
+    await expect(slovo.home).toHaveAttribute('href', '../?lang=ru');
+  });
+
+  test('no serious WCAG violations on the cover', async ({ page }, testInfo) => {
+    await openReal(page, at(2026, 12, 15));
+    expect(await axeViolations(page, testInfo, { known: 'slovo' })).toEqual([]);
+  });
+
+  test('nothing overflows', async ({ page }) => {
+    await openReal(page, at(2026, 12, 15));
+    expect(await horizontalOverflow(page)).toEqual([]);
+  });
+
+  test('visual: the closed cover @visual', async ({ page }) => {
+    await openReal(page, at(2026, 12, 15));
+    await settle(page);
+    await expect(page).toHaveScreenshot('slovo-live-cover.png');
+  });
+});
+
+test.describe('Слово дня (live) · after 2027 @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('in 2028 the pad is empty and says goodbye to the year', async ({ page }) => {
+    const slovo = await openReal(page, at(2028, 1, 3));
+    await expect(slovo.done).toHaveClass(/\bon\b/);
+    await expect(slovo.done.locator('h2')).toHaveText('Вот и весь 2027');
+    await expect(slovo.done.locator('p')).toHaveText('Все листки оторваны. До встречи в новом году!');
+    await expect(slovo.top).toHaveCount(0);
+    await expect(slovo.stubs).toHaveCount(40);
+  });
+
+  test('the goodbye in English', async ({ page }) => {
+    const slovo = await openReal(page, at(2028, 1, 3), 'en');
+    await expect(slovo.done.locator('h2')).toHaveText('That was 2027');
+  });
+});

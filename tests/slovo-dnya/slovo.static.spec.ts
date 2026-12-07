@@ -1,0 +1,110 @@
+import { test, expect } from '../../src/fixtures/test';
+import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
+import { unscramble } from '../../src/utils/crypto';
+import { htmlLang, link, meta, swConst, swFiles, title } from '../../src/utils/html';
+import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
+
+const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
+  const res = await request.get(path);
+  expect(res.status(), path).toBe(200);
+  return res.text();
+};
+
+const MANIFESTS = [
+  ['manifest.webmanifest', 'ru', 'icon-192.png'],
+  ['manifest-en.webmanifest', 'en', 'icon-192.png'],
+  ['manifest-neon.webmanifest', 'ru', 'icon-neon-192.png'],
+  ['manifest-neon-en.webmanifest', 'en', 'icon-neon-192.png'],
+  ['manifest-glass.webmanifest', 'ru', 'icon-glass-192.png'],
+  ['manifest-glass-en.webmanifest', 'en', 'icon-glass-192.png'],
+] as const;
+
+test.describe('Слово дня · static checks @seo @pwa', () => {
+  test('page basics and social preview', async ({ request }) => {
+    const html = await get(request, '/slovo-dnya/');
+    expectBasics(html);
+    expect(htmlLang(html)).toBe('ru');
+    expect(title(html)).toBe('Слово дня · 2027');
+    expect(meta(html, 'viewport')).toContain('viewport-fit=cover');
+    for (const k of ['og:title', 'og:description', 'og:type', 'og:image', 'twitter:card']) expect(meta(html, k), k).toBeTruthy();
+    expect(meta(html, 'og:title')).toBe('Слово дня · 2027');
+    await expectImage(request, onTarget(meta(html, 'og:image')!, BASE_URL), { type: 'png', width: 1200, height: 627 });
+  });
+
+  test('known issue: the social preview misses og:url and image size/alt tags', async ({ request }) => {
+    test.fail(true, 'Слово дня has no og:url, og:image:width, og:image:height, og:image:alt — see docs/FINDINGS.md');
+    const html = await get(request, '/slovo-dnya/');
+    expectSocialTags(html, { url: `${PROD_ORIGIN}/slovo-dnya/` });
+  });
+
+  for (const [file, lang, icon] of MANIFESTS) {
+    test(`${file} is valid and uses ${icon}`, async ({ request }) => {
+      const m = await expectManifest(request, `${BASE_URL}/slovo-dnya/${file}`);
+      if (m.lang) expect(m.lang).toBe(lang);
+      expect(m.icons.some((i: { src: string }) => i.src.includes(icon.replace('-192.png', '')))).toBe(true);
+    });
+  }
+
+  test('self-hosted fonts (no third party) are all reachable', async ({ request }) => {
+    const html = await get(request, '/slovo-dnya/');
+    expect(html).not.toContain('fonts.googleapis.com');
+    const fonts = [...html.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    expect(fonts.length).toBeGreaterThanOrEqual(10);
+    for (const f of new Set(fonts)) {
+      const res = await request.get(`${BASE_URL}/slovo-dnya/${f}`);
+      expect(res.status(), f).toBe(200);
+      expect((await res.body()).subarray(0, 4).toString()).toBe('wOF2');
+    }
+  });
+
+  test('the service worker caches under "slovo-" and precaches files that exist', async ({ request }) => {
+    const sw = await get(request, '/slovo-dnya/sw.js');
+    expect(swConst(sw, 'CACHE')).toMatch(/^slovo-v\d+$/);
+    expect(sw).toMatch(/startsWith\(['"]slovo-['"]\)/);
+    const files = swFiles(sw);
+    expect(files).toEqual(expect.arrayContaining(MANIFESTS.map(([f]) => `./${f}`)));
+    for (const f of files) expect((await request.get(new URL(f, `${BASE_URL}/slovo-dnya/`).toString())).status(), f).toBe(200);
+  });
+
+  test('home-screen icons exist for every style', async ({ request }) => {
+    for (const s of ['', '-neon', '-glass']) {
+      await expectImage(request, `${BASE_URL}/slovo-dnya/apple-touch-icon${s}.png`, { type: 'png', square: true });
+      await expectImage(request, `${BASE_URL}/slovo-dnya/icon${s}-192.png`, { type: 'png', width: 192, height: 192 });
+      await expectImage(request, `${BASE_URL}/slovo-dnya/icon${s}-512.png`, { type: 'png', width: 512, height: 512 });
+    }
+  });
+
+  test('the stand is hidden from search engines and uses its own cache', async ({ request }) => {
+    const html = await get(request, '/test/slovo-dnya/');
+    expect(meta(html, 'robots')).toMatch(/noindex/);
+    expect(swConst(await get(request, '/test/slovo-dnya/sw.js'), 'CACHE')).toMatch(/^test-slovo-v\d+$/);
+  });
+
+  test.describe('content integrity @spoiler-guarded', () => {
+    test.skip(!RUN_SPOILER_GUARDED, 'decodes secret content: runs only in CI or with SPOILER_GUARDED=1');
+
+    for (const path of ['/slovo-dnya/', '/test/slovo-dnya/']) {
+      test(`${path}: every sheet decodes in both languages and has a known picture and colour (nothing printed)`, async ({ request }) => {
+        const html = await get(request, path);
+        const raw = JSON.parse(/const RAW=(\[.*?\]);/s.exec(html)![1]) as [string, string, string, string][];
+        const app = /APP=TEST\?'slovo-test':'([^']+)'/.exec(html)?.[1] ?? 'slovo-2027';
+        const pics = new Set([...html.matchAll(/^([a-z]+):\(A,S\)=>/gm)].map((m) => m[1]));
+        const colours = new Set([...(/const COL=\{(.*?)\};/s.exec(html)?.[1] ?? '').matchAll(/(\w+):\{acc/g)].map((m) => m[1]));
+        expect(raw.length, 'number of sheets').toBe(path.startsWith('/test/') ? 31 : 365); // the stand holds January only
+        let broken = 0, unknownPic = 0, unknownColour = 0, badBg = 0;
+        raw.forEach(([pic, col, bg, b64], i) => {
+          if (!pics.has(pic)) unknownPic++;
+          if (!colours.has(col)) unknownColour++;
+          if (!['c', 'l'].includes(bg)) badBg++;
+          try {
+            const a = unscramble(app, i, b64) as string[];
+            if (!Array.isArray(a) || a.length !== 6 || !String(a[1]).trim() || !String(a[4]).trim()) broken++;
+          } catch {
+            broken++;
+          }
+        });
+        expect({ broken, unknownPic, unknownColour, badBg }).toEqual({ broken: 0, unknownPic: 0, unknownColour: 0, badBg: 0 });
+      });
+    }
+  });
+});

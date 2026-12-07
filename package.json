@@ -1,0 +1,40 @@
+{
+  "name": "okoshki-qa",
+  "version": "1.0.0",
+  "description": "End-to-end, UI and visual regression test suite for okoshki.space, built with Playwright, TypeScript and Playwright MCP",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Dasha Yushkova",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:hub": "playwright test tests/hub",
+    "test:god": "playwright test tests/god-s-soboy",
+    "test:slovo": "playwright test tests/slovo-dnya",
+    "test:subboty": "playwright test tests/subboty",
+    "test:itogi": "playwright test tests/itogi",
+    "test:static": "playwright test --project=static",
+    "test:desktop": "playwright test --project=desktop-chrome --project=desktop-chrome-fhd --project=desktop-safari",
+    "test:mobile": "playwright test --project=iphone-se --project=iphone-15 --project=iphone-17-pro-max --project=pixel-7 --project=pixel-10-pro-xl --project=galaxy-s9 --project=galaxy-s24 --project=galaxy-a55",
+    "test:visual": "playwright test --grep @visual",
+    "test:a11y": "playwright test --grep @a11y",
+    "test:ui": "playwright test --ui --grep-invert @spoiler-guarded",
+    "test:local": "cross-env-shell \"BASE_URL=http://localhost:4173 ITOGI_URL=http://localhost:4174/itogi/ playwright test\"",
+    "snapshots:update": "playwright test --grep @visual --update-snapshots=all",
+    "serve:site": "node scripts/static-server.mjs",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "test:list": "playwright test --list"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "cross-env": "^10.1.0",
+    "typescript": "^7.0.2"
+  }
+}

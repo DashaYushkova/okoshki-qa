@@ -1,0 +1,97 @@
+import { test, expect } from '../../src/fixtures/test';
+import { axeViolations } from '../../src/utils/a11y';
+import { horizontalOverflow, smallTapTargets } from '../../src/utils/layout';
+import { answerDoor, jan, openStand } from './helpers';
+
+test.describe('Год с собой · accessibility and layout @a11y', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('calendar view has no serious WCAG violations', async ({ page }, testInfo) => {
+    await openStand(page, 5);
+    expect(await axeViolations(page, testInfo, { known: 'god' })).toEqual([]);
+  });
+
+  test('an open window has no serious WCAG violations', async ({ page }, testInfo) => {
+    const god = await openStand(page, 5);
+    await god.openDoor(jan(5));
+    expect(await axeViolations(page, testInfo, { include: '#sheet', known: 'god' })).toEqual([]);
+  });
+
+  test('the book has no serious WCAG violations', async ({ page }, testInfo) => {
+    const god = await openStand(page, 5);
+    await answerDoor(god, jan(5), 'x');
+    await god.bookOpen.click();
+    expect(await axeViolations(page, testInfo, { include: '#bsheet', known: 'god' })).toEqual([]);
+  });
+
+  test('English page has no serious WCAG violations', async ({ page }, testInfo) => {
+    await openStand(page, 5, { lang: 'en' });
+    expect(await axeViolations(page, testInfo, { known: 'god' })).toEqual([]);
+  });
+
+  test('every door is a button with a spoken label', async ({ page }) => {
+    const god = await openStand(page, 5);
+    const labels = await god.doors.evaluateAll((ds) => ds.map((d) => `${d.tagName}|${d.getAttribute('type')}|${d.getAttribute('aria-label')}`));
+    for (const l of labels) expect(l).toMatch(/^BUTTON\|button\|.+/);
+  });
+
+  test('progress is announced politely to screen readers', async ({ page }) => {
+    await openStand(page, 5);
+    await expect(page.locator('.prog')).toHaveAttribute('aria-live', 'polite');
+    for (const id of ['#bMsg', '#kMsg', '#rMsg', '#lMsg']) await expect(page.locator(id)).toHaveAttribute('role', 'status');
+  });
+
+  test('form fields in a window have labels', async ({ page }) => {
+    const god = await openStand(page, 7);
+    for (let d = 1; d <= 7; d++) {
+      await god.openDoor(jan(d));
+      const unlabelled = await page.$$eval('#sheet [data-i]', (fs) => fs.filter((f) => !(f as HTMLInputElement).labels?.length).length);
+      expect(unlabelled, `window ${d}`).toBe(0);
+      await god.closeSheet();
+    }
+  });
+
+  test('a window can be opened and answered with the keyboard only', async ({ page }) => {
+    const god = await openStand(page, 5);
+    await god.door(jan(5)).focus();
+    await page.keyboard.press('Enter');
+    await expect(god.veil).toHaveClass(/\bon\b/);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('с клавиатуры');
+    await page.keyboard.press('Escape');
+    await expect(god.answered).toHaveText('1');
+  });
+
+  test('nothing overflows horizontally in the calendar, window and book', async ({ page }) => {
+    const god = await openStand(page, 5);
+    expect(await horizontalOverflow(page)).toEqual([]);
+    await answerDoor(god, jan(5), 'x');
+    await god.openDoor(jan(5));
+    expect(await horizontalOverflow(page)).toEqual([]);
+    await god.closeSheet();
+    await god.bookOpen.click();
+    expect(await horizontalOverflow(page)).toEqual([]);
+  });
+
+  test('controls are big enough to tap', async ({ page }) => {
+    await openStand(page, 5);
+    // The thin month progress bars are exempt (WCAG 2.5.8 "equivalent"): the month tabs do the same job at full size.
+    const small = (await smallTapTargets(page, '.wrap')).filter((t) => !/ответ(ов|а)? из \d+/.test(t));
+    expect(small).toEqual([]);
+  });
+
+  test('known issue: visible button text is part of the accessible name (WCAG 2.5.3)', async ({ page }, testInfo) => {
+    test.fail(true, 'RU/EN and month-tab buttons have aria-labels that differ from their visible text — see docs/FINDINGS.md');
+    await openStand(page, 5);
+    expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'] })).toEqual([]);
+  });
+
+  test('the grid keeps 7 equal columns on every screen', async ({ page }) => {
+    const god = await openStand(page, 5);
+    const widths = await god.doors.evaluateAll((ds) => ds.slice(0, 7).map((d) => Math.round(d.getBoundingClientRect().width)));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    const grid = (await god.grid.boundingBox())!;
+    expect(grid.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+});
