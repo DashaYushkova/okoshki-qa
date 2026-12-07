@@ -9,6 +9,8 @@ export type AxeOpts = {
   known?: keyof typeof KNOWN_A11Y;
   /** Run only these rules (used by the known-issue tests themselves). */
   only?: string[];
+  /** Attach the axe report to the test. Off for «Итоги», whose markup holds secret text. */
+  attach?: boolean;
 };
 
 /**
@@ -22,7 +24,11 @@ export async function axeViolations(page: Page, testInfo: TestInfo, o: AxeOpts =
   if (o.include) builder = builder.include(o.include);
   for (const ex of o.exclude ?? []) builder = builder.exclude(ex);
   const results = await builder.analyze();
-  await testInfo.attach('axe-results.json', { body: JSON.stringify(results.violations, null, 2), contentType: 'application/json' });
+  if (o.attach !== false) {
+    // Rule, impact and selectors only: element HTML could carry calendar text into a public report.
+    const safe = results.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, helpUrl: v.helpUrl, targets: v.nodes.map((n) => n.target.join(' ')) }));
+    await testInfo.attach('axe-results.json', { body: JSON.stringify(safe, null, 2), contentType: 'application/json' });
+  }
   const known = o.known ? KNOWN_A11Y[o.known] : [];
   return results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')

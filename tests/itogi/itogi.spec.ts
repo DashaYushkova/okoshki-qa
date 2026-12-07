@@ -170,7 +170,13 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
 
   test('no serious WCAG violations (locked view)', async ({ page }, testInfo) => {
     await openItogi(page, at(2026, 11, 20));
-    expect(await axeViolations(page, testInfo, { known: 'itogi' })).toEqual([]);
+    expect(await axeViolations(page, testInfo, { known: 'itogi', attach: false })).toEqual([]);
+  });
+
+  test('known issue: door names include their visible number (WCAG 2.5.3), planned for January 2027', async ({ page }, testInfo) => {
+    test.fail(true, 'Doors are named "Окно N, откроется N декабря" — fix planned for January 2027, see docs/FINDINGS.md');
+    await openItogi(page, at(2026, 11, 20));
+    expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'], attach: false })).toEqual([]);
   });
 
   test('nothing overflows and controls are tappable', async ({ page }) => {

@@ -11,9 +11,10 @@ Read this before changing anything here — it applies to Claude Code, the Playw
    quote real content. Test content behaviour on the **stands** (`/test/god-s-soboy/`, `/test/slovo-dnya/`,
    `/test/subboty/`), which hold placeholders only. On real calendars, freeze the clock in a state where
    nothing is decoded (before launch, or after the year has ended).
-2. **«Итоги года» is read-only and frozen.** Never propose or make changes to it or its repository
-   (`DashaYushkova/itogi`). Its tests run with traces/screenshots/video off, open only window 1 and
-   check state through classes and counters, never through text.
+2. **«Итоги года» is read-only.** Never change it or its repository (`DashaYushkova/itogi`) from here;
+   the author plans its fixes for January 2027 and makes them herself. Its tests run with
+   traces/screenshots/video off and no axe attachments, open only window 1 and check state through
+   classes and counters, never through text.
 3. **Never touch the site repository** (`okoshki/okoshki.github.io`) from here: this repo only reads the live site.
 4. Content-integrity checks that decode real data are tagged `@spoiler-guarded`; they print counts only
    and run only in CI (or with `SPOILER_GUARDED=1`). Keep failure messages free of content.

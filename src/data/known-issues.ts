@@ -34,12 +34,12 @@ const DECK_NAME: KnownA11yIssue = {
   why: 'The pass stack button shows pass text but is named "Мои посадочные талоны"',
 };
 
-/** WCAG 2.5.3 Label in Name on «Итоги» doors ("Окно 5, откроется 5 декабря" vs the visible "5").
- *  Recorded only: «Итоги года» is frozen by the author's decision and will not be changed. */
+/** WCAG 2.5.3 Label in Name on «Итоги» doors. «Итоги года» stays untouched until January 2027,
+ *  when the author plans to fix it. */
 const ITOGI_DOOR_NAMES: KnownA11yIssue = {
   rule: 'label-content-name-mismatch',
   target: /data-d=/,
-  why: 'Door buttons are named "Окно N, откроется N декабря" while their visible text differs (frozen calendar, record only)',
+  why: 'Door buttons are named "Окно N, откроется N декабря" while their visible text differs (fix planned for January 2027)',
 };
 
 export const KNOWN_A11Y: Record<string, KnownA11yIssue[]> = {
