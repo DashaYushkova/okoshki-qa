@@ -26,7 +26,7 @@ phones of different sizes.
 | [`tests/god-s-soboy`](tests/god-s-soboy) · [plan](specs/god-s-soboy.plan.md) | «Год с собой»: 365 daily windows, book of the year, backups, .ics reminder, monthly AI letter | 174 | 9 |
 | [`tests/slovo-dnya`](tests/slovo-dnya) · [plan](specs/slovo-dnya.plan.md) | «Слово дня»: tear-off calendar, drag to tear, favourites, three visual styles with sounds | 102 | 14 |
 | [`tests/subboty`](tests/subboty) · [plan](specs/subboty.plan.md) | «Офлайн-субботы»: 52 offline Saturdays as flights, baggage, logbook, departures board | 86 | 8 |
-| [`tests/itogi`](tests/itogi) · [plan](specs/itogi.plan.md) | «Итоги года»: year-end calendar in a separate repo — read-only, spoiler-safe | 54 | 3 |
+| [`tests/itogi`](tests/itogi) · [plan](specs/itogi.plan.md) | «Итоги года»: the December calendar at `/itogi/` — read-only, spoiler-safe | 54 | 3 |
 
 **560 browser test cases × 15 device profiles + 52 HTTP checks ≈ 8,450 test runs per full regression.**
 Full list: [docs/TEST-INVENTORY.md](docs/TEST-INVENTORY.md).
@@ -120,7 +120,7 @@ are recorded). Typical loop: *"Plan tests for the new calendar at /kreativnost/"
 [`regression.yml`](.github/workflows/regression.yml):
 
 1. **Watcher** — every 30 minutes reads the latest *successful* GitHub Pages deployment of the site and
-   of «Итоги»; if that deployment hasn't been tested yet, the full suite runs (no access to the site
+   (and of the original «Итоги» address); if that deployment hasn't been tested yet, the full suite runs (no access to the site
    repositories needed). Also runs nightly, on push/PR and on demand with an optional `grep`.
 2. **Matrix** — 15 device jobs + 1 static job in parallel, with retries and traces on failure.
 3. **Report** — blob reports are merged into one HTML report, published to GitHub Pages, and summarised
@@ -150,8 +150,7 @@ npm run report                               # open the last HTML report
 
 ```bash
 SITE_DIR=../okoshki.github.io PORT=4173 node scripts/static-server.mjs &
-SITE_DIR=../itogi PORT=4174 MOUNT=/itogi/ node scripts/static-server.mjs &
-BASE_URL=http://localhost:4173 ITOGI_URL=http://localhost:4174/itogi/ npx playwright test
+BASE_URL=http://localhost:4173 npx playwright test      # «Итоги» is served from /itogi/ of the same checkout
 ```
 
 `FORCE_CHROMIUM=1` runs the Apple device profiles in Chrome on machines where WebKit can't be installed.

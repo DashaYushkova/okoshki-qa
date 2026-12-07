@@ -77,7 +77,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
     const slovo = await openStand(page, 5, { idx: 2 });
     await slovo.fav.click();
     await slovo.chooseTheme('glass');
-    await slovo.styleClose.click();
+    await slovo.press(slovo.styleClose);
     expect(await slovo.topIndex()).toBe(2);
     await expect(slovo.favCount).toHaveText('1');
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'true');
@@ -86,7 +86,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
   test('the style sheet closes with its button', async ({ page }) => {
     const slovo = await openStand(page, 5);
     await slovo.style.click();
-    await slovo.styleClose.click();
+    await slovo.press(slovo.styleClose);
     await expect(slovo.styleSheet).not.toHaveClass(/\bon\b/);
   });
 

@@ -156,6 +156,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a ?lang link is rewritten when switching so it can be shared
 - locked-window messages are translated
 - the stand keeps its language apart from the real calendars
+- the privacy list discloses the anonymous Cloudflare visit counter in both languages
 - /god-s-soboy/en/ redirects to the English calendar and keeps the #hash
 
 ## Год с собой · languages and forms of address @i18n › she / he (Она / Он)

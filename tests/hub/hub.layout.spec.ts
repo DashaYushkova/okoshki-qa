@@ -20,7 +20,7 @@ test.describe('Hub · responsive layout @ui', () => {
     });
   }
 
-  test('known issue: the Russian heading fits a 320 px Safari screen', async ({ page }, testInfo) => {
+  test('known issue: the Russian heading fits a 320 px screen', async ({ page }, testInfo) => {
     test.skip(!known.projects.includes(testInfo.project.name), 'confirmed only on the listed devices');
     test.fail(true, known.why + ' — see docs/FINDINGS.md');
     const hub = new HubPage(page);

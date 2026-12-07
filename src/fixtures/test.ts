@@ -1,4 +1,5 @@
 import { test as base, expect, type Page, type Request } from '@playwright/test';
+import { isDeclaredAnalytics } from '../data/known-issues';
 import { GOOGLE_FONTS } from '../data/routes';
 
 /**
@@ -56,8 +57,9 @@ export const test = base.extend<Fixtures & Options>({
       await use(entries);
       if (testInfo.status !== testInfo.expectedStatus) return; // don't pile a second failure on top
       const allowed = (t: string) => allowConsoleErrors.some((a) => (typeof a === 'string' ? t.includes(a) : a.test(t)));
-      // Third-party font hiccups are outside the site's control and are not app errors.
-      const relevant = entries.filter((e) => !allowed(e.text) && !/fonts\.(googleapis|gstatic)\.com/.test(e.text + e.url));
+      // Third-party font hiccups and the declared Cloudflare visit counter failing (e.g. offline)
+      // are outside the site's control and are not app errors.
+      const relevant = entries.filter((e) => !allowed(e.text) && !/fonts\.(googleapis|gstatic)\.com/.test(e.text + e.url) && !isDeclaredAnalytics(e.url) && !isDeclaredAnalytics(e.text));
       expect(relevant, 'the page logged JavaScript errors').toEqual([]);
     },
     { auto: true },

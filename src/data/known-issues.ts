@@ -34,8 +34,8 @@ const DECK_NAME: KnownA11yIssue = {
   why: 'The pass stack button shows pass text but is named "Мои посадочные талоны"',
 };
 
-/** WCAG 2.5.3 Label in Name on «Итоги» doors. «Итоги года» stays untouched until January 2027,
- *  when the author plans to fix it. */
+/** WCAG 2.5.3 Label in Name on «Итоги» doors. The author plans the fix for January 2027, in the copy
+ *  at okoshki.space/itogi/ (the original at dashayushkova.github.io/itogi/ is never changed). */
 const ITOGI_DOOR_NAMES: KnownA11yIssue = {
   rule: 'label-content-name-mismatch',
   target: /data-d=/,
@@ -58,11 +58,17 @@ export type KnownLayoutIssue = { selector: string; projects: string[]; why: stri
 
 export const KNOWN_LAYOUT = {
   /** «Календари для рефлексии»: "для рефлексии" is glued with a no-break space and is ~5 px too wide at 320 px in Safari. */
-  hubTitle320: { selector: 'h1', projects: ['iphone-se'], why: 'The RU heading overflows a 320 px Safari screen by ~5 px (horizontal scroll)' },
+  hubTitle320: { selector: 'h1', projects: ['iphone-se', 'galaxy-s9'], why: 'The RU heading overflows 320 px screens (Safari and Chrome) by ~5 px (horizontal scroll)' },
   /** «Слово дня»: the centred hint box under the pad is ~390 px wide, so the page is wider than small screens. */
-  slovoHint: { selector: '#hint', projects: ['iphone-se', 'iphone-se-3', 'galaxy-s9'], why: 'The hint box under the pad is ~390 px wide, making the page wider than 320–375 px screens' },
-  /** «Слово дня»: on 320 px Android screens the EN button is pushed off the right edge. */
-  slovoLang320: { selector: '#lang', projects: ['galaxy-s9'], why: 'On a 320 px Android screen the too-wide hint stretches the page and pushes the EN button off-screen, so English cannot be chosen' },
+  slovoHint: { selector: '#hint', projects: ['iphone-se', 'iphone-se-3', 'galaxy-s9', 'galaxy-s24'], why: 'The hint box under the pad is ~390 px wide, making the page wider than 320–375 px screens' },
+  /** «Слово дня»: on 320–360 px Android screens the EN button is pushed (partly) off the right edge. */
+  slovoLang320: { selector: '#lang', projects: ['galaxy-s9', 'galaxy-s24'], why: 'On 320–360 px Android screens the too-wide hint stretches the page and pushes the EN button off-screen; at 320 px English cannot be chosen' },
+  /**
+   * «Слово дня» at 320 px in Chrome: because the page is wider than the screen, Chrome zooms it out and
+   * Playwright's emulated taps land a few pixels off (on the neighbouring element). Not a separate defect,
+   * a consequence of the two above; tests there press buttons by dispatching the click (SlovoPage.press).
+   */
+  slovoZoomedOut: { selector: 'html', projects: ['galaxy-s9'], why: 'The over-wide page is zoomed out, so emulated taps miss their target' },
 } satisfies Record<string, KnownLayoutIssue>;
 
 /**

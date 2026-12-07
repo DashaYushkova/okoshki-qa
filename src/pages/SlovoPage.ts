@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { KNOWN_LAYOUT } from '../data/known-issues';
 import { BasePage, type Lang } from './BasePage';
 
 export type SlovoTheme = 'paper' | 'neon' | 'glass';
@@ -40,6 +41,19 @@ export class SlovoPage extends BasePage {
   themeOption(t: SlovoTheme) { return this.page.locator(`#tsheet .topt[data-th="${t}"]`); }
   readonly styleClose = this.page.locator('#tsheet button.close');
 
+  /**
+   * Press a button. Where the page is zoomed out by its known overflow (KNOWN_LAYOUT.slovoZoomedOut),
+   * emulated taps miss, so the click is dispatched on the element itself after checking it is visible.
+   */
+  async press(l: Locator, o: { position?: { x: number; y: number } } = {}) {
+    if (KNOWN_LAYOUT.slovoZoomedOut.projects.includes(test.info().project.name)) {
+      await expect(l).toBeVisible();
+      await l.dispatchEvent('click');
+    } else {
+      await l.click(o);
+    }
+  }
+
   async ready() {
     await this.page.waitForFunction(() => (window as unknown as { READY?: number }).READY === 1);
   }
@@ -61,9 +75,9 @@ export class SlovoPage extends BasePage {
   }
 
   async chooseTheme(t: SlovoTheme) {
-    await this.style.click();
+    await this.press(this.style);
     await this.page.locator('#tsheet.on').waitFor();
-    await this.themeOption(t).click();
+    await this.press(this.themeOption(t));
   }
 
   /** Index of the sheet on top, as stored by the app (-1 = cover). */

@@ -34,6 +34,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - «Все календари» leads to the hub in the same language
 - no serious WCAG violations on the cover
 - nothing overflows
+- the language switch is fully on screen on the cover
 - visual: the closed cover @visual
 
 ## Слово дня (live) · after 2027 @e2e
@@ -82,6 +83,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the favourites sheet has no serious WCAG violations
 - neon style keeps text readable (no contrast violations)
 - glass style keeps text readable (no contrast violations)
+- known issue: the page is no wider than a small phone
+- the language switch is fully on screen
 - all toolbar buttons have names
 - the whole calendar fits the screen without scrolling
 - the key word always fits inside its sheet

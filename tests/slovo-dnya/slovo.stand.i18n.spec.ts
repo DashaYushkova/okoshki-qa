@@ -23,7 +23,7 @@ test.describe('Слово дня · languages @i18n', () => {
 
   test('switching to EN translates the date line, buttons and links', async ({ page }) => {
     const slovo = await openStand(page, 5);
-    await slovo.langButton('en').click();
+    await slovo.press(slovo.langButton('en'));
     await expect(slovo.date).toHaveText(/^5\s*January\s*Tuesday$/);
     await expect(slovo.back).toHaveAttribute('aria-label', 'Put the sheet back');
     await expect(slovo.sound).toHaveAttribute('aria-label', 'Sound');
@@ -37,7 +37,7 @@ test.describe('Слово дня · languages @i18n', () => {
 
   test('the choice is stored in the shared language key', async ({ page }) => {
     const slovo = await openStand(page, 5);
-    await slovo.langButton('en').click();
+    await slovo.press(slovo.langButton('en'));
     expect(await readStorage(page, 'god-lang', { stand: true })).toBe('en');
     await slovo.reload();
     expect(await slovo.htmlLang()).toBe('en');

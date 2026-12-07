@@ -1,7 +1,11 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
-import { ITOGI_URL } from '../../src/config/env';
-import { htmlLang, link, swConst, swFiles } from '../../src/utils/html';
+import { IS_LIVE, ITOGI_ORIGINAL_URL, ITOGI_URL, PROD_ITOGI_URL } from '../../src/config/env';
+import { htmlLang, link, meta, swConst, swFiles } from '../../src/utils/html';
 import { expectBasics, expectManifest } from '../../src/utils/static-checks';
+import { SPOILER_SAFE } from './helpers';
+
+// The page text holds the questions: keep it out of traces, like the browser suite does.
+test.use(SPOILER_SAFE);
 
 /** HTTP checks of «Итоги года» (read-only; nothing in the page text is read). */
 test.describe('Итоги года · static checks @seo @pwa', () => {
@@ -20,7 +24,24 @@ test.describe('Итоги года · static checks @seo @pwa', () => {
 
   test('its service worker caches under its own name and precaches files that exist', async ({ request }) => {
     const sw = await (await request.get(new URL('sw.js', ITOGI_URL).toString())).text();
-    expect(swConst(sw, 'CACHE')).toBeTruthy();
+    expect(swConst(sw, 'CACHE')).toMatch(/^itogi-v\d+$/);
     for (const f of swFiles(sw)) expect((await request.get(new URL(f, ITOGI_URL).toString())).status(), f).toBe(200);
+  });
+
+  test('its service worker clears only its own old caches, never the other calendars’', async ({ request }) => {
+    const sw = await (await request.get(new URL('sw.js', ITOGI_URL).toString())).text();
+    expect(sw).toMatch(/keys\.filter\(\s*k\s*=>\s*k\.startsWith\('itogi-'\)\s*&&\s*k\s*!==\s*CACHE\s*\)/);
+  });
+
+  test('link previews point at okoshki.space/itogi/', async ({ request }) => {
+    const html = await (await request.get(ITOGI_URL)).text();
+    expect(meta(html, 'og:url')).toBe(PROD_ITOGI_URL);
+    expect(meta(html, 'og:image')).toBe(`${PROD_ITOGI_URL}og.png`);
+    expect((await request.get(new URL('og.png', ITOGI_URL).toString())).status()).toBe(200);
+  });
+
+  test('the original address still answers (frozen, linked from LinkedIn) @live', async ({ request }) => {
+    test.skip(!IS_LIVE, 'production only');
+    expect((await request.get(ITOGI_ORIGINAL_URL)).status()).toBe(200);
   });
 });

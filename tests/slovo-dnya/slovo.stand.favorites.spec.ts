@@ -96,17 +96,17 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.favMinis.first().click();
     await slovo.unfav.click();
     await slovo.viewBack.click();
-    await slovo.favClose.click();
+    await slovo.press(slovo.favClose);
     await expect(slovo.fav).not.toHaveClass(/\bon\b/);
   });
 
   test('the favourites sheet closes with its button and the backdrop', async ({ page }) => {
     const slovo = await openStand(page, 5);
     await slovo.favs.click();
-    await slovo.favClose.click();
+    await slovo.press(slovo.favClose);
     await expect(slovo.favSheet).not.toHaveClass(/\bon\b/);
     await slovo.favs.click();
-    await page.locator('#sheet .bg').click({ position: { x: 5, y: 5 } });
+    await slovo.press(page.locator('#sheet .bg'), { position: { x: 5, y: 5 } });
     await expect(slovo.favSheet).not.toHaveClass(/\bon\b/);
   });
 

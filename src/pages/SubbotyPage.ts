@@ -21,6 +21,15 @@ export class SubbotyPage extends BasePage {
   readonly toSaturday = this.page.locator('#tSat');
   readonly demo = this.page.locator('#tDemo');
   readonly reset = this.page.locator('#tReset');
+  /**
+   * Press a button of the stand's test panel. The panel is test tooling, not the calendar: after the demo the
+   * stacked boarding passes sit above it on some phones (see docs/FINDINGS.md, stand notes), so the click is
+   * dispatched on the button itself once it is visible.
+   */
+  async pressStand(l: import('@playwright/test').Locator) {
+    await l.waitFor({ state: 'visible' });
+    await l.dispatchEvent('click');
+  }
 
   button(name: string | RegExp, exact = true) { return this.app.getByRole('button', { name, exact }); }
 

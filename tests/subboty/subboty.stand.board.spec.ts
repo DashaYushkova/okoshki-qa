@@ -91,7 +91,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
   test('«Сначала» on the stand resets everything', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve);
     await s.demo.click();
-    await s.reset.click();
+    await s.pressStand(s.reset);
     await expect(s.button('Получить посадочный талон')).toBeVisible();
   });
 

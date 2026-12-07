@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
-import { PROD_ITOGI_URL } from '../../src/config/env';
+import { BASE_URL } from '../../src/config/env';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 
@@ -16,10 +16,12 @@ test.describe('Hub · links and navigation @e2e', () => {
     await page.clock.install({ time: at(2026, 12, 10) });
   });
 
-  test('«Итоги года» points to its own GitHub Pages address', async ({ page }) => {
+  test('«Итоги года» opens on okoshki.space, next to the other calendars', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.itogi).toHaveAttribute('href', PROD_ITOGI_URL);
+    await expect(hub.itogi).toHaveAttribute('href', 'itogi/');
+    expect(await hub.itogi.evaluate((a) => (a as HTMLAnchorElement).href)).toBe(`${BASE_URL}/itogi/`);
+    await expect(hub.itogi).not.toHaveAttribute('target', '_blank');
   });
 
   for (const l of EXTERNAL) {
@@ -38,7 +40,7 @@ test.describe('Hub · links and navigation @e2e', () => {
     const hub = new HubPage(page);
     await hub.open();
     const bad = await page.$$eval('a[href^="http"]', (els) =>
-      (els as HTMLAnchorElement[]).filter((a) => !a.href.startsWith(location.origin) && a.id !== 'cItogi' && (a.target !== '_blank' || !/noopener/.test(a.rel))).map((a) => a.href),
+      (els as HTMLAnchorElement[]).filter((a) => !a.href.startsWith(location.origin) && (a.target !== '_blank' || !/noopener/.test(a.rel))).map((a) => a.href),
     );
     expect(bad).toEqual([]);
   });
@@ -104,6 +106,7 @@ test.describe('Hub · links and navigation @e2e', () => {
       return [...out];
     });
     expect(urls.length).toBeGreaterThan(4);
-    for (const u of urls) expect((await request.get(u)).status(), u).toBe(200);
+    // «Итоги» is fetched by its own spoiler-safe suite (its page text holds the questions; no trace may keep it).
+    for (const u of urls.filter((x) => !x.startsWith(`${BASE_URL}/itogi/`))) expect((await request.get(u)).status(), u).toBe(200);
   });
 });

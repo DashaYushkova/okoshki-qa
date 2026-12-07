@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
-import { PROD_ORIGIN } from '../../src/config/env';
+import { BASE_URL, ITOGI_URL } from '../../src/config/env';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
@@ -19,9 +19,25 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     await expect(it.ticks).toHaveCount(31);
   });
 
-  test('links back to the hub at okoshki.space', async ({ page }) => {
+  test('links back to the hub with all the calendars', async ({ page }) => {
     await openItogi(page, at(2026, 12, 7));
-    await expect(page.locator('a.home')).toHaveAttribute('href', `${PROD_ORIGIN}/`);
+    expect(await page.locator('a.home').evaluate((a) => (a as HTMLAnchorElement).href)).toBe(`${new URL(ITOGI_URL).origin}/`);
+  });
+
+  test('opening «Итоги» keeps the other calendars’ offline copies @pwa', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'service worker checks run in Chromium');
+    test.skip(new URL(ITOGI_URL).origin !== new URL(BASE_URL).origin, 'only matters when «Итоги» shares okoshki.space');
+    // All calendars share one cache storage. Another calendar (its placeholder stand) caches its files first…
+    await page.goto(`${BASE_URL}/test/slovo-dnya/`);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    const slovoCaches = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('test-slovo-')).length);
+    await expect.poll(slovoCaches).toBeGreaterThan(0);
+    // …then «Итоги» installs and activates its own worker (window state is never read).
+    await openItogi(page, at(2026, 11, 20));
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state)).toBe('activated');
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith('itogi-')))).toBe(true);
+    expect(await slovoCaches(), 'the other calendar still works offline').toBeGreaterThan(0);
   });
 
   test('before December every window is locked', async ({ page }) => {

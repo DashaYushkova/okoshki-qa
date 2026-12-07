@@ -65,7 +65,6 @@ test.describe('Hub · static checks @seo', () => {
   test('preconnects to Google Fonts, the only third party', () => {
     const hosts = new Set(absoluteRefs(html).map((u) => new URL(u).hostname));
     hosts.delete('okoshki.space');
-    hosts.delete('dashayushkova.github.io');
     for (const h of hosts) expect(['fonts.googleapis.com', 'fonts.gstatic.com', 'www.linkedin.com', 'www.instagram.com', 'paypal.me', 'boosty.to', 'claude.ai', 'chatgpt.com']).toContain(h);
   });
 

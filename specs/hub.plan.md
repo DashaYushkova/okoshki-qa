@@ -88,6 +88,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - nothing sticks out horizontally · RU
 - nothing sticks out horizontally · EN
+- known issue: the Russian heading fits a 320 px screen
 - card pictures are painted (season scenes and doors)
 - pictures keep their 16:8.4 shape
 - cards share a row on wide screens and stack on phones
@@ -99,7 +100,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Hub · links and navigation @e2e
 
-- «Итоги года» points to its own GitHub Pages address
+- «Итоги года» opens on okoshki.space, next to the other calendars
 - author LinkedIn link opens in a new tab safely
 - Instagram link opens in a new tab safely
 - project LinkedIn link opens in a new tab safely
@@ -125,11 +126,13 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Hub · privacy promises @privacy
 
 - talks only to its own host and Google Fonts
-- sends nothing: no POST, beacons or pixels
+- sends nothing but the declared anonymous visit count: no other POST, beacons or pixels
 - sets no cookies
 - stores nothing on a plain visit
 - stores only the language after switching it
 - has no third-party scripts, iframes or trackers in the markup
+- the privacy note discloses the anonymous visit counter, in both languages
+- in production the only analytics is the declared cookieless counter @live
 - works with JavaScript storage blocked (private mode)
 
 ## Hub · personal progress lines @e2e

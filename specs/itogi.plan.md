@@ -9,11 +9,15 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - page basics _(HTTP)_
 - installable _(HTTP)_
 - its service worker caches under its own name and precaches files that exist _(HTTP)_
+- its service worker clears only its own old caches, never the other calendars’ _(HTTP)_
+- link previews point at okoshki.space/itogi/ _(HTTP)_
+- the original address still answers (frozen, linked from LinkedIn) @live _(HTTP)_
 
 ## Итоги года · read-only, spoiler-safe @e2e
 
 - opens as «Итоги 2026» in Russian with 31 windows @smoke
-- links back to the hub at okoshki.space
+- links back to the hub with all the calendars
+- opening «Итоги» keeps the other calendars’ offline copies @pwa
 - before December every window is locked
 - on 1 December 1 window(s) can be opened and today is marked
 - on 2 December 2 window(s) can be opened and today is marked
@@ -56,6 +60,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - stores nothing until something is opened
 - talks only to its own host and Google Fonts
 - no serious WCAG violations (locked view)
+- known issue: door names include their visible number (WCAG 2.5.3), planned for January 2027
 - nothing overflows and controls are tappable
 - the grid switches to a portrait layout on narrow screens
 - visual: the locked calendar before December @visual
