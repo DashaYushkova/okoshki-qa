@@ -26,12 +26,13 @@ jobs:
       matrix:
         project: [desktop-chrome, desktop-chrome-fhd, desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini, pixel-7, pixel-10-pro-xl, galaxy-s9, galaxy-s24, galaxy-a55, galaxy-z-fold-7, galaxy-tab-s9]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - if: contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project)
         run: npx playwright install --with-deps webkit
+      - run: npx playwright install ffmpeg
       - name: Re-shoot
         env:
           ONLY: ${{ inputs.grep }}
@@ -39,7 +40,7 @@ jobs:
           pattern="@visual"
           [ -n "$ONLY" ] && pattern="(?=.*@visual)(?=.*${ONLY})"
           npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: snapshots-${{ matrix.project }}
           path: snapshots
@@ -52,8 +53,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with: { pattern: snapshots-*, path: snapshots, merge-multiple: true }
       - run: |
           git add snapshots

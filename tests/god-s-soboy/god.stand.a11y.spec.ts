@@ -51,7 +51,8 @@ test.describe('Год с собой · accessibility and layout @a11y', () => {
     }
   });
 
-  test('a window can be opened and answered with the keyboard only', async ({ page }) => {
+  test('a window can be opened and answered with the keyboard only', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari moves focus with Tab only between text fields unless "Press Tab to highlight each item" is on');
     const god = await openStand(page, 5);
     await god.door(jan(5)).focus();
     await page.keyboard.press('Enter');

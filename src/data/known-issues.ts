@@ -49,3 +49,24 @@ export const KNOWN_A11Y: Record<string, KnownA11yIssue[]> = {
   subboty: [RED_BUTTON_CONTRAST, MUTED_ON_PAPER, DECK_NAME],
   itogi: [ITOGI_DOOR_NAMES],
 };
+
+/**
+ * Layout defects that only show on some engines/screens. `projects` lists where the defect is
+ * confirmed, so the matching `test.fail()` runs only there (elsewhere the check simply passes).
+ */
+export type KnownLayoutIssue = { selector: string; projects: string[]; why: string };
+
+export const KNOWN_LAYOUT = {
+  /** «Календари для рефлексии»: "для рефлексии" is glued with a no-break space and is ~5 px too wide at 320 px in Safari. */
+  hubTitle320: { selector: 'h1', projects: ['iphone-se'], why: 'The RU heading overflows a 320 px Safari screen by ~5 px (horizontal scroll)' },
+  /** «Слово дня»: the centred hint box under the pad is ~390 px wide, so the page is wider than small screens. */
+  slovoHint: { selector: '#hint', projects: ['iphone-se', 'iphone-se-3', 'galaxy-s9'], why: 'The hint box under the pad is ~390 px wide, making the page wider than 320–375 px screens' },
+  /** «Слово дня»: on 320 px Android screens the EN button is pushed off the right edge. */
+  slovoLang320: { selector: '#lang', projects: ['galaxy-s9'], why: 'On a 320 px Android screen the too-wide hint stretches the page and pushes the EN button off-screen, so English cannot be chosen' },
+} satisfies Record<string, KnownLayoutIssue>;
+
+/** Third-party requests the site makes although it promises "no analytics". */
+export const KNOWN_TRACKERS = {
+  /** Cloudflare Web Analytics / RUM, injected by the Cloudflare proxy (not in the site's own HTML). */
+  cloudflareRum: { hosts: ['static.cloudflareinsights.com'], paths: [/\/cdn-cgi\/rum/], why: 'Cloudflare injects its Web Analytics beacon and POSTs page metrics to /cdn-cgi/rum' },
+};

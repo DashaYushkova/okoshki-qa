@@ -1,15 +1,19 @@
 import type { Page } from '@playwright/test';
 
-/** Elements wider than the viewport (a horizontal scrollbar on phones). Returns short descriptions. */
-export async function horizontalOverflow(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/**
+ * Things wider than the viewport (a horizontal scrollbar or clipped text on phones). Returns short
+ * descriptions. `ignore` takes selectors of known, documented overflows (see known-issues.ts).
+ */
+export async function horizontalOverflow(page: Page, ignore: string[] = []): Promise<string[]> {
+  return page.evaluate((ign) => {
+    const ignored = (el: Element) => ign.some((s) => el.closest(s));
     const vw = document.documentElement.clientWidth;
     const out: string[] = [];
-    if (document.documentElement.scrollWidth > vw + 1) out.push(`document scrollWidth ${document.documentElement.scrollWidth} > ${vw}`);
+    const docOverflow = document.documentElement.scrollWidth > vw + 1;
     for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
       const cs = getComputedStyle(el);
       if (cs.position === 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (el.closest('svg') || el.closest('[aria-hidden="true"]')) continue;
+      if (el.closest('svg') || el.closest('[aria-hidden="true"]') || ignored(el)) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       // Ignore things inside a clipping ancestor (overflow hidden/clip/auto).
@@ -19,10 +23,15 @@ export async function horizontalOverflow(page: Page): Promise<string[]> {
         if (/(hidden|clip|auto|scroll)/.test(o.overflowX + o.overflow)) { clipped = true; break; }
       }
       if (clipped) continue;
-      if (r.right > vw + 1 || r.left < -1) out.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].join('.')} [${Math.round(r.left)}..${Math.round(r.right)}] vw=${vw}`);
+      const name = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.classList.length ? '.' + [...el.classList].join('.') : ''}`;
+      if (r.right > vw + 1 || r.left < -1) out.push(`${name} [${Math.round(r.left)}..${Math.round(r.right)}] vw=${vw}`);
+      // Text that spills out of its own box (e.g. an unbreakable heading on a 320 px phone).
+      else if (cs.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && r.left + el.scrollWidth > vw + 1 && !el.children.length)
+        out.push(`${name} text ${el.scrollWidth}px in a ${el.clientWidth}px box`);
     }
+    if (docOverflow && (out.length || !ign.length)) out.unshift(`document scrollWidth ${document.documentElement.scrollWidth} > ${vw}`);
     return out.slice(0, 10);
-  });
+  }, ignore);
 }
 
 /**

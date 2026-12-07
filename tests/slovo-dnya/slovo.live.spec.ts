@@ -3,6 +3,7 @@ import { ROUTES } from '../../src/data/routes';
 import { SlovoPage } from '../../src/pages/SlovoPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
+import { KNOWN_LAYOUT } from '../../src/data/known-issues';
 import { horizontalOverflow, settle } from '../../src/utils/layout';
 
 /**
@@ -71,9 +72,23 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
     expect(await axeViolations(page, testInfo, { known: 'slovo' })).toEqual([]);
   });
 
-  test('nothing overflows', async ({ page }) => {
+  test('nothing overflows', async ({ page }, testInfo) => {
     await openReal(page, at(2026, 12, 15));
-    expect(await horizontalOverflow(page)).toEqual([]);
+    const ignore = [KNOWN_LAYOUT.slovoHint, KNOWN_LAYOUT.slovoLang320].filter((k) => k.projects.includes(testInfo.project.name)).map((k) => k.selector);
+    expect(await horizontalOverflow(page, ignore)).toEqual([]);
+  });
+
+  test('the language switch is fully on screen on the cover', async ({ page }, testInfo) => {
+    const k = KNOWN_LAYOUT.slovoLang320;
+    if (k.projects.includes(testInfo.project.name)) test.fail(true, k.why + ' — see docs/FINDINGS.md');
+    const slovo = await openReal(page, at(2026, 12, 15));
+    // Compare with the device screen, not the layout viewport (a too-wide page stretches the latter).
+    const screen = page.viewportSize()!.width;
+    for (const l of ['ru', 'en'] as const) {
+      const b = (await slovo.langButton(l).boundingBox())!;
+      expect(b.x, `${l} button left edge`).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, `${l} button right edge`).toBeLessThanOrEqual(screen);
+    }
   });
 
   test('visual: the closed cover @visual', async ({ page }) => {

@@ -57,7 +57,7 @@ jobs:
       - name: Already tested this deployment?
         id: seen
         if: github.event_name == 'schedule' && github.event.schedule != '17 1 * * *'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .tested
           key: tested-${{ steps.latest.outputs.key }}
@@ -80,13 +80,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Run
         run: npx playwright test --project=static ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with: { name: blob-report-static, path: blob-report, retention-days: 7 }
 
@@ -116,19 +116,21 @@ jobs:
           - galaxy-z-fold-7
           - galaxy-tab-s9
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Install WebKit (Safari, iPhone, iPad)
         if: contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project)
         run: npx playwright install --with-deps webkit
+      - name: Install ffmpeg (videos of failed tests)
+        run: npx playwright install ffmpeg
       - name: Google Chrome version
         run: google-chrome --version
       - name: Run
         # Missing visual baselines are created on the first run (and committed below); existing ones are compared strictly.
         run: npx playwright test --project=${{ matrix.project }} --update-snapshots=missing ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
           name: blob-report-${{ matrix.project }}
@@ -140,7 +142,7 @@ jobs:
         run: |
           git ls-files --others --exclude-standard snapshots | tee new-baselines.txt
           echo "count=$(grep -c . new-baselines.txt || true)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && steps.nb.outputs.count != '' && steps.nb.outputs.count != '0' }}
         with:
           name: new-baselines-${{ matrix.project }}
@@ -155,8 +157,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with: { pattern: new-baselines-*, path: incoming, merge-multiple: true }
         continue-on-error: true
       - name: Add only baselines that do not exist yet
@@ -178,19 +180,19 @@ jobs:
     if: ${{ !cancelled() && needs.static.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with: { pattern: blob-report-*, path: all-blob-reports, merge-multiple: true }
       - name: Merge reports
         run: npx playwright merge-reports --reporter html,json ./all-blob-reports > results.json
       - name: Summary
         run: node scripts/summary.mjs results.json >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with: { name: html-report, path: playwright-report, retention-days: 14 }
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: playwright-report }
 
@@ -217,7 +219,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: mkdir -p .tested && echo "${{ needs.watch.outputs.key }}" > .tested/key
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         with:
           path: .tested
           key: tested-${{ needs.watch.outputs.key }}
