@@ -10,6 +10,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "test": "playwright test",
     "test:smoke": "playwright test --grep @smoke",
     "test:hub": "playwright test tests/hub",

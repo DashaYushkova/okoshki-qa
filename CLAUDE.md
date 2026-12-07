@@ -31,5 +31,9 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live`.
 - A real defect found by the suite goes to `src/data/known-issues.ts` + `docs/FINDINGS.md` with a
   `test.fail()` test that flips when it is fixed. Do not weaken assertions to make a test green.
+- **Commit messages are in English only, entirely**, including calendar names: A Year With Yourself
+  («Год с собой»), Word of the Day («Слово дня»), Offline Saturdays («Офлайн-субботы»), Year in Review
+  («Итоги года»). No Cyrillic anywhere in a message. A `commit-msg` hook (installed by `npm ci`) and the
+  "Lint & typecheck" workflow enforce it; never rewrite published history to get around it.
 - Visual baselines live in `snapshots/` and come from CI (Linux). Update them with the
   "Update visual baselines" workflow, not locally.

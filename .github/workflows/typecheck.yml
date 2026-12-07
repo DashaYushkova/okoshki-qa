@@ -13,9 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
+      - name: Commit messages are in English
+        run: node scripts/check-commit-messages.mjs --all
       - name: Every test is discoverable
         run: npx playwright test --list --project=desktop-chrome > /dev/null
