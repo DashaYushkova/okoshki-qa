@@ -130,7 +130,10 @@ jobs:
         run: npx playwright test --project=${{ matrix.project }} --update-snapshots=missing ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
-        with: { name: blob-report-${{ matrix.project }}, path: blob-report, retention-days: 7 }
+        with:
+          name: blob-report-${{ matrix.project }}
+          path: blob-report
+          retention-days: 7
       - name: Find newly created visual baselines
         id: nb
         if: ${{ !cancelled() && github.event_name != 'pull_request' }}
@@ -139,7 +142,10 @@ jobs:
           echo "count=$(grep -c . new-baselines.txt || true)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.nb.outputs.count != '' && steps.nb.outputs.count != '0' }}
-        with: { name: new-baselines-${{ matrix.project }}, path: snapshots, retention-days: 3 }
+        with:
+          name: new-baselines-${{ matrix.project }}
+          path: snapshots
+          retention-days: 3
 
   baselines:
     name: Commit first-time visual baselines
@@ -212,7 +218,9 @@ jobs:
     steps:
       - run: mkdir -p .tested && echo "${{ needs.watch.outputs.key }}" > .tested/key
       - uses: actions/cache/save@v4
-        with: { path: .tested, key: tested-${{ needs.watch.outputs.key }} }
+        with:
+          path: .tested
+          key: tested-${{ needs.watch.outputs.key }}
 
   alert:
     name: Open or close the regression issue

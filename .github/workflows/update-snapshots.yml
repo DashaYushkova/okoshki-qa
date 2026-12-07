@@ -40,7 +40,10 @@ jobs:
           [ -n "$ONLY" ] && pattern="(?=.*@visual)(?=.*${ONLY})"
           npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
       - uses: actions/upload-artifact@v4
-        with: { name: snapshots-${{ matrix.project }}, path: snapshots, retention-days: 3 }
+        with:
+          name: snapshots-${{ matrix.project }}
+          path: snapshots
+          retention-days: 3
 
   commit:
     needs: shoot
