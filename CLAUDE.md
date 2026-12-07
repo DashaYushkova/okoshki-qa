@@ -13,7 +13,7 @@ Read this before changing anything here — it applies to Claude Code, the Playw
    nothing is decoded (before launch, or after the year has ended).
 2. **«Итоги года» is read-only for tests.** Since 7 Dec 2026 it lives in the site repo at `/itogi/`
    (okoshki.space/itogi/); the original repository `DashaYushkova/itogi` (dashayushkova.github.io/itogi/,
-   linked from LinkedIn) is frozen: never change it, from here or anywhere. The author decides on any fix
+   linked from LinkedIn) is archived (read-only) since 7 Dec 2026: never change it or try to unarchive it. The author decides on any fix
    in the copy herself (the a11y fix is planned for January 2027). Its page text holds the questions, so
    every «Итоги» test (browser and HTTP) runs with traces/screenshots/video off and no axe attachments,
    opens only window 1 and checks state through classes and counters, never through text. No other suite
