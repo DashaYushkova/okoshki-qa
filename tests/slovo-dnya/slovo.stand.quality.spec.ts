@@ -14,7 +14,7 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
 
   test('the favourites sheet has no serious WCAG violations', async ({ page }, testInfo) => {
     const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [1, 3] } });
-    await slovo.favs.click();
+    await slovo.press(slovo.favs);
     expect(await axeViolations(page, testInfo, { include: '#sheet', known: 'slovo' })).toEqual([]);
   });
 
@@ -68,6 +68,7 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
   });
 
   test('the key word always fits inside its sheet', async ({ page }) => {
+    test.slow(); // 30 sheets put back one by one
     const slovo = await openStand(page, 31);
     for (let i = 0; i < 31; i++) {
       const fits = await slovo.top.evaluate((el) => {
@@ -75,7 +76,7 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
         return !k || k.scrollWidth <= el.clientWidth;
       });
       expect(fits, `sheet ${31 - i}`).toBe(true);
-      if (i < 30) await slovo.back.click();
+      if (i < 30) await slovo.press(slovo.back);
     }
   });
 

@@ -140,7 +140,7 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
   test.describe('going back', () => {
     test('the ↩ button puts the previous sheet back', async ({ page }) => {
       const slovo = await openStand(page, 5);
-      await slovo.back.click();
+      await slovo.press(slovo.back);
       await expect(slovo.date.locator('.n')).toHaveText('4');
       expect(await slovo.topIndex()).toBe(3);
     });
@@ -161,7 +161,7 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
 
     test('a sheet put back can be torn again', async ({ page }) => {
       const slovo = await openStand(page, 5);
-      await slovo.back.click();
+      await slovo.press(slovo.back);
       await slovo.tearByKey();
       await expect(slovo.date.locator('.n')).toHaveText('5');
     });
@@ -172,7 +172,7 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
       const slovo = await openStand(page, 8, { idx: 2 });
       await expect(slovo.catchUp).toHaveClass(/\bon\b/);
       await expect(slovo.catchUp).toHaveText('ещё 5 листков до сегодня · перейти сразу');
-      await slovo.catchUp.click();
+      await slovo.press(slovo.catchUp);
       await expect(slovo.date.locator('.n')).toHaveText('8');
       await expect(slovo.catchUp).not.toHaveClass(/\bon\b/);
     });

@@ -57,7 +57,7 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
 
   test('favourites are empty before the year starts', async ({ page }) => {
     const slovo = await openReal(page, at(2026, 12, 15));
-    await slovo.favs.click();
+    await slovo.press(slovo.favs);
     await expect(slovo.favEmpty).toBeVisible();
     await expect(slovo.favMinis).toHaveCount(0);
   });

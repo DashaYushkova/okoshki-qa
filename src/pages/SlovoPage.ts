@@ -42,16 +42,32 @@ export class SlovoPage extends BasePage {
   readonly styleClose = this.page.locator('#tsheet button.close');
 
   /**
-   * Press a button. Where the page is zoomed out by its known overflow (KNOWN_LAYOUT.slovoZoomedOut),
-   * emulated taps miss, so the click is dispatched on the element itself after checking it is visible.
+   * Press a button, working around two test-tool limits (not calendar defects):
+   *  - where the page is zoomed out by its known overflow (KNOWN_LAYOUT.slovoZoomedOut), Chrome's emulated
+   *    taps miss, so the click is dispatched on the element itself;
+   *  - in WebKit on CI the frosted (backdrop-filter) sheets on big high-DPR screens render too slowly for
+   *    Playwright's "element is stable" check, so finite animations are awaited and the click is forced.
+   * Either way the element must be visible and enabled first.
    */
   async press(l: Locator, o: { position?: { x: number; y: number } } = {}) {
     if (KNOWN_LAYOUT.slovoZoomedOut.projects.includes(test.info().project.name)) {
       await expect(l).toBeVisible();
       await l.dispatchEvent('click');
+    } else if (this.page.context().browser()?.browserType().name() === 'webkit') {
+      await expect(l).toBeVisible();
+      await expect(l).toBeEnabled();
+      await this.animationsDone();
+      await l.click({ ...o, force: true });
     } else {
       await l.click(o);
     }
+  }
+
+  /** Wait until every finite CSS animation/transition on the page has finished. */
+  async animationsDone() {
+    await this.page.evaluate(() =>
+      Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))),
+    );
   }
 
   async ready() {

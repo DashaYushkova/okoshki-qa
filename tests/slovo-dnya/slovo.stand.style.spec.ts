@@ -14,7 +14,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
 
   test('the style sheet offers three looks and marks the current one', async ({ page }) => {
     const slovo = await openStand(page, 5);
-    await slovo.style.click();
+    await slovo.press(slovo.style);
     await expect(slovo.styleSheet).toHaveClass(/\bon\b/);
     await expect(slovo.styleSheet.locator('h3')).toHaveText('Стиль');
     await expect(slovo.styleSheet.locator('.topt')).toHaveText(['Бумага', 'Неон', 'Стекло']);
@@ -39,7 +39,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
     test(`«${t.label}» is remembered after a reload`, async ({ page }) => {
       const slovo = await openStand(page, 5, { seed: { 'slovo-theme': JSON.stringify(t.id) } });
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', t.color);
-      await slovo.style.click();
+      await slovo.press(slovo.style);
       await expect(slovo.themeOption(t.id)).toHaveClass(/\bon\b/);
     });
   }
@@ -75,7 +75,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
 
   test('choosing a style keeps the sheet and favourites', async ({ page }) => {
     const slovo = await openStand(page, 5, { idx: 2 });
-    await slovo.fav.click();
+    await slovo.press(slovo.fav);
     await slovo.chooseTheme('glass');
     await slovo.press(slovo.styleClose);
     expect(await slovo.topIndex()).toBe(2);
@@ -85,7 +85,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
 
   test('the style sheet closes with its button', async ({ page }) => {
     const slovo = await openStand(page, 5);
-    await slovo.style.click();
+    await slovo.press(slovo.style);
     await slovo.press(slovo.styleClose);
     await expect(slovo.styleSheet).not.toHaveClass(/\bon\b/);
   });
@@ -113,11 +113,11 @@ test.describe('Слово дня · styles and sound @e2e', () => {
       await countSounds(page);
       const slovo = await openStand(page, 3, { idx: 0 });
       const iconOn = await slovo.sound.innerHTML();
-      await slovo.sound.click();
+      await slovo.press(slovo.sound);
       expect(await slovo.sound.innerHTML()).not.toBe(iconOn);
       expect(await readStorage(page, 'slovo-muted', { stand: true })).toBe(true);
       await slovo.tearByKey();
-      await slovo.fav.click();
+      await slovo.press(slovo.fav);
       expect(await page.evaluate(() => (window as unknown as { __tones: number }).__tones)).toBe(0);
       await slovo.reload();
       expect(await slovo.sound.innerHTML()).not.toBe(iconOn);

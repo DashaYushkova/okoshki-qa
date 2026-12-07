@@ -62,7 +62,7 @@ test.describe('Слово дня · languages @i18n', () => {
 
   test('switching language while favourites are open re-renders them', async ({ page }) => {
     const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [1] } });
-    await slovo.favs.click();
+    await slovo.press(slovo.favs);
     await expect(slovo.favMinis.locator('.md')).toHaveText('2 января');
     await page.evaluate(() => (document.querySelector('#lang button[data-l="en"]') as HTMLButtonElement).click());
     await expect(slovo.favMinis.locator('.md')).toHaveText('2 January');
@@ -70,7 +70,7 @@ test.describe('Слово дня · languages @i18n', () => {
 
   test('the style sheet is translated', async ({ page }) => {
     const slovo = await openStand(page, 5, { lang: 'en' });
-    await slovo.style.click();
+    await slovo.press(slovo.style);
     await expect(slovo.styleSheet.locator('.topt')).toHaveText(['Paper', 'Neon', 'Glass']);
     await expect(slovo.styleSheet.locator('.sub')).toHaveText('how the calendar looks');
   });
