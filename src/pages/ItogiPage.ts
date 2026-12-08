@@ -7,8 +7,8 @@ import { BasePage } from './BasePage';
  * so tests only use locators and never read window text.
  */
 export class ItogiPage extends BasePage {
-  readonly path = ITOGI_URL;
-  constructor(page: Page) { super(page); }
+  /** `path` is the real calendar, or '/test/itogi/' for its stand (site 38ce5eb): the same real questions. */
+  constructor(page: Page, readonly path: string = ITOGI_URL) { super(page); }
 
   readonly h1 = this.page.locator('#h1, h1').first();
   readonly doors = this.page.locator('#grid .door');

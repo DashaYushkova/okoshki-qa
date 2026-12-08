@@ -6,6 +6,14 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-15 — «Слово дня»: the copy button vanishes for two seconds after copying.** The button gets the class
+  `done` for its tick, and `.done` is also the old end-of-year overlay rule (`display:none; position:absolute`),
+  so instead of a tick the button disappears, the heart shifts, and a keyboard user loses the focus to the
+  page: the next Space tears the sheet. The copying itself and the message work. Tests:
+  `slovo.stand.copy.spec.ts` › "known issue: the tick stays visible…" and "known issue: the button keeps the
+  keyboard focus…".
+- **Б-16 (stand only) — the English strip of the stands' hub opens the stands in Russian.** Its links carry no
+  `?lang=en` (the cards do). Test: `hub.stand.spec.ts` › "known issue (stand): the English strip keeps the language…".
 - **Б-14 — «Офлайн-субботы»: a half-typed baggage item is wiped when the calendar saves in another tab.**
   The calendar is open in two tabs; in one of them the Baggage field holds a few letters. Any save in the other
   tab (a take-off, a logbook answer, a checked-in item) redraws this tab: the field is emptied and loses the
@@ -13,11 +21,6 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
   the answers of «Год с собой». Test: `subboty.stand.storage.spec.ts` › "known issue: a half-typed baggage
   item is kept when the other tab saves". It also made the two-tab tests flaky in CI; they now wait for
   the other tab's saves before typing.
-- **Б-13 (stand only) — «Год с собой»: a day set in the stand panel never reaches midnight.** At midnight the
-  calendar reloads the page; the stand key `test:god-stand-day` still holds the day that was set
-  (e.g. 31 March, 23:58), so the reloaded page starts from it again and the new day never comes.
-  Real calendars are not affected. Test: `god.stand.year.spec.ts` › "known issue (stand): a new month starts at
-  midnight while the page stays open".
 
 ## Observations (not defects, worth a decision)
 
@@ -31,6 +34,8 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Resolved
 
+- **8 Dec 2026 — Б-13 (stand only, site 743e1ad):** a day set in the «Год с собой» stand panel now passes
+  midnight: leaving or reloading the page writes the stand time back to `test:god-stand-day` (with seconds).
 - **8 Dec 2026 — bug report no. 3:** restoring a backup in «Офлайн-субботы» now merges it into what is there
   (per flight the entry changed last wins; baggage joined by id; this device keeps its own tab and settings)
   instead of replacing the year. The «Итоги» PDF is saved as `itogi-2026-book.pdf` in both languages (test

@@ -3,8 +3,8 @@ import { BasePage, type Lang } from './BasePage';
 
 /** okoshki.space — the hub with every calendar. */
 export class HubPage extends BasePage {
-  readonly path = '/';
-  constructor(page: Page) { super(page); }
+  /** `path` is '/' for the site, '/test/' for the stands' hub (site 38ce5eb). */
+  constructor(page: Page, readonly path: string = '/') { super(page); }
 
   readonly h1 = this.page.locator('h1');
   readonly lead = this.page.locator('.lead');

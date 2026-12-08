@@ -12,6 +12,10 @@ export const ROUTES = {
   standGod: '/test/god-s-soboy/',
   standSlovo: '/test/slovo-dnya/',
   standSubboty: '/test/subboty/',
+  /** The stands' own hub (site 38ce5eb): cards lead to the stands next to it. */
+  standHub: '/test/',
+  /** «Итоги» stand: real questions and real time, answers under test: keys. Spoiler rules of «Итоги» apply. */
+  standItogi: '/test/itogi/',
   itogi: ITOGI_URL,
 } as const;
 

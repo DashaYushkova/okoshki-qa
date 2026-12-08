@@ -11,10 +11,10 @@ import { breakStorage } from '../../src/utils/storage';
  */
 export const SPOILER_SAFE = { trace: 'off', screenshot: 'off', video: 'off' } as const;
 
-export async function openItogi(page: Page, when: Date, o: { lang?: 'ru' | 'en'; storage?: 'blocked' | 'full' } = {}) {
+export async function openItogi(page: Page, when: Date, o: { lang?: 'ru' | 'en'; storage?: 'blocked' | 'full'; path?: string } = {}) {
   await page.clock.install({ time: when });
   if (o.storage) await breakStorage(page, o.storage);
-  const it = new ItogiPage(page);
+  const it = new ItogiPage(page, o.path);
   await it.open({ lang: o.lang });
   return it;
 }

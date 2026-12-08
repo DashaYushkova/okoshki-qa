@@ -30,6 +30,11 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
     await expect(page.getByText('Тестовый стенд')).toHaveCount(0);
   });
 
+  test('the cover has no «Скопировать фразу» button: there is no phrase on it (site 743e1ad)', async ({ page }) => {
+    await openReal(page, at(2026, 12, 15));
+    await expect(page.locator('#stack button.cp')).toHaveCount(0);
+  });
+
   test('the cover cannot be torn early: it nudges and repeats the date', async ({ page }) => {
     const slovo = await openReal(page, at(2026, 12, 31, 23, 50));
     await slovo.tearByKey();

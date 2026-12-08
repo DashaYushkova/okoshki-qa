@@ -12,6 +12,9 @@ export class SlovoPage extends BasePage {
   readonly top = this.page.locator('#stack .page:not(.fly)');
   readonly cover = this.page.locator('#stack .page.cover:not(.fly)');
   readonly fav = this.page.locator('#stack .page:not(.fly) button.fav');
+  /** «Скопировать фразу» (site 743e1ad, bug list Б-12) and the message it shows at the bottom of the sheet. */
+  readonly copy = this.page.locator('#stack .page:not(.fly) button.cp');
+  readonly copyMsg = this.page.locator('#stack .page:not(.fly) .cpmsg');
   readonly date = this.page.locator('#stack .page:not(.fly) .date');
   readonly done = this.page.locator('#done');
   readonly hint = this.page.locator('#hint');

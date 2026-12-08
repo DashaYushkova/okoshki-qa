@@ -31,9 +31,10 @@ test.describe('Год с собой · stand smoke @smoke', () => {
     await expect(god.answered).toHaveText('1');
   });
 
-  test('«Все календари» leads back to the hub', async ({ page }) => {
+  test('«Все календари» leads back to the stands’ hub /test/ (since site 38ce5eb)', async ({ page }) => {
     const god = await openStand(page, 1);
-    await expect(god.home).toHaveAttribute('href', '/');
+    await expect(god.home).toHaveAttribute('href', '../');
+    expect(await god.home.evaluate((a) => new URL((a as HTMLAnchorElement).href).pathname)).toBe('/test/');
     await expect(god.home).toHaveText('Все календари');
   });
 });

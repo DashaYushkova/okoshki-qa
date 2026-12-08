@@ -18,6 +18,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
    every «Итоги» test (browser and HTTP) runs with traces/screenshots/video off and no axe attachments,
    opens only window 1 and checks state through classes and counters, never through text. No other suite
    may load or fetch `/itogi/` (the hub link crawler skips it). Never print its HTML (e.g. with `curl`).
+   The same holds for its stand `/test/itogi/` (since 8 Dec 2026): it holds the real questions too, so it is
+   tested only in `tests/itogi/` under these rules, and the stands' hub `/test/` never loads it.
 3. **Never touch the site repository** (`okoshki/okoshki.github.io`) from here: this repo only reads the live site.
 4. Content-integrity checks that decode real data are tagged `@spoiler-guarded`; they print counts only
    and run only in CI (or with `SPOILER_GUARDED=1`). Keep failure messages free of content.

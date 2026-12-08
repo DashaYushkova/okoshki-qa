@@ -73,14 +73,43 @@ test.describe('Год с собой · new months @e2e', () => {
     await expect(god.toast).toContainText('Апрель откроется 1 апреля.');
   });
 
-  test('known issue (stand): a new month starts at midnight while the page stays open', async ({ page }) => {
-    test.fail(true, 'Б-13: at midnight the calendar reloads the page, and a stand with a day set in the panel starts again from that day (31 March, 23:58), so the new day never comes');
+  test('a new month starts at midnight while the page stays open (fixed 8 Dec 2026, Б-13)', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-08T12:00:00+04:00') });
     const god = await openStandAt(page, '2027-03-31T23:58');
     await expect(god.monthName).toHaveText('Март');
-    await page.clock.runFor(4 * 60_000);
-    await expect(god.monthTab(4)).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.clock.runFor(3 * 60_000);
+    await expect(page.locator('#gNow')).toHaveText(/^Чт, 1 апреля 2027 · 00:0\d$/, { timeout: 10_000 });
+    await expect(god.monthTab(4)).not.toHaveAttribute('aria-disabled', 'true');
     await expect(god.door(day(4, 1))).toHaveClass(/\btoday\b/);
+    expect(loads).toBe(1); // the calendar's own midnight reload, once
+    await page.clock.runFor(5 * 60_000);
+    await page.waitForTimeout(500);
+    expect(loads).toBe(1); // and no reload loop after it
+  });
+
+  test('leaving the page keeps the stand time, with seconds, and it opens from there', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-08T12:00:00+04:00') });
+    await openStandAt(page, '2027-01-01T12:00');
+    await page.clock.runFor(90_000);
+    await page.reload({ waitUntil: 'load' });
+    expect(await page.evaluate(() => localStorage.getItem('god-stand-day'))).toMatch(/^2027-01-01T12:01:\d\d$/);
+    await expect(page.locator('#gNow')).toHaveText('Пт, 1 января 2027 · 12:01');
+  });
+
+  test('a day with seconds in the key is accepted', async ({ page }) => {
+    await openStandAt(page, '2027-04-01T00:00:10');
+    await expect(page.locator('#gNow')).toHaveText('Чт, 1 апреля 2027 · 00:00');
+  });
+
+  test('a button of the panel still sets its day exactly', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-08T12:00:00+04:00') });
+    await openStandAt(page, '2027-01-01T12:00');
+    await page.clock.runFor(5 * 60_000);
+    await page.locator('#gMonth').click();
+    await expect(page.locator('#gNow')).toHaveText('Пн, 1 февраля 2027 · 12:00');
+    expect(await page.evaluate(() => localStorage.getItem('god-stand-day'))).toMatch(/^2027-02-01T12:00(:00)?$/);
   });
 
   test('the progress bars fill month by month', async ({ page }) => {

@@ -63,3 +63,19 @@ test.describe('Итоги года · static checks @seo @pwa', () => {
     expect((await request.get(ITOGI_ORIGINAL_URL)).status()).toBe(200);
   });
 });
+
+test.describe('Итоги · stand /test/itogi/ static checks @seo @pwa', () => {
+  const STAND = `${new URL(ITOGI_URL).origin}/test/itogi/`;
+
+  test('kept out of search and not linked from the real hub', async ({ request }) => {
+    const html = await (await request.get(STAND)).text();
+    expect(meta(html, 'robots')).toMatch(/noindex/);
+    expect(await (await request.get(`${new URL(ITOGI_URL).origin}/`)).text()).not.toContain('test/itogi');
+  });
+
+  test('its service worker has its own cache name and precaches files that exist', async ({ request }) => {
+    const sw = await (await request.get(new URL('sw.js', STAND).toString())).text();
+    expect(swConst(sw, 'CACHE')).toMatch(/^test-itogi-v\d+$/);
+    for (const f of swFiles(sw)) expect((await request.get(new URL(f, STAND).toString())).status(), f).toBe(200);
+  });
+});

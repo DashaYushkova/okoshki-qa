@@ -29,7 +29,7 @@ test.describe('Слово дня · languages @i18n', () => {
     await expect(slovo.sound).toHaveAttribute('aria-label', 'Sound');
     await expect(slovo.style).toHaveAttribute('aria-label', 'Style');
     await expect(slovo.favs).toContainText('Favorites');
-    await expect(slovo.home).toHaveAttribute('href', '/?lang=en');
+    await expect(slovo.home).toHaveAttribute('href', '../?lang=en'); // the stands' hub /test/ (site 38ce5eb)
     await expect(slovo.home).toContainText('All calendars');
     await expect(page.locator('.bind .name')).toContainText('Word of the Day');
     await expect(slovo.fav).toHaveAttribute('aria-label', 'Add to favorites');
