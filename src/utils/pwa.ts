@@ -27,8 +27,13 @@ export async function expectReleaseReachesReturningVisitor(browser: Browser, bas
     await page.goto(path);
     await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 30_000 });
     expect((await page.evaluate(() => caches.keys())).some((k) => k.startsWith(prefix)), `a ${prefix}… cache`).toBe(true);
-    await page.reload(); // now the page is controlled by its worker, as for a returning visitor
-    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+    // Come back until the page is controlled by its worker, as a returning visitor's is. Right after activation
+    // Chromium sometimes loads the next navigation without it (about one run in five in CI and locally); this
+    // is only the starting point of the test, the release checks below are unchanged.
+    await expect.poll(async () => {
+      await page.reload();
+      return page.evaluate(() => !!navigator.serviceWorker.controller);
+    }, { timeout: 30_000, intervals: [250, 1000, 2000] }).toBe(true);
     await expect(marker).toHaveCount(0);
 
     // 2. A release: the very next visit shows it, and it then opens offline too.
