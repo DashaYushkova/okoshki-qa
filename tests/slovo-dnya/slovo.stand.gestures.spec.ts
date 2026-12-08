@@ -99,7 +99,9 @@ test.describe('Слово дня · the last sheet and new days @e2e', () => {
     const slovo = await openStand(page, 31, { idx: 0 });
     const full = await thickness();
     await expect(page.locator('#u1')).toBeVisible();
-    await slovo.press(slovo.catchUp);
+    // through the keyboard while Б-31 lasts: on short screens the stand panel covers the button's lower edge
+    await slovo.catchUp.focus();
+    await page.keyboard.press('Enter');
     await expect.poll(() => slovo.topIndex()).toBe(30);
     expect(await thickness()).toBeLessThan(full);
     await expect(page.locator('#u1')).toBeHidden();

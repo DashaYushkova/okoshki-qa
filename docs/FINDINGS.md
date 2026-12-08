@@ -1,8 +1,9 @@
 # Findings
 
 Defects and inconsistencies found while building this suite (December 2026).
-Each defect has a `test.fail()` test: it is an *expected failure* today and will show up as
-"unexpectedly passed" once fixed — then remove it here and in `src/data/known-issues.ts`.
+Each open defect has a test that wraps only the assertion showing it in `expectKnownBug('Б-…', …)`: the test passes
+while the bug is there and fails with «looks fixed» once it is fixed — then make it a regular check and move the entry
+to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
@@ -10,11 +11,11 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
   the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
   only). Found 8 Dec 2026 in the full interaction audit. Tests: "known issue: Escape closes …" in
   `slovo.stand.interactions.spec.ts`.
-- **Б-26 («Год с собой», production and stand) — the focus drops to <body> when the open book is redrawn.**
-  The book's month buttons are rebuilt (`#bChips` innerHTML) on every redraw: when another tab saves, and 400 ms
-  after a save in this tab. A keyboard user on one of those buttons loses their place. Found 8 Dec 2026 as a flaky
-  Б-17 focus test; that test now lets the delayed redraw happen first. Test: "known issue: the focus stays in the
-  open book when another tab saves" in `god.stand.a11y.spec.ts`.
+- **Б-30 («Год с собой», production and stand) — the focus falls to <body> when the last answer is erased in
+  another tab while the book is open.** The book closes as designed and gives the focus to «Открыть книгу», but that
+  button is disabled by then (no answers left), so the focus lands nowhere. Keyboard only, rare. Found 8 Dec 2026
+  while covering the Б-26 fix. Test: "known issue: the focus stays on the page when the last answer is erased in
+  another tab" in `god.stand.a11y.spec.ts`.
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
@@ -39,6 +40,13 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Resolved
 
+- **8 Dec 2026 — Б-26 on the stand (site f3a840a), production after the release:** when the open book of «Год с
+  собой» is redrawn (another tab saves, 400 ms after a save here, a month chosen with the keyboard), the focus stays
+  on the button of the same month; if that month is gone, on the chosen month. Tests in `god.stand.a11y.spec.ts`
+  are regular checks now. Same commit, also covered: Б-23 (the letter card first, with a rocking envelope that
+  opens on a letter day, `god.stand.letter-card.spec.ts`), Б-24 («Бортовой журнал · Рейс 01», logbook tests),
+  Б-25 (hub progress as a heading and a list with «ждут ответа», `hub.stand.progress.spec.ts`); site 4b317a2 —
+  Б-29 (the date panel of the «Слово дня» stand, `slovo.stand.panel.spec.ts`).
 - **8 Dec 2026 — Б-18, Б-19 in production (site 590047f):** the hub keeps short words and numbers with their
   neighbours in every text (progress lines balanced); the date line of «Слово дня» keeps 12 px margins and wraps the
   weekday only on 320 px Neon. The hub wrapping test covers all texts now; the CI-only check of the 365 real sheets

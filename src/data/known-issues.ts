@@ -80,10 +80,13 @@ export const KNOWN_BUGS = {
     title: '«Слово дня»: Escape does not close the favourites, a sheet opened from them or the style sheet',
     where: 'stand+prod',
   },
-  'Б-26': {
-    // Dasha, 8 Dec 2026 21:08: «можно всё сейчас» — fix it now, before the release; so not approved for production
-    title: '«Год с собой»: the focus drops to <body> when the open book is redrawn',
+  'Б-30': {
+    title: '«Год с собой»: the focus falls to <body> when another tab erases the last answer while the book is open',
     where: 'stand+prod',
+  },
+  'Б-31': {
+    title: '«Слово дня» stand: the stand panel covers the catch-up button on short screens',
+    where: 'stand',
   },
 } satisfies Record<string, KnownBug>;
 

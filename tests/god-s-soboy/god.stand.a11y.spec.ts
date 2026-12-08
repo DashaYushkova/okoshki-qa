@@ -1,7 +1,7 @@
 import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { horizontalOverflow, smallTapTargets } from '../../src/utils/layout';
-import { answerDoor, jan, openStand } from './helpers';
+import { answerDoor, jan, openStand, openStandAt } from './helpers';
 
 test.describe('Год с собой · accessibility and layout @a11y', () => {
   test.use({ reducedMotion: 'reduce' });
@@ -132,7 +132,7 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
   test('Tab and Shift+Tab stay inside the open book; closing it returns to «Открыть книгу»', async ({ page }) => {
     const god = await openStand(page, 3);
     await answerDoor(god, jan(1), 'ответ');
-    // the page redraws the book 400 ms after a save; let that happen before opening it (the redraw itself: Б-26 below)
+    // the page redraws the book 400 ms after a save; let that happen before opening it (the redraw itself: the Б-26 tests below)
     await page.clock.runFor(500);
     await god.bookOpen.click();
     await page.locator('#bveil.on').waitFor();
@@ -146,22 +146,86 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
     await expect(page.locator('[inert]')).toHaveCount(0);
   });
 
-  // Б-26 (8 Dec 2026): when the open book is redrawn (another tab saves, or 400 ms after a save), its month buttons
-  // are made anew and the keyboard focus on one of them drops to <body>.
-  test('known issue: the focus stays in the open book when another tab saves (Б-26)', async ({ page, context }) => {
+  // Б-26 (fixed on the stand 8 Dec 2026, site f3a840a): when the open book is redrawn (another tab saves, or 400 ms
+  // after a save in this tab, or a month is chosen), its month buttons are made anew; the focus stays on the same month.
+  const focusedMonth = (page: import('@playwright/test').Page) =>
+    page.evaluate(() => { const a = document.activeElement as HTMLElement | null; return a?.closest('#bChips') ? a.dataset.m ?? null : a?.id || a?.tagName || null; });
+
+  test('the focus stays on the same month button when another tab saves (fixed 8 Dec 2026, Б-26)', async ({ page, context }) => {
     const god = await openStand(page, 3);
     await answerDoor(god, jan(1), 'ответ');
     await page.clock.runFor(500);
     await god.bookOpen.click();
     await page.locator('#bveil.on').waitFor();
-    await page.locator('#bChips button').first().focus();
+    const chip = page.locator('#bChips button').first();
+    const m = await chip.getAttribute('data-m');
+    await chip.focus();
+    const old = await chip.elementHandle();
     const other = await context.newPage();
     await answerDoor(await openStand(other, 3), jan(2), 'другая вкладка');
     await page.bringToFront();
-    await expect.poll(() => page.locator('#bChips button').count()).toBeGreaterThan(0);
-    await page.waitForTimeout(300);
+    // the book was redrawn: the old button is gone, and the focus is on the new button of the same month
+    await expect.poll(() => old!.evaluate((b) => b.isConnected)).toBe(false);
     await expect(page.locator('#bveil.on')).toBeVisible();
-    // Б-26: redrawing the book replaces the month buttons and the focus falls to <body>
-    await expectKnownBug('Б-26', () => { return inside(page, '#bsheet').then((x) => expect(x).toBe(true)); });
+    await expect.poll(() => focusedMonth(page)).toBe(m);
+    expect(await inside(page, '#bsheet')).toBe(true);
+  });
+
+  test('…and when the book is redrawn 400 ms after a save in this tab (Б-26)', async ({ page }) => {
+    const god = await openStand(page, 3);
+    await answerDoor(god, jan(1), 'ответ');
+    await god.bookOpen.click(); // before the delayed redraw
+    await page.locator('#bveil.on').waitFor();
+    const chip = page.locator('#bChips button').first();
+    const m = await chip.getAttribute('data-m');
+    await chip.focus();
+    await page.clock.runFor(500);
+    await expect.poll(() => focusedMonth(page)).toBe(m);
+  });
+
+  test('Enter on a month button shows that month and keeps the focus on its button (Б-26)', async ({ page }) => {
+    const god = await openStandAt(page, '2027-02-10T12:00', { answers: { '2027-01-05': 'январь', '2027-02-03': 'февраль' } });
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    const jan1 = page.locator('#bChips button[data-m="1"]');
+    await jan1.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#bChips button[data-m="1"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#bChips button[data-m="1"]')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#bChips button[data-m="2"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#bChips button[data-m="2"]')).toBeFocused();
+  });
+
+  test('if the focused month disappears, the focus goes to the chosen month (Б-26)', async ({ page, context }) => {
+    const god = await openStandAt(page, '2027-02-10T12:00', { answers: { '2027-01-05': 'январь', '2027-02-03': 'февраль' } });
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    await page.locator('#bChips button[data-m="2"]').focus();
+    // another tab empties the February answer: the February button is gone
+    await answerDoor(await openStandAt(await context.newPage(), '2027-02-10T12:00'), '2027-02-03', '');
+    await page.bringToFront();
+    await expect(page.locator('#bChips button[data-m="2"]')).toHaveCount(0);
+    await expect.poll(() => focusedMonth(page)).toBe('1');
+    await expect(page.locator('#bChips button[data-m="1"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // Б-30 (8 Dec 2026): when another tab erases the last answer, the open book closes as designed, but the focus
+  // goes to «Открыть книгу», which is disabled by then, so it falls to <body>.
+  test('known issue: the focus stays on the page when the last answer is erased in another tab (Б-30)', async ({ page, context }) => {
+    const god = await openStandAt(page, '2027-01-10T12:00', { answers: { '2027-01-05': 'январь' } });
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    await page.locator('#bChips button[data-m="1"]').focus();
+    await answerDoor(await openStandAt(await context.newPage(), '2027-01-10T12:00'), '2027-01-05', '');
+    await page.bringToFront();
+    // the book closes and nothing behind it stays inert: ordinary checks
+    await expect(page.locator('#bveil.on')).toHaveCount(0);
+    await expect(god.bookOpen).toBeDisabled();
+    await expect(page.locator('[inert]')).toHaveCount(0);
+    await expectKnownBug('Б-30', async () => {
+      expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement === null)).toBe(false);
+    });
   });
 });

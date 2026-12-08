@@ -172,7 +172,9 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
       const slovo = await openStand(page, 8, { idx: 2 });
       await expect(slovo.catchUp).toHaveClass(/\bon\b/);
       await expect(slovo.catchUp).toHaveText('ещё 5 листков до сегодня · перейти сразу');
-      await slovo.press(slovo.catchUp);
+      // through the keyboard while Б-31 lasts: on short screens the stand panel covers the button's lower edge
+      await slovo.catchUp.focus();
+      await page.keyboard.press('Enter');
       await expect(slovo.date.locator('.n')).toHaveText('8');
       await expect(slovo.catchUp).not.toHaveClass(/\bon\b/);
     });

@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
-import { flyAndLand, openStarted, T } from './helpers';
+import { flyAndLand, landedFlights, openStand, openStarted, T } from './helpers';
 
 type State = { e: Record<number, { a: Record<string, string>; pull: string[]; rate: number; done: boolean }> };
 const QUESTIONS = ['Момент', 'Легко', 'Сложно', 'Не получилось', 'Иначе', 'Скука', 'Тяга', 'Без сети лучше'];
@@ -81,6 +81,35 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.app.locator('#ta')).toHaveAttribute('placeholder', 'Своими словами');
     const st = await readStorage<State>(page, 'subboty-2027', { stand: true });
     expect(st!.e[0].pull).toEqual(['habit']);
+  });
+
+  // Б-24 (stand since site f3a840a): the rating step names the flight, like the board and the boarding pass
+  const toRating = async (s: Awaited<ReturnType<typeof openStarted>>, next: string, envelope: string) => {
+    for (let i = 0; i < 8; i++) await s.button(next).click();
+    await s.button(envelope).last().click();
+    await s.button(next).click();
+    await s.app.locator('.rate').waitFor();
+  };
+
+  test('the rating step is labelled with the flight number, not «Суббота» (Б-24)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    await toRating(s, 'Дальше', 'Достать конверт');
+    await expect(s.app.locator('.lbl')).toHaveText('Бортовой журнал · Рейс 01');
+  });
+
+  test('…the second Saturday is flight 02 (Б-24)', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday, { state: landedFlights(1) });
+    await flyAndLand(s);
+    await toRating(s, 'Дальше', 'Достать конверт');
+    await expect(s.app.locator('.lbl')).toHaveText('Бортовой журнал · Рейс 02');
+  });
+
+  test('…and in English it is «Logbook · Flight 01» (Б-24)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday, { lang: 'en' });
+    await flyAndLand(s);
+    await toRating(s, 'Next', 'Take out the envelope');
+    await expect(s.app.locator('.lbl')).toHaveText('Logbook · Flight 01');
   });
 
   test('the rating is a group of five toggles, with a turbulence ↔ soft landing scale', async ({ page }) => {

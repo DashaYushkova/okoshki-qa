@@ -90,7 +90,8 @@ test.describe('Stands hub /test/ @e2e', () => {
     await seedStorage(page, { 'god-2027': { opened: { '2027-01-01': 1, '2027-01-02': 1 }, ans: { '2027-01-01': { 0: 'а' } } }, 'slovo-2027-fav': [0, 1, 2] }, { stand: true });
     await seedStorage(page, { 'god-2027': { opened: { '2027-01-01': 1 }, ans: {} }, 'slovo-2027-fav': [5] });
     const hub = await openStandHub(page);
-    await expect(hub.mineGod).toHaveText('Твой 2027: открыто 2 окна, с ответами 1.');
+    await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2027:');
+    await expect(hub.mineGod.locator('ul.ml > li')).toHaveText(['открыто 2 окна', 'ждёт ответа: 1']);
     await expect(hub.mineSlovo).toHaveText('В избранном 3 листка.');
   });
 
