@@ -198,6 +198,32 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
       await expect(it.answered).toHaveText('2');
     });
 
+    test('restoring merges: a window answered here stays answered', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 3));
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('здесь');
+      await page.keyboard.press('Escape');
+      const copy = { app: 'itogi', year: 2026, opened: { 2: 1 }, ans: { 2: { 0: 'b' } }, t: { 2: 1 } };
+      await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(copy)) });
+      await expect(it.backupMsg).toHaveText('Копия загружена.');
+      await expect(it.answered).toHaveText('2');
+      expect((await doorStates(page)).slice(0, 2)).toBe('DD');
+    });
+
+    test('a round trip (save → clear the browser → load) brings the answers back', async ({ page }) => {
+      const it = await openItogi(page, at(2026, 12, 3));
+      await it.openDoor(1);
+      await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('в копию');
+      await page.keyboard.press('Escape');
+      const { text } = await captureDownload(page, () => it.backup.click());
+      await page.evaluate(() => localStorage.clear());
+      await it.reload();
+      await expect(it.answered).toHaveText('0');
+      await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+      await expect(it.answered).toHaveText('1');
+      expect((await doorStates(page))[0]).toBe('D');
+    });
+
     test('explains a copy from another year', async ({ page }) => {
       const it = await openItogi(page, at(2026, 12, 3));
       await it.importInput.setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'itogi', year: 2025 })) });

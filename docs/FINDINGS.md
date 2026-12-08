@@ -6,18 +6,17 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 | # | Where | Severity | Finding | Test |
 |---|---|---|---|---|
-| 1 | «Офлайн-субботы» | Medium (functional) | The Baggage tab switches to check-in mode only on Saturday from 4:00 (`bagTab()`), a leftover of the old 4:00 boarding. While a flight is already open — on Friday 1 January (the first flight boards early) and on any Saturday 0:00–4:00 — it shows the Sunday «Выдача багажа» screen, so items can be ticked as received before the flight has even landed. | `subboty.stand.baggage.spec.ts` → *known issue: on Friday 1 January… / on Saturday at 1:00…* |
-| 2 | Hub, «Слово дня», «Офлайн-субботы», «Итоги года» | Low (i18n) | Switching the language on a page opened as `?lang=en` leaves `?lang=en` in the address, so a reload (or pull-to-refresh) brings English back. «Год с собой» updates the address and keeps the choice. | `*.i18n.spec.ts` → *known issue: a language picked on the page survives a reload…* |
-| 3 | «Офлайн-субботы» | Low (a11y) | The «Как это работает» guide is `aria-modal` but keeps no focus inside: Tab moves to the covered page, and Escape no longer closes the guide once focus has left it (WCAG 2.4.3). | `subboty.stand.guide.spec.ts` → *known issue: Tab stays inside the guide…* |
-| 4 | «Офлайн-субботы» | Low (a11y) | After the guide closes, focus falls back to `<body>` instead of the button that opened it. | `subboty.stand.guide.spec.ts` → *known issue: closing the guide returns focus…* |
-| 5 | «Офлайн-субботы» | Low (a11y) | The envelope in the seat pocket (`button.env`) is named «Достать конверт» but shows «Рейс 01» (WCAG 2.5.3), since 7 Dec 2026. | `subboty.stand.quality.spec.ts` → *known issue: the envelope is named…* |
-| 6 | «Год с собой», «Слово дня», «Офлайн-субботы», «Итоги года» | Medium (data loss) | With the calendar open in two tabs (a browser tab and the installed app, two windows, a tab left open since yesterday), each tab keeps its own copy of the data and saves it whole: whatever the other tab wrote in the meantime is wiped — answers, favourites, baggage, a logbook. Nothing listens to the `storage` event or re-reads storage before saving. | `*.storage.spec.ts` → *known issue: … in two open tabs …* |
-| 7 | «Год с собой», «Офлайн-субботы», «Итоги года» | Low (i18n) | When the browser can't save (site data blocked, storage full), an English link (`?lang=en`, the hub's EN links, `/subboty/en/`) opens the Russian page: the address is read inside the same `try` as the storage write, and the failed write drops it. «Слово дня» and the hub read the address first and are fine. | `*.storage.spec.ts` → *known issue: storage … an English link (?lang=en) …* |
-| 8 | «Офлайн-субботы», «Слово дня» | Low | When the browser can't save, writes fail silently: the logbook or the favourite looks kept and is gone after a reload. «Год с собой» and «Итоги» warn in this case («Этот браузер не даёт сохранять. Скопируй ответ, чтобы не потерять»). | `*.storage.spec.ts` → *known issue: storage full: … says … can't be kept* |
-| 9 | «Год с собой», «Итоги года» | Low | ‹ › in a window link every window marked opened, without checking its date. A future window marked opened (a backup from another device, a clock that once ran ahead) can be read early through ‹ ›, although its door is locked. | `god.stand.window.spec.ts`, `itogi.nav.spec.ts` → *known issue: ‹ › never lead to a window that is still locked* |
+| 10 | «Офлайн-субботы» | Medium (data loss) | Restoring a backup replaces the whole year without asking: flights logged after the backup was made are gone (a landed and logged flight turns into «ОТМЕНЁН»). «Год с собой» and «Итоги» merge a backup into what is there. | `subboty.stand.board.spec.ts` → *known issue: restoring an older backup does not wipe flights logged after it* |
 
 ## Observations (not defects, worth a decision)
 
+- **A landed flight without a logbook entry counts as cancelled.** In «Офлайн-субботы» a flight is «ПРИБЫЛ»
+  only once «Записать в журнал» is pressed. If the visitor took off and landed but did not fill in the logbook
+  by Monday 4:00, the Board shows «ОТМЕНЁН» and its hours drop out of «Налёт без сети», although the
+  offline time was real. Same for a flight that took off and never landed.
+- **The PDF of «Итоги» has a Cyrillic file name** («… 2026.pdf»). In the test browsers (Chrome, Chromium on
+  Linux) a blob download with a Cyrillic name is saved as `download`; worth one check by hand on a Mac and a
+  phone. The backup already uses a Latin name (`itogi-2026-kopiya.json`).
 - **Switch position differs.** Since 7 Dec 2026 «Год с собой» and «Итоги года» show Она / Он and RU / EN
   together on the left; «Офлайн-субботы» keeps the same pair at the right edge of its header. Tests follow
   each calendar as it is (left pair in `god.stand.i18n`/`itogi.i18n`, right edge in `subboty.stand.i18n`).
@@ -28,16 +27,18 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
   «Офлайн-субботы» always start in Russian (a deliberate choice in their code).
 - **Restoring a backup in «Офлайн-субботы»** switches to the tab that was open when the backup was saved.
   Backups are saved from the Board tab, so in practice you land back there and see the message.
-- **Test stand of «Офлайн-субботы» (not the calendar): «Суббота →»** jumps to 10:00 of the next flight that
-  has not opened yet: from 31 December it lands on Friday 1 January, and from Friday it skips Saturday 2
-  January. Covered by *known issue (stand)* tests in `subboty.stand.flight.spec.ts`.
-- **Test stand of «Офлайн-субботы» (not the calendar):** after «Пример», the stacked boarding passes
-  sit above the fixed test panel on 360–412 px phones (Pixel 7, Pixel 10 Pro XL, Galaxy S24), so
-  «Сначала» can't be tapped until you scroll. Tests press the panel buttons directly.
 - **Month progress bars** in «Год с собой» are 12 px tall — below the 24 px touch target — but the
   month tabs do the same job at full size, which satisfies WCAG 2.5.8's "equivalent" exception.
 
 ## Resolved
+
+- **8 Dec 2026 — the whole bug report no. 2 was fixed the same day:** baggage check-in from the moment a flight
+  opens; the language switch now updates `?lang` (hub, «Слово дня», «Офлайн-субботы», «Итоги»); the guide and
+  the flight card trap focus, make the page inert, close with Escape and give focus back; the envelope's name
+  includes «Рейс 01»; the pass stack no longer covers the stand panel; the stand's «Суббота →» walks every
+  boarding day; two open tabs merge their changes and show each other's at once; `?lang=en` survives a browser
+  that can't save; «Офлайн-субботы» and «Слово дня» warn when saving fails (`#nosave`); ‹ › skip windows that
+  are still locked. Their tests are regular checks now.
 
 - **7 Dec 2026 — the whole first bug report was fixed the same day:** logbook text lost on reload
   («Офлайн-субботы»; now saved while typing and on `pagehide`/`visibilitychange`), red buttons, grey captions

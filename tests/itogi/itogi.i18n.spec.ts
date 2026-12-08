@@ -140,11 +140,18 @@ test.describe('Итоги года · two languages @i18n', () => {
     expect(await axeViolations(page, testInfo, { known: 'itogi', attach: false })).toEqual([]);
   });
 
-  test('known issue: a language picked on the page survives a reload', async ({ page }) => {
-    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+  test('a language picked on a ?lang=en page survives a reload: the address follows the switch (fixed 8 Dec 2026)', async ({ page }) => {
     const it = await openItogi(page, at(2026, 11, 20), { lang: 'en' });
     await it.langButton('ru').click();
+    await expect(page).toHaveURL(/[?&]lang=ru\b/);
     await it.reload();
     expect(await it.htmlLang()).toBe('ru');
+  });
+
+  test('switching the language adds no ?lang to an address that had none', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 11, 20));
+    await it.langButton('en').click();
+    expect(await it.htmlLang()).toBe('en');
+    expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
   });
 });

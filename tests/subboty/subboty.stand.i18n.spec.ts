@@ -84,11 +84,19 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
     expect(await page.locator('html').getAttribute('lang')).toBe('en');
   });
 
-  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
-    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+  test('a language picked on a ?lang=en page survives a reload: the address follows the switch (fixed 8 Dec 2026)', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve, { lang: 'en' });
     await s.langButton('ru').click();
+    await expect(page).toHaveURL(/[?&]lang=ru\b/);
     await s.reload();
+    await s.closeGuide();
     expect(await s.htmlLang()).toBe('ru');
+  });
+
+  test('switching the language adds no ?lang to an address that had none', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    await s.langButton('en').click();
+    expect(await s.htmlLang()).toBe('en');
+    expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
   });
 });

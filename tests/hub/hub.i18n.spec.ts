@@ -181,12 +181,19 @@ test.describe('Hub · languages @i18n', () => {
     await expect(page.locator('h1')).toHaveText('Calendars for reflection');
   });
 
-  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
-    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+  test('a language picked on a ?lang=en page survives a reload: the address follows the switch (fixed 8 Dec 2026)', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open({ lang: 'en' });
     await hub.switchTo('ru');
+    await expect(page).toHaveURL(/[?&]lang=ru\b/);
     await hub.reload();
     expect(await hub.htmlLang()).toBe('ru');
+  });
+
+  test('switching the language adds no ?lang to an address that had none', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open();
+    await hub.switchTo('en');
+    expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
   });
 });

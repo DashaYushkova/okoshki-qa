@@ -38,8 +38,7 @@ test.describe('Год с собой · when the browser can’t save @e2e', () =
   });
 
   for (const how of ['blocked', 'full'] as const) {
-    test(`known issue: storage ${how}: an English link (?lang=en) still opens the English calendar`, async ({ page }) => {
-      test.fail(true, 'the address is read inside the same try as the storage write, so a failed write drops ?lang=en and the page falls back to Russian');
+    test(`storage ${how}: an English link (?lang=en) still opens the English calendar (fixed 8 Dec 2026)`, async ({ page }) => {
       const god = await openStand(page, 5, { storage: how, lang: 'en' });
       await expect(god.langButton('en')).toHaveAttribute('aria-pressed', 'true');
       await expect(god.h1).toHaveText(/^A Year With Yourself$/i);
@@ -66,8 +65,7 @@ test.describe('Год с собой · open in two tabs @e2e', () => {
     await expect(b.answered).toHaveText('1');
   });
 
-  test('known issue: answers written in two open tabs are both kept', async ({ page, context }) => {
-    test.fail(true, 'each tab keeps its own copy and saves it whole: the last tab to save wipes the other tab’s answers');
+  test('answers written in two open tabs are both kept (fixed 8 Dec 2026)', async ({ page, context }) => {
     const a = await openStand(page, 5);
     const b = await openStand(await context.newPage(), 5);
     await answerDoor(a, jan(1), 'из первой вкладки');
@@ -76,5 +74,22 @@ test.describe('Год с собой · open in two tabs @e2e', () => {
     expect(Object.keys(st?.ans ?? {}).sort()).toEqual([jan(1), jan(2)]);
     await a.reload();
     await expect(a.answered).toHaveText('2');
+  });
+
+  test('an answer written in one tab shows up in the other one right away, without a reload', async ({ page, context }) => {
+    const a = await openStand(page, 5);
+    const b = await openStand(await context.newPage(), 5);
+    await answerDoor(a, jan(1), 'из первой вкладки');
+    await expect(b.answered).toHaveText('1');
+    await expect(b.opened).toHaveText('1');
+  });
+
+  test('the real calendar and the stand do not mix, even in two tabs', async ({ page, context }) => {
+    const a = await openStand(page, 5);
+    const real = await context.newPage();
+    await real.clock.install({ time: new Date('2026-12-08T12:00:00+04:00') });
+    await real.goto('/god-s-soboy/');
+    await answerDoor(a, jan(1), 'на стенде');
+    expect(await readStorage(real, 'god-2027')).toBeNull();
   });
 });

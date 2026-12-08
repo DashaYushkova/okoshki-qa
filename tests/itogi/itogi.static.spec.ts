@@ -30,6 +30,22 @@ test.describe('Итоги года · static checks @seo @pwa', () => {
     for (const f of swFiles(sw)) expect((await request.get(new URL(f, ITOGI_URL).toString())).status(), f).toBe(200);
   });
 
+  test('the PDF book’s library and fonts are served from the site and precached (8 Dec 2026)', async ({ request }) => {
+    const sw = await (await request.get(new URL('sw.js', ITOGI_URL).toString())).text();
+    const book = /const BOOK = \[([^\]]*)\]/.exec(sw)?.[1].match(/'([^']+)'/g)?.map((x) => x.slice(1, -1)) ?? [];
+    expect(book).toEqual(expect.arrayContaining(['./vendor/jspdf.umd.min.js', './fonts/GolosText-Regular.ttf', './fonts/YesevaOne-Regular.ttf']));
+    for (const f of book) {
+      const res = await request.get(new URL(f, ITOGI_URL).toString());
+      expect(res.status(), f).toBe(200);
+      const body = await res.body();
+      if (f.endsWith('.ttf')) expect(body.subarray(0, 4).toString('hex'), `${f} is a TrueType font`).toMatch(/^(00010000|74727565)$/);
+      else expect(body.toString('utf8', 0, 4000)).toMatch(/jspdf|jsPDF/);
+    }
+    for (const l of ['fonts/OFL-GolosText.txt', 'fonts/OFL-YesevaOne.txt']) {
+      expect((await request.get(new URL(l, ITOGI_URL).toString())).status(), `${l}: the font licence travels with the fonts`).toBe(200);
+    }
+  });
+
   test('its service worker clears only its own old caches, never the other calendars’', async ({ request }) => {
     const sw = await (await request.get(new URL('sw.js', ITOGI_URL).toString())).text();
     expect(sw).toMatch(/keys\.filter\(\s*k\s*=>\s*k\.startsWith\('itogi-'\)\s*&&\s*k\s*!==\s*CACHE\s*\)/);

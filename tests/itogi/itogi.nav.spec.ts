@@ -51,11 +51,18 @@ test.describe('Итоги · moving between windows @e2e', () => {
     await expect(nav(page)).toBeFocused();
   });
 
-  test('known issue: ‹ › never lead to a window that is still locked', async ({ page }) => {
-    test.fail(true, '‹ › link every window marked opened, without checking the date (same as «Год с собой»)');
+  test('‹ › never lead to a window that is still locked (fixed 8 Dec 2026)', async ({ page }) => {
     await seedStorage(page, opened(1, 20));
     const it = await openItogi(page, at(2026, 12, 8));
     await it.openDoor(1);
     await expect(page.locator('#sheet button.nav[data-go="20"]')).toHaveCount(0);
+    await expect(nav(page)).toHaveCount(0);
+  });
+
+  test('a window marked opened for today is still reachable', async ({ page }) => {
+    await seedStorage(page, opened(1, 8));
+    const it = await openItogi(page, at(2026, 12, 8));
+    await it.openDoor(1);
+    await expect(nav(page)).toHaveAttribute('data-go', '8');
   });
 });

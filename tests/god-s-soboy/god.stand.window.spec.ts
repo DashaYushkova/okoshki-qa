@@ -262,12 +262,13 @@ test.describe('Год с собой · moving between windows @e2e', () => {
     await expect(prev(page)).toHaveText(/^‹ (January 3|3 January|Jan 3)$/);
   });
 
-  test('known issue: ‹ › never lead to a window that is still locked', async ({ page }) => {
-    test.fail(true, '‹ › link every window marked opened, without checking the date, so a future window marked opened (a backup from another device, a clock that ran ahead) can be read early');
+  test('‹ › never lead to a window that is still locked (fixed 8 Dec 2026)', async ({ page }) => {
     // an "opened" mark for a future day can arrive with a backup from another device or after a wrong clock
     await seedStorage(page, { 'god-2027': { opened: { [jan(2)]: 1, [jan(4)]: 1, [jan(20)]: 1 }, ans: {}, t: {}, start: '2027-01-01', letters: {}, lt: {} } }, { stand: true });
     const god = await openStand(page, 5);
     await god.openDoor(jan(4));
     await expect(page.locator(`#sheet button.nav[data-go="${jan(20)}"]`)).toHaveCount(0);
+    await expect(page.locator('#sheet button.nav', { hasText: '›' })).toHaveCount(0); // 4 January is the newest reachable one
+    await expect(page.locator('#sheet button.nav', { hasText: '‹' })).toHaveText('‹ 2 января');
   });
 });

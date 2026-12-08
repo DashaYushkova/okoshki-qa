@@ -54,6 +54,7 @@ test.describe('Год с собой · backup and restore @e2e', () => {
     await seedStorage(page, { 'god-2027': backup({ [jan(1)]: 'на этом устройстве (новее)' }, 2000) }, { stand: true });
     const god = await openStand(page, 2);
     await god.importInput.setInputFiles(file(backup({ [jan(1)]: 'из копии (старее)', [jan(2)]: 'только в копии' }, 1000)));
+    await expect(god.backupMsg).toHaveText('Копия загружена.'); // the file is read asynchronously
     const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
     expect(st!.ans[jan(1)]['0']).toBe('на этом устройстве (новее)');
     expect(st!.ans[jan(2)]['0']).toBe('только в копии');
@@ -63,6 +64,7 @@ test.describe('Год с собой · backup and restore @e2e', () => {
     await seedStorage(page, { 'god-2027': backup({ [jan(1)]: 'старое' }, 1000) }, { stand: true });
     const god = await openStand(page, 2);
     await god.importInput.setInputFiles(file(backup({ [jan(1)]: 'новое' }, 5000)));
+    await expect(god.backupMsg).toHaveText('Копия загружена.'); // the file is read asynchronously
     const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
     expect(st!.ans[jan(1)]['0']).toBe('новое');
     await expect(god.backupMsg).toHaveText('Копия загружена.');
@@ -71,6 +73,7 @@ test.describe('Год с собой · backup and restore @e2e', () => {
   test('the earliest personal start is kept when merging', async ({ page }) => {
     const god = await openStand(page, 9);
     await god.importInput.setInputFiles(file(backup({ [jan(2)]: 'x' }, 1, { start: jan(2) })));
+    await expect(god.backupMsg).toHaveText('Копия загружена.'); // the file is read asynchronously
     const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
     expect(st!.start).toBe(jan(2));
   });
@@ -78,6 +81,7 @@ test.describe('Год с собой · backup and restore @e2e', () => {
   test('entries with dates outside the backup year are ignored', async ({ page }) => {
     const god = await openStand(page, 3);
     await god.importInput.setInputFiles(file(backup({ '2026-12-31': 'не тот год', '../hack': 'x', [jan(1)]: 'ok' })));
+    await expect(god.backupMsg).toHaveText('Копия загружена.'); // the file is read asynchronously
     const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
     expect(Object.keys(st!.ans)).toEqual([jan(1)]);
   });

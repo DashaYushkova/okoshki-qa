@@ -25,8 +25,7 @@ test.describe('Итоги · when the browser can’t save @e2e', () => {
       await expect(it.answered).toHaveText('1');
     });
 
-    test(`known issue: storage ${how}: an English link (?lang=en) still opens the English calendar`, async ({ page }) => {
-      test.fail(true, 'the address is read inside the same try as the storage write, so a failed write drops ?lang=en and the page falls back to Russian');
+    test(`storage ${how}: an English link (?lang=en) still opens the English calendar (fixed 8 Dec 2026)`, async ({ page }) => {
       const it = await openItogi(page, at(2026, 12, 8), { storage: how, lang: 'en' });
       await expect(it.langButton('en')).toHaveAttribute('aria-pressed', 'true');
     });
@@ -42,8 +41,7 @@ test.describe('Итоги · open in two tabs @e2e', () => {
     expect((await doorStates(p2))[0]).toBe('D');
   });
 
-  test('known issue: an answer is not wiped when the other open tab opens the same window', async ({ page, context }) => {
-    test.fail(true, 'the other tab saves its older copy of the whole year, without the answer');
+  test('an answer is not wiped when the other open tab opens the same window (fixed 8 Dec 2026)', async ({ page, context }) => {
     const a = await openItogi(page, at(2026, 12, 8));
     const p2 = await context.newPage();
     const b = await openItogi(p2, at(2026, 12, 8));
@@ -52,5 +50,14 @@ test.describe('Итоги · open in two tabs @e2e', () => {
     await p2.keyboard.press('Escape');
     await page.reload();
     expect((await doorStates(page))[0]).toBe('D');
+  });
+
+  test('an answer written in one tab shows up in the other one right away, without a reload', async ({ page, context }) => {
+    const a = await openItogi(page, at(2026, 12, 8));
+    const p2 = await context.newPage();
+    const b = await openItogi(p2, at(2026, 12, 8));
+    await answerWindow1(page, a);
+    await expect.poll(async () => (await doorStates(p2))[0]).toBe('D');
+    await expect(b.answered).toHaveText('1');
   });
 });

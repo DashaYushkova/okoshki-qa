@@ -42,6 +42,35 @@ test.describe('Офлайн-субботы · accessibility, layout and visuals 
     });
   }
 
+  test('the pass stack lies under the stand panel (fixed 8 Dec 2026: passes covered «Сначала» on phones)', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday + 48);
+    await s.pressStand(page.locator('#tDemo'));
+    await s.tab('Табло').click();
+    for (const id of ['#tReset', '#tDemo', '#tSat']) {
+      const onTop = await page.evaluate((sel) => {
+        const b = document.querySelector(sel) as HTMLElement;
+        b.scrollIntoView({ block: 'center' });
+        const r = b.getBoundingClientRect();
+        const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!el && (el === b || b.contains(el));
+      }, id);
+      expect(onTop, `${id} is on top`).toBe(true);
+    }
+    await page.locator('#tReset').click(); // a real tap, not a dispatched event
+    await s.closeGuide();
+    await expect(s.button('Получить посадочный талон')).toBeVisible();
+  });
+
+  test('the flight card lies above the pass stack', async ({ page }) => {
+    const s = await openStand(page, T.secondSaturday + 48);
+    await s.pressStand(page.locator('#tDemo'));
+    await s.tab('Табло').click();
+    await s.app.locator('button.br').first().click(); // «Пример» moves the stand on, so take any row
+    const close = page.getByRole('dialog').getByRole('button', { name: 'Закрыть' });
+    await close.click(); // fails if a pass catches the tap
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('the flight card closes with Escape and gives focus back to its row', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.tab('Табло').click();

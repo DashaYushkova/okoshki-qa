@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
+import { readStorage } from '../../src/utils/storage';
 import { landedFlights, openStand, openStarted, T } from './helpers';
 
 /** «Табло»: the departures board of the year, statistics, boarding passes, backups and the reminder. */
@@ -114,6 +115,57 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
       await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
       await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+    });
+
+    test('a round trip (save → «Сначала» → load) brings the year back', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
+      await s.tab('Табло').click();
+      const { text } = await captureDownload(page, () => s.button('Сохранить копию').click());
+      await s.pressStand(s.page.locator('#tReset'));
+      await s.closeGuide();
+      await s.start();
+      await s.tab('Табло').click();
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+      await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+      await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
+    });
+
+    test('the file picker accepts JSON only', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      await expect(s.app.locator('#fImp')).toHaveAttribute('accept', /json/);
+    });
+
+    test('the same file can be loaded twice in a row', async ({ page }) => {
+      const s = await openStarted(page, T.secondSaturday);
+      await s.tab('Табло').click();
+      const file = { name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'subboty', v: 1, data: { ...landedFlights(1), tab: 'year' } })) };
+      await s.app.locator('#fImp').setInputFiles(file);
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+      await s.app.locator('#fImp').setInputFiles(file);
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+    });
+
+    test('messages in English', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday, { lang: 'en' });
+      await s.tab('Board').click();
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from('xyz') });
+      await expect(s.app.locator('#msg')).toHaveText('Couldn’t read the file.');
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'subboty', v: 1, data: { ...landedFlights(1), tab: 'year' } })) });
+      await expect(s.app.locator('#msg')).toHaveText('Backup loaded.');
+    });
+
+    test('known issue: restoring an older backup does not wipe flights logged after it', async ({ page }) => {
+      test.fail(true, 'the backup replaces the whole year without asking, so flights logged since the backup are lost («Год с собой» and «Итоги» merge instead)');
+      page.on('dialog', (d) => d.dismiss()); // a confirmation, if one is added, is answered "no"
+      const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
+      await s.tab('Табло').click();
+      const older = { app: 'subboty', v: 1, saved: '2027-01-04', data: { ...landedFlights(1), tab: 'year' } };
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(older)) });
+      await page.waitForTimeout(800); // the file is read, and a confirmation (if any) answered
+      await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible({ timeout: 2000 });
+      expect((await readStorage<{ e?: Record<string, { done?: boolean }> }>(page, 'subboty-2027', { stand: true }))?.e?.['1']?.done).toBe(true);
     });
 
     for (const [what, data] of [['garbage', 'xyz'], ['another calendar', { app: 'god-s-soboy', data: {} }], ['no data', { app: 'subboty' }]] as const) {

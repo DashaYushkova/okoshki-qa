@@ -91,6 +91,75 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.app).toContainText('В полёте 4 ч 30 мин');
   });
 
+  test('a cancelled take-off stays cancelled after a reload', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.button('Отменить взлёт').click();
+    await s.reload();
+    await s.closeGuide();
+    await expect(s.button('Взлёт')).toBeVisible();
+    await expect(s.button('Взлёт: —')).toBeVisible();
+  });
+
+  test('after a cancelled take-off, the next take-off stamps the new time', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.button('Отменить взлёт').click();
+    await s.addHours(3);
+    await s.button('Взлёт').click();
+    await expect(s.button('Взлёт: 13:00')).toBeVisible();
+    await expect(s.app).toContainText('В полёте 0 ч 00 мин');
+  });
+
+  test('«Ещё в полёте?» survives a reload, and the next landing counts from the first take-off', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await s.reload();
+    await s.closeGuide();
+    await expect(s.button('Посадка', true)).toBeVisible();
+    await expect(s.button('Взлёт: 10:00')).toBeVisible();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await expect(s.button('Посадка: 16:00')).toBeVisible();
+    await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
+  });
+
+  test('the landing time can be corrected on the pass', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(6);
+    await s.button('Посадка').click();
+    await s.button('Посадка: 16:00').click();
+    await s.app.locator('input[data-time="t2"]').fill('18:15');
+    await expect(s.button('Посадка: 18:15')).toBeVisible();
+    await expect(s.passValue('Без сети')).toHaveText('8 ч 15');
+  });
+
+  test('a landing corrected to after midnight counts into Sunday', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button('Посадка: 13:00').click();
+    await s.app.locator('input[data-time="t2"]').fill('01:00');
+    await expect(s.passValue('Без сети')).toHaveText('15 ч 00');
+  });
+
+  test('a take-off corrected to after the landing never gives a negative time', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button('Взлёт: 10:00').click();
+    await s.app.locator('input[data-time="t1"]').fill('14:00');
+    await expect(s.passValue('Без сети')).toHaveText('0 ч 00');
+    await s.tab('Табло').click();
+    await expect(s.app).not.toContainText(/-\d+ ч/);
+  });
+
   test('a landing after midnight still counts the whole flight', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();

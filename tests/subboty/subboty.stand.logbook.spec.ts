@@ -218,6 +218,30 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.app.locator('.q')).toContainText('как ты планировал');
   });
 
+  test('switching Она → Он mid-answer keeps what was typed', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    await s.app.locator('#ta').fill('недописанный ответ');
+    await s.gender('m').click();
+    await expect(s.app.locator('#ta')).toHaveValue('недописанный ответ');
+  });
+
+  test('answers are shown as plain text in the finished log and on the Board (no HTML injection)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    const evil = '<img src=x onerror="window.__x=1"><b>жирный</b>';
+    await s.app.locator('#ta').fill(evil);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    await s.button('Достать конверт').last().click();
+    await s.button('Дальше').click();
+    await s.button('Записать в журнал').click();
+    await expect(s.app.locator('.ans')).toContainText(evil);
+    await expect(s.app.locator('.ans img, .ans b b')).toHaveCount(0);
+    await s.tab('Табло').click();
+    await expect(s.app).toContainText(evil);
+    expect(await page.evaluate(() => (window as unknown as { __x?: number }).__x)).toBeUndefined();
+  });
+
   test('a half-written answer survives a reload (fixed 7 Dec 2026: was lost until «Дальше»)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await flyAndLand(s);

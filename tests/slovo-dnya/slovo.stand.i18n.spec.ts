@@ -75,11 +75,18 @@ test.describe('Слово дня · languages @i18n', () => {
     await expect(slovo.styleSheet.locator('.sub')).toHaveText('how the calendar looks');
   });
 
-  test('known issue: a language picked on the page survives a reload of a ?lang=en address', async ({ page }) => {
-    test.fail(true, 'The switch leaves ?lang=en in the address, so a reload brings English back — see docs/FINDINGS.md');
+  test('a language picked on a ?lang=en page survives a reload: the address follows the switch (fixed 8 Dec 2026)', async ({ page }) => {
     const slovo = await openStand(page, 5, { lang: 'en' });
     await slovo.press(slovo.langButton('ru'));
+    await expect(page).toHaveURL(/[?&]lang=ru\b/);
     await slovo.reload();
     expect(await slovo.htmlLang()).toBe('ru');
+  });
+
+  test('switching the language adds no ?lang to an address that had none', async ({ page }) => {
+    const slovo = await openStand(page, 5);
+    await slovo.press(slovo.langButton('en'));
+    expect(await slovo.htmlLang()).toBe('en');
+    expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
   });
 });
