@@ -62,5 +62,31 @@
       ],
       "knownBugsNotApproved": []
     }
+  },
+  "fcc304e3cde4": {
+    "waitsForRelease": [
+      "Слово дня: fitKey",
+      "Офлайн-субботы: flowView"
+    ],
+    "site": "fcc304e3cde4",
+    "scope": "affected: tests/slovo-dnya tests/subboty ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48133260585",
+    "at": "2026-12-08T19:24:33.639Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 7,
+      "flaky": 1,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [
+        "Б-28"
+      ]
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": []
+    }
   }
 }
