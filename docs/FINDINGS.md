@@ -11,6 +11,13 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
   only). Found 8 Dec 2026 in the full interaction audit. Tests: "known issue: Escape closes …" in
   `slovo.stand.interactions.spec.ts`.
+- **Б-31 («Слово дня» stand only) — the stand panel covers the catch-up button on short screens.** On 1280×720
+  and 320×568 the panel `#sStand` (site 4b317a2) hides the lower 12 px of «ещё N листков до сегодня · перейти сразу»,
+  and a click in its middle lands on the panel. Found 8 Dec 2026 by the full stand run. Test: "known issue: the panel
+  covers no control of the calendar" in `slovo.stand.panel.spec.ts`; until the fix the catch-up steps in the
+  gestures and tearing suites press the button with the keyboard.
+- **Gap, stand request Б-32 («Офлайн-субботы»):** «Записка из прошлой субботы» (`prevNote`) shows only after a
+  surprise flagged `note`; no stand placeholder has the flag, so the path is untested until the stand gets one.
 - **Б-30 («Год с собой», production and stand) — the focus falls to <body> when the last answer is erased in
   another tab while the book is open.** The book closes as designed and gives the focus to «Открыть книгу», but that
   button is disabled by then (no answers left), so the focus lands nowhere. Keyboard only, rare. Found 8 Dec 2026
