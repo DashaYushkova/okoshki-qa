@@ -26,7 +26,7 @@ test.describe('Итоги · the surprise card @ui', () => {
 
   test('the star is never cut off by anything around it', async ({ page }) => {
     await openItogi(page, at(2026, 12, 8));
-    await card(page).scrollIntoViewIfNeeded();
+    await card(page).evaluate((el) => el.scrollIntoView({ block: 'center' })); // no stability wait: the star keeps swaying
     const clipped = await star(page).evaluate((svg) => {
       const r = svg.getBoundingClientRect();
       for (let el = svg.parentElement; el && el !== document.documentElement; el = el.parentElement) {
