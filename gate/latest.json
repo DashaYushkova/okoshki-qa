@@ -1,18 +1,21 @@
 {
   "waitsForRelease": [
+    "Год с собой: renderBookView, renderLetter",
+    "Главная: applyLang, statusText, prog (new)",
     "Слово дня: fitKey",
     "Офлайн-субботы: flowView"
   ],
   "site": "c376e8109c2b",
-  "scope": "affected: tests/itogi tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48137872758",
-  "at": "2026-12-08T19:34:57.492Z",
+  "scope": "full (watcher)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48138844536",
+  "at": "2026-12-08T19:55:54.352Z",
   "stand": {
     "verdict": "red",
-    "failed": 7,
-    "flaky": 1,
+    "failed": 8,
+    "flaky": 4,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [
+      "Б-30",
       "Б-28"
     ]
   },
@@ -21,6 +24,7 @@
     "failed": 0,
     "flaky": 0,
     "knownBugsApproved": [
+      "Б-22",
       "П-2"
     ],
     "knownBugsNotApproved": []
