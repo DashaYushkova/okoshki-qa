@@ -29,5 +29,38 @@
       ],
       "knownBugsNotApproved": []
     }
+  },
+  "4b317a28dcd6": {
+    "waitsForRelease": [
+      "Год с собой: renderBookView, renderLetter",
+      "Главная: applyLang, statusText, prog (new)",
+      "Слово дня: fitKey",
+      "Офлайн-субботы: flowView"
+    ],
+    "site": "4b317a28dcd6",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48126364817",
+    "at": "2026-12-08T18:47:27.538Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 7,
+      "flaky": 3,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [
+        "Б-30",
+        "Б-28",
+        "Б-31"
+      ]
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-22",
+        "П-2"
+      ],
+      "knownBugsNotApproved": []
+    }
   }
 }
