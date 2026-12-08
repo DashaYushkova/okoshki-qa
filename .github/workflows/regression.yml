@@ -63,11 +63,13 @@ jobs:
           for i in $(seq 1 60); do
             id=$(gh api "repos/okoshki/okoshki.github.io/deployments?environment=github-pages&sha=$WANT&per_page=1" --jq '.[0].id // empty' 2>/dev/null || true)
             if [ -n "$id" ]; then
-              state=$(gh api "repos/okoshki/okoshki.github.io/deployments/$id/statuses?per_page=1" --jq '.[0].state // empty' 2>/dev/null || true)
-              echo "deployment $id of ${WANT:0:7}: ${state:-queued}"
-              case "$state" in
-                success) exit 0 ;;
-                failure|error) echo "::error::GitHub Pages failed to publish ${WANT:0:7}"; exit 1 ;;
+              # all states of this deployment, newest first: a later deployment turns a published one «inactive»,
+              # so «success» anywhere in the history means the commit was published
+              states=$(gh api "repos/okoshki/okoshki.github.io/deployments/$id/statuses?per_page=20" --jq '[.[].state] | join(",")' 2>/dev/null || true)
+              echo "deployment $id of ${WANT:0:7}: ${states:-queued}"
+              case ",$states," in
+                *,success,*) exit 0 ;;
+                ,failure,*|,error,*) echo "::error::GitHub Pages failed to publish ${WANT:0:7}"; exit 1 ;;
               esac
             else
               echo "waiting for GitHub Pages to start deploying ${WANT:0:7}…"
