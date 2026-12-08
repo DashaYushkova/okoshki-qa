@@ -29,6 +29,17 @@ export class HubPage extends BasePage {
   readonly soon = this.page.locator('section.soon');
   readonly soonCards = this.page.locator('section.soon .idea');
 
+  /**
+   * The window counts of the «Coming soon» cards («52 окна», «25 windows»), one entry each: whether the number
+   * stays with its word, through a no-break space or a no-wrap style (Б-22).
+   */
+  async soonCountsKeepTogether(): Promise<boolean[]> {
+    return this.page.$$eval('section.soon .idea .n span', (els) =>
+      els
+        .filter((e) => /^\s*\d/.test(e.textContent ?? ''))
+        .map((e) => /^\s*\d+ \S/.test(e.textContent ?? '') || /^(nowrap|pre)$/.test(getComputedStyle(e).whiteSpace)));
+  }
+
   readonly footer = this.page.locator('footer');
   readonly about = this.page.locator('section.about');
   readonly avatar = this.page.locator('section.about img.ava');

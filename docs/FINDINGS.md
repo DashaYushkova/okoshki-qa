@@ -6,6 +6,12 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
+  «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
+  English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
+  Found by CI on 8 Dec 2026, after the hub checks went regular. Filtered out of the general hub checks through
+  `KNOWN_HANGING` in `src/data/known-issues.ts`; tests: "known issue: the window counts of «Coming soon» …" in
+  `hub.progress.spec.ts` and `hub.stand.spec.ts` (they check the markup, so they flip on any machine).
 - **Б-21 (stand, Б-20 follow-up) — «Год с собой»: a counter number is not glued to the next word.** The no-break-space
   script works inside one text node, so in «Windows opened: <b>0</b> of 365» the space after the counter stays
   breakable and «0 ⏎ of» breaks at 320 px in English. Test: `god.stand.typography.spec.ts` › "EN: the calendar page".

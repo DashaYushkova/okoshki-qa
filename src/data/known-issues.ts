@@ -25,6 +25,27 @@ export type KnownLayoutIssue = { selector: string; projects: string[]; why: stri
 export const KNOWN_LAYOUT = {} satisfies Record<string, KnownLayoutIssue>;
 
 /**
+ * Known hanging words (a number or a one- or two-letter word left at a line end, see `hangingWords`).
+ * `match` is tested against a report line of the general checks, «<width>px <block>: <word> ⏎ <next word>»;
+ * each entry has its own `test.fail()` test that checks the markup, so it flips on every machine.
+ */
+export type KnownHangingIssue = { id: string; match: RegExp; why: string };
+
+export const KNOWN_HANGING: Record<'hub', KnownHangingIssue[]> = {
+  hub: [
+    {
+      id: 'Б-22',
+      match: /^\d+px section\.soon: \d+ ⏎ (windows|окна|окон)$/,
+      why: 'The window counts of the «Coming soon» cards («52 windows», «25 окон») keep a plain space after the number (8 Dec 2026).',
+    },
+  ],
+};
+
+/** Report lines of a hanging-words check minus the known issues of `page`. */
+export const withoutKnownHanging = (page: keyof typeof KNOWN_HANGING, lines: string[]) =>
+  lines.filter((l) => !KNOWN_HANGING[page].some((k) => k.match.test(l)));
+
+/**
  * Analytics the site declares in its privacy note (since 7 Dec 2026): Cloudflare Web Analytics,
  * a cookieless visit counter injected by the Cloudflare proxy in production. Anything else is a regression.
  */

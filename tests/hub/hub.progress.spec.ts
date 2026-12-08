@@ -1,6 +1,7 @@
 import { test, expect } from '../../src/fixtures/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at, plural } from '../../src/utils/dates';
+import { withoutKnownHanging } from '../../src/data/known-issues';
 import { hangingWords } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
@@ -294,14 +295,14 @@ test.describe('Hub · personal progress lines @e2e', () => {
  * words at a line end; English only keeps numbers with their words.
  */
 test.describe('Hub · progress lines wrap cleanly @ui', () => {
-  const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440];
+  const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440, 1680, 1920];
   const seedAll = async (page: import('@playwright/test').Page) => {
     const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
     for (let d = 1; d <= 7; d++) { o[d] = 1; if (d <= 2) a[d] = { 0: 'ответ' }; }
     await seedStorage(page, { 'itogi-2026': { opened: o, ans: a }, 'god-2027': godState(12, 3), 'slovo-2027-fav': [1, 2, 3] });
   };
   for (const lang of ['ru', 'en'] as const) {
-    test(`no word hangs at a line end, progress lines and all texts, ${lang.toUpperCase()}, 320–1440 px (fixed 8 Dec 2026, Б-18/Б-20)`, async ({ page }) => {
+    test(`no word hangs at a line end, progress lines and all texts, ${lang.toUpperCase()}, 320–1920 px (fixed 8 Dec 2026, Б-18/Б-20)`, async ({ page }) => {
       await seedAll(page);
       await page.clock.install({ time: at(2026, 12, 8) });
       const hub = new HubPage(page);
@@ -317,7 +318,19 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
           for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${name}: ${h}`);
         }
       }
-      expect(found).toEqual([]);
+      expect(withoutKnownHanging('hub', found)).toEqual([]);
     });
   }
+
+  // Б-22 (8 Dec 2026): «From January 2 · 52 ⏎ windows» on a wide screen (CI: 1280 and 1440 px; here from ~1460 px).
+  test('known issue: the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {
+    test.fail(true, 'Б-22: the counts keep a plain space after the number (8 Dec 2026)');
+    const hub = new HubPage(page);
+    for (const lang of ['ru', 'en'] as const) {
+      await hub.open({ lang });
+      const kept = await hub.soonCountsKeepTogether();
+      expect(kept.length, `${lang}: counts in «Coming soon»`).toBeGreaterThan(0);
+      expect(kept, lang).not.toContain(false);
+    }
+  });
 });
