@@ -85,10 +85,16 @@ export async function settle(page: Page) {
  */
 export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}): Promise<string[]> {
   return target.evaluate((root, shortWords) => {
-    const words: { w: string; line: number }[] = [];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    // Words are compared only inside one block of text and between two <br>s: a line that ends by design is not a wrap.
+    const isBlock = (el: Element) => !['inline', 'inline-block', 'contents'].includes(getComputedStyle(el).display);
+    const blockOf = (n: Node) => { let e = n.parentElement; while (e && e !== root && !isBlock(e)) e = e.parentElement; return e; };
+    const words: { w: string; line: number; block: Element | null; seg: number }[] = [];
+    let seg = 0;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeType === Node.ELEMENT_NODE) { if ((n as Element).tagName === 'BR') seg++; continue; }
       const text = n.textContent ?? '';
+      const block = blockOf(n);
       const re = /[^ \n\t]+/g; // a no-break space (U+00A0) keeps two words together, so it is not a separator here
       for (let m = re.exec(text); m; m = re.exec(text)) {
         const r = document.createRange();
@@ -96,18 +102,18 @@ export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}):
         r.setEnd(n, m.index + m[0].length);
         const rects = [...r.getClientRects()].filter((x) => x.width > 0);
         if (!rects.length) continue;
-        // a word joined by no-break spaces may itself span lines only if it is too long; use its last box for its end
-        words.push({ w: m[0], line: Math.round(rects[0].top) });
+        words.push({ w: m[0], line: Math.round(rects[0].top), block, seg });
       }
     }
     const out: string[] = [];
     for (let i = 0; i + 1 < words.length; i++) {
-      const a = words[i].w, b = words[i + 1];
-      if (words[i].line === b.line) continue;
-      const bare = a.replace(/[.,:;!?»«"“”()—–-]/g, '');
-      const shortWord = shortWords && /^\p{L}{1,2}$/u.test(bare); // Russian typesetting; English lets "a" or "of" end a line
-      const numberBeforeWord = /^\d+$/.test(bare) && !/[.,:;!?]$/.test(a) && /^\p{L}/u.test(b.w);
-      if (shortWord || numberBeforeWord) out.push(`${a} ⏎ ${b.w}`);
+      const a = words[i], b = words[i + 1];
+      if (a.line === b.line || a.block !== b.block || a.seg !== b.seg) continue;
+      const ends = /[.,:;!?…)»"”]$/.test(a.w); // a word that closes a clause may end a line
+      const bare = a.w.replace(/[.,:;!?»«"“”()—–-]/g, '');
+      const shortWord = shortWords && !ends && /^\p{L}{1,2}$/u.test(bare); // Russian typesetting; English lets "a" or "of" end a line
+      const numberBeforeWord = !ends && /^\d+$/.test(bare) && /^\p{L}/u.test(b.w);
+      if (shortWord || numberBeforeWord) out.push(`${a.w} ⏎ ${b.w}`);
     }
     return out;
   }, o.shortWords ?? true);

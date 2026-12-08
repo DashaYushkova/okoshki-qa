@@ -2,6 +2,7 @@ import { test, expect } from '../../src/fixtures/test';
 import { BASE_URL } from '../../src/config/env';
 import { ROUTES } from '../../src/data/routes';
 import { HubPage } from '../../src/pages/HubPage';
+import { hangingWords } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
@@ -142,4 +143,32 @@ test.describe('«Все календари» on the stands leads to /test/ @e2e'
       expect(await home.evaluate((a) => (a as HTMLAnchorElement).href)).toMatch(new RegExp(`^${BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/test/(\\?lang=ru)?$`));
     });
   }
+});
+
+/**
+ * Line wrapping on the stands' hub (site 7f33f7a, Б-18 / П-3 tried on the stand first): no one- or two-letter
+ * word at a line end and no number cut off from its word, in the progress lines and in every text of the page.
+ */
+test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
+  const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440];
+  const TEXTS = ['.lead', 'section.live', 'section.soon', 'section.about', 'footer'];
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: progress lines and all texts, 320–1440 px`, async ({ page }) => {
+      const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
+      for (let d = 1; d <= 7; d++) { o[d] = 1; if (d <= 2) a[d] = { 0: 'ответ' }; }
+      await seedStorage(page, { 'itogi-2026': { opened: o, ans: a }, 'god-2027': { opened: { '2027-01-01': 1, '2027-01-02': 1 }, ans: { '2027-01-01': { 0: 'а' } } }, 'slovo-2027-fav': [0, 1, 2] }, { stand: true });
+      const hub = await openStandHub(page, lang);
+      const found: string[] = [];
+      for (const w of WIDTHS) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.waitForTimeout(100);
+        for (const sel of ['#mItogi', '#mGod', '#mSlovo', ...TEXTS]) {
+          const l = page.locator(sel).first();
+          if (!(await l.count()) || !(await l.isVisible())) continue;
+          for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${sel}: ${h}`);
+        }
+      }
+      void hub;
+      expect(found).toEqual([]);
+    });
 });
