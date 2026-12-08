@@ -20,7 +20,7 @@ jobs:
   shoot:
     name: ${{ matrix.project }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60 # iPhone 17 Pro Max needs more than 30 (8 Dec 2026)
     strategy:
       fail-fast: false
       matrix:
