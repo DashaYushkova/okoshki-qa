@@ -126,7 +126,8 @@ test.describe('Офлайн-субботы · guide «Как это работа
   test('the rest of the page is inert while the guide is open, and comes back after', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve, { guide: true });
     await expect(s.guideDialog).toBeVisible();
-    const inert = () => page.evaluate(() => [...document.body.children].filter((c) => !c.contains(document.querySelector('.sheet.how'))).map((c) => (c as HTMLElement).inert));
+    // rendered siblings only: scripts and the like (e.g. the visit counter Cloudflare adds in production) have nothing to reach
+    const inert = () => page.evaluate(() => [...document.body.children].filter((c) => !c.contains(document.querySelector('.sheet.how')) && !['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)).map((c) => (c as HTMLElement).inert));
     expect((await inert()).every(Boolean)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(s.guide).toHaveCount(0);

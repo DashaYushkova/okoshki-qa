@@ -112,7 +112,8 @@ test.describe('Офлайн-субботы · accessibility, layout and visuals 
     await s.app.getByRole('button', { name: /09\.01 Рейс 02/i }).click();
     const dialog = page.getByRole('dialog', { name: 'Рейс 02' });
     await expect(dialog).toBeVisible();
-    const inert = () => page.evaluate(() => { const d = document.querySelector('[role=dialog]'); return [...document.body.children].filter((c) => !d || !c.contains(d)).map((c) => (c as HTMLElement).inert); });
+    // rendered siblings only: scripts and the like (e.g. the visit counter Cloudflare adds in production) have nothing to reach
+    const inert = () => page.evaluate(() => { const d = document.querySelector('[role=dialog]'); return [...document.body.children].filter((c) => (!d || !c.contains(d)) && !['SCRIPT', 'STYLE', 'LINK', 'META', 'NOSCRIPT', 'TEMPLATE'].includes(c.tagName)).map((c) => (c as HTMLElement).inert); });
     expect((await inert()).every(Boolean)).toBe(true);
     await page.keyboard.press('Escape');
     expect((await inert()).some(Boolean)).toBe(false);
