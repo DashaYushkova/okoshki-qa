@@ -4,7 +4,13 @@ Defects and inconsistencies found while building this suite (December 2026).
 Each defect has a `test.fail()` test: it is an *expected failure* today and will show up as
 "unexpectedly passed" once fixed — then remove it here and in `src/data/known-issues.ts`.
 
-No open defects. The next one goes here, with its `test.fail()` test.
+## Open
+
+- **Б-13 (stand only) — «Год с собой»: a day set in the stand panel never reaches midnight.** At midnight the
+  calendar reloads the page; the stand key `test:god-stand-day` still holds the day that was set
+  (e.g. 31 March, 23:58), so the reloaded page starts from it again and the new day never comes.
+  Real calendars are not affected. Test: `god.stand.year.spec.ts` › "known issue (stand): a new month starts at
+  midnight while the page stays open".
 
 ## Observations (not defects, worth a decision)
 

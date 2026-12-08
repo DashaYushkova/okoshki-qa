@@ -21,6 +21,12 @@ export class GodPage extends BasePage {
 
   readonly monthTabs = this.page.locator('#mtabs button');
   monthTab(m: number) { return this.page.locator(`#mtabs button[data-m="${m}"]`); }
+  /** A locked month tab is aria-disabled but answers a click with a message. A forced click skips the hit check,
+   *  so bring the tab to the middle first: on a small phone the stand panel covers the bottom of the screen. */
+  async clickLockedMonth(m: number) {
+    await this.monthTab(m).evaluate((b) => b.scrollIntoView({ block: 'center' }));
+    await this.monthTab(m).click({ force: true });
+  }
   readonly prev = this.page.locator('#prev');
   readonly next = this.page.locator('#next');
   readonly monthName = this.page.locator('#mName');

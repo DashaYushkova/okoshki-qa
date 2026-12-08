@@ -102,7 +102,7 @@ test.describe('Год с собой · month grid @e2e', () => {
 
   test('a locked month says when it opens and keeps January on screen', async ({ page }) => {
     const god = await openStand(page, 15);
-    await god.monthTab(3).click({ force: true }); // aria-disabled, but answers a click with a message
+    await god.clickLockedMonth(3);
     await expect(god.monthTab(3)).toHaveClass(/\bshake\b/);
     await expect(god.toast).toContainText('Март откроется 1 марта.');
     await expect(god.monthName).toHaveText('Январь');

@@ -40,6 +40,8 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
 
   test('the English page has no Russian left in it', async ({ page }) => {
     const god = await openStand(page, 3, { lang: 'en' });
+    // the stand's own date panel (#gStand, test tooling) is Russian on purpose; the calendar must not be
+    await page.evaluate(() => { const p = document.getElementById('gStand'); if (p) p.style.display = 'none'; });
     const lines = (await god.visibleText()).split('\n').filter((l) => CYRILLIC.test(l) && !/Тестовый стенд/.test(l));
     expect(lines).toEqual([]);
   });

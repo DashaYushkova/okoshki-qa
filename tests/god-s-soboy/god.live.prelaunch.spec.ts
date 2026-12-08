@@ -67,7 +67,7 @@ test.describe('Год с собой (live) · before launch @e2e @smoke', () => 
 
   test('February says it opens on 1 February 2027', async ({ page }) => {
     const god = await openReal(page);
-    await god.monthTab(2).click({ force: true }); // aria-disabled, but still clickable for a friendly message
+    await god.clickLockedMonth(2);
     await expect(god.toast).toContainText('Февраль откроется 1 февраля 2027.');
   });
 
