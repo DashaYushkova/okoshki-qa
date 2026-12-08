@@ -104,30 +104,43 @@ test.describe('Год с собой · accessibility and layout @a11y', () => {
   });
 });
 
-test.describe('Год с собой · keyboard focus in dialogs @a11y', () => {
+test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 2026, Б-17) @a11y', () => {
   test.use({ reducedMotion: 'reduce' });
   const inside = (page: import('@playwright/test').Page, sel: string) => page.evaluate((s) => !!document.activeElement?.closest(s), sel);
 
-  test('known issue: Tab stays inside an open window', async ({ page }) => {
-    test.fail(true, 'Б-17: the window is aria-modal, but Tab walks on to the stand panel and the page behind the veil');
+  test('Tab and Shift+Tab stay inside an open window, and the page behind it is inert', async ({ page }) => {
     const god = await openStand(page, 3);
     await god.door(jan(1)).click();
     await page.locator('#veil.on').waitFor();
-    for (let i = 0; i < 20; i++) {
-      await page.keyboard.press('Tab');
-      expect(await inside(page, '#sheet')).toBe(true);
-    }
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press(key);
+        expect(await inside(page, '#sheet'), `${key} ×${i + 1}`).toBe(true);
+      }
+    expect(await page.evaluate(() => ['#gStand', '#grid'].map((s) => !!document.querySelector(s)?.closest('[inert]')))).toEqual([true, true]);
   });
 
-  test('known issue: Tab stays inside the open book', async ({ page }) => {
-    test.fail(true, 'Б-17: the book is aria-modal, but Tab walks on to the page behind it');
+  test('closing the window gives the focus back to its door and wakes the page up', async ({ page }) => {
+    const god = await openStand(page, 3);
+    await god.door(jan(1)).click();
+    await page.locator('#veil.on').waitFor();
+    await page.keyboard.press('Escape');
+    await expect(god.door(jan(1))).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
+  });
+
+  test('Tab and Shift+Tab stay inside the open book; closing it returns to «Открыть книгу»', async ({ page }) => {
     const god = await openStand(page, 3);
     await answerDoor(god, jan(1), 'ответ');
     await god.bookOpen.click();
     await page.locator('#bveil.on').waitFor();
-    for (let i = 0; i < 20; i++) {
-      await page.keyboard.press('Tab');
-      expect(await inside(page, '#bsheet')).toBe(true);
-    }
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let i = 0; i < 20; i++) {
+        await page.keyboard.press(key);
+        expect(await inside(page, '#bsheet'), `${key} ×${i + 1}`).toBe(true);
+      }
+    await page.keyboard.press('Escape');
+    await expect(god.bookOpen).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
   });
 });

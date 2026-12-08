@@ -6,27 +6,13 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
-- **Б-17 / П-2 — dialogs let the keyboard focus out (all three calendars with dialogs).** The windows and the
-  book of «Год с собой» and «Итоги», and the favourites sheet of «Слово дня», are marked as modal dialogs, but
-  Tab walks on from their last control to the page behind the backdrop (switches, links, doors, the stand panel),
-  where the focus is hidden (WCAG 2.4.3, 2.4.11). «Офлайн-субботы» keeps the focus in (fixed 8 Dec 2026).
-  For «Итоги» the author decides when (its a11y work was planned for January 2027): П-2. Tests: "known issue:
-  Tab stays inside …" in `god.stand.a11y`, `slovo.stand.quality` and `itogi.window`.
-- **Б-15 — «Слово дня»: the copy button vanishes for two seconds after copying.** The button gets the class
-  `done` for its tick, and `.done` is also the old end-of-year overlay rule (`display:none; position:absolute`),
-  so instead of a tick the button disappears, the heart shifts, and a keyboard user loses the focus to the
-  page: the next Space tears the sheet. The copying itself and the message work. Tests:
-  `slovo.stand.copy.spec.ts` › "known issue: the tick stays visible…" and "known issue: the button keeps the
-  keyboard focus…".
-- **Б-16 (stand only) — the English strip of the stands' hub opens the stands in Russian.** Its links carry no
-  `?lang=en` (the cards do). Test: `hub.stand.spec.ts` › "known issue (stand): the English strip keeps the language…".
-- **Б-14 — «Офлайн-субботы»: a half-typed baggage item is wiped when the calendar saves in another tab.**
-  The calendar is open in two tabs; in one of them the Baggage field holds a few letters. Any save in the other
-  tab (a take-off, a logbook answer, a checked-in item) redraws this tab: the field is emptied and loses the
-  focus, so Enter adds nothing. The logbook keeps its text in the same situation (fixed 8 Dec 2026), and so do
-  the answers of «Год с собой». Test: `subboty.stand.storage.spec.ts` › "known issue: a half-typed baggage
-  item is kept when the other tab saves". It also made the two-tab tests flaky in CI; they now wait for
-  the other tab's saves before typing.
+- **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
+  keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
+  January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
+- **Б-18 — hub progress lines wrap badly.** «с ⏎ ответами» on phones, «из ⏎ 31,» on a computer, «31 ⏎ windows» in
+  English (Dasha reported it to the code chat, 8 Dec 2026). Test: `hub.progress` › "known issue: no word hangs at a
+  line end". The same hanging short words appear in the other texts of the hub; whether to fix them everywhere is
+  Dasha's call (П-3).
 
 ## Observations (not defects, worth a decision)
 
@@ -40,6 +26,10 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Resolved
 
+- **8 Dec 2026 — Б-14, Б-15, Б-16, Б-17 (site e684836):** a half-typed baggage item survives a save in another tab;
+  the copy button keeps its place, tick and focus (its class is now `ok`); the stands' strip keeps the language;
+  the dialogs of «Год с собой» and «Слово дня» keep the focus inside (inert page, Tab and Shift+Tab wrap) and give
+  it back to what opened them.
 - **8 Dec 2026 — Б-13 (stand only, site 743e1ad):** a day set in the «Год с собой» stand panel now passes
   midnight: leaving or reloading the page writes the stand time back to `test:god-stand-day` (with seconds).
 - **8 Dec 2026 — bug report no. 3:** restoring a backup in «Офлайн-субботы» now merges it into what is there

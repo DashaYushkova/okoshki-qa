@@ -189,8 +189,7 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
     await expect(ta).toHaveValue('пишу дальше');
   });
 
-  test('known issue: a half-typed baggage item is kept when the other tab saves', async ({ page, context }) => {
-    test.fail(true, 'Б-14: an update from the other tab redraws the Baggage tab, empties the field and takes the focus away');
+  test('a half-typed baggage item is kept when the other tab saves (fixed 8 Dec 2026, Б-14)', async ({ page, context }) => {
     const a = await openStarted(page, T.firstSaturday);
     const b = await openStand(await context.newPage(), T.firstSaturday);
     await b.tab('Багаж').click();
@@ -202,6 +201,7 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
     await quiet(b.page);
     await expect(field).toHaveValue('кни');
     await expect(field).toBeFocused();
+    expect(await field.evaluate((f) => (f as HTMLInputElement).selectionStart)).toBe(3); // the cursor stays where it was
     await b.page.keyboard.type('га');
     await b.page.keyboard.press('Enter');
     await expect(b.app.locator('.ltag', { hasText: 'книга' })).toHaveCount(1);

@@ -56,7 +56,7 @@ test.describe('Stands hub /test/ @e2e', () => {
     await expect(strip).toBeVisible();
     await expect(strip.locator('b')).toHaveText('Тестовый стенд');
     await expect(strip.getByRole('link')).toHaveText(['Год с собой', 'Слово дня', 'Офлайн-субботы', 'Итоги года']);
-    expect(await hrefs(page, '#tStand a')).toEqual(['/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/itogi/'].map(abs));
+    expect(await hrefs(page, '#tStand a')).toEqual(['/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/itogi/'].map((p) => abs(`${p}?lang=ru`)));
     const box = (await strip.boundingBox())!;
     expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
     const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
@@ -70,10 +70,19 @@ test.describe('Stands hub /test/ @e2e', () => {
     await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'Year in Review']);
   });
 
-  test('known issue (stand): the English strip keeps the language when it leads to a stand', async ({ page }) => {
-    test.fail(true, 'Б-16: the strip links carry no ?lang=en (the cards do), so every stand opens in Russian from the English hub');
+  test('the English strip keeps the language when it leads to a stand (fixed 8 Dec 2026, Б-16)', async ({ page }) => {
     await openStandHub(page, 'en');
     for (const h of await hrefs(page, '#tStand a')) expect(new URL(h).searchParams.get('lang'), h).toBe('en');
+  });
+
+  test('switching RU / EN changes the strip at once', async ({ page }) => {
+    const hub = await openStandHub(page);
+    await hub.langButton('en').click();
+    const strip = page.getByRole('navigation', { name: 'Test stands' });
+    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'Year in Review']);
+    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['en', 'en', 'en', 'en']);
+    await hub.langButton('ru').click();
+    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['ru', 'ru', 'ru', 'ru']);
   });
 
   test('progress lines count the stands’ data, never the real calendars’', async ({ page }) => {

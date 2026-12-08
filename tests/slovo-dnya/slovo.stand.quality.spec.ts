@@ -89,17 +89,46 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
   });
 });
 
-test.describe('Слово дня · keyboard focus in dialogs @a11y', () => {
+test.describe('Слово дня · keyboard focus in dialogs (fixed 8 Dec 2026, Б-17) @a11y', () => {
   test.use({ reducedMotion: 'reduce' });
+  type Page = import('@playwright/test').Page;
+  const inside = (page: Page, sel: string) => page.evaluate((s) => !!document.activeElement?.closest(s), sel);
+  async function staysInside(page: Page, sel: string) {
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press(key);
+        expect(await inside(page, sel), `${key} ×${i + 1}`).toBe(true);
+      }
+  }
 
-  test('known issue: Tab stays inside the open favourites sheet', async ({ page }) => {
-    test.fail(true, 'Б-17: the sheet is a dialog, but Tab walks on to the buttons and links behind it');
+  test('the favourites sheet keeps the focus and gives it back to «Избранное»', async ({ page }) => {
     const slovo = await openStand(page, 5);
-    await slovo.press(slovo.favs);
+    await slovo.favs.focus();
+    await page.keyboard.press('Enter');
     await page.locator('#sheet.on').waitFor();
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet'))).toBe(true);
-    }
+    await staysInside(page, '#sheet');
+    expect(await page.evaluate(() => !!document.querySelector('#stack')?.closest('[inert]'))).toBe(true);
+    await slovo.press(slovo.favClose);
+    await expect(slovo.favs).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
+  });
+
+  test('a sheet opened from the favourites keeps the focus too', async ({ page }) => {
+    const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [3] } });
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await expect(slovo.view).toHaveClass(/\bon\b/);
+    await staysInside(page, '#view');
+  });
+
+  test('the style sheet keeps the focus and gives it back to «Стиль»', async ({ page }) => {
+    const slovo = await openStand(page, 5);
+    await slovo.style.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#tsheet.on').waitFor();
+    await staysInside(page, '#tsheet');
+    await slovo.press(slovo.styleClose);
+    await expect(slovo.style).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
   });
 });

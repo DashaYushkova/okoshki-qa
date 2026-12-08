@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Things wider than the viewport (a horizontal scrollbar or clipped text on phones). Returns short
@@ -76,4 +76,39 @@ export async function settle(page: Page) {
     await (document as Document & { fonts?: FontFaceSet }).fonts?.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
+}
+
+/**
+ * Words left hanging at the end of a line, the way a typesetter would flag them: a short word (one or two
+ * letters: «с», «в», «из», «и», "of", "a") whose next word went to the next line, or a number cut off from
+ * the word after it («7 / окон»). Each finding is "word ⏎ next". Text the tests wrote themselves only.
+ */
+export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}): Promise<string[]> {
+  return target.evaluate((root, shortWords) => {
+    const words: { w: string; line: number }[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent ?? '';
+      const re = /[^ \n\t]+/g; // a no-break space (U+00A0) keeps two words together, so it is not a separator here
+      for (let m = re.exec(text); m; m = re.exec(text)) {
+        const r = document.createRange();
+        r.setStart(n, m.index);
+        r.setEnd(n, m.index + m[0].length);
+        const rects = [...r.getClientRects()].filter((x) => x.width > 0);
+        if (!rects.length) continue;
+        // a word joined by no-break spaces may itself span lines only if it is too long; use its last box for its end
+        words.push({ w: m[0], line: Math.round(rects[0].top) });
+      }
+    }
+    const out: string[] = [];
+    for (let i = 0; i + 1 < words.length; i++) {
+      const a = words[i].w, b = words[i + 1];
+      if (words[i].line === b.line) continue;
+      const bare = a.replace(/[.,:;!?»«"“”()—–-]/g, '');
+      const shortWord = shortWords && /^\p{L}{1,2}$/u.test(bare); // Russian typesetting; English lets "a" or "of" end a line
+      const numberBeforeWord = /^\d+$/.test(bare) && !/[.,:;!?]$/.test(a) && /^\p{L}/u.test(b.w);
+      if (shortWord || numberBeforeWord) out.push(`${a} ⏎ ${b.w}`);
+    }
+    return out;
+  }, o.shortWords ?? true);
 }

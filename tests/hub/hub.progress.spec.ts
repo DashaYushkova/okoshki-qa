@@ -1,6 +1,7 @@
 import { test, expect } from '../../src/fixtures/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at, plural } from '../../src/utils/dates';
+import { hangingWords } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
@@ -285,4 +286,37 @@ test.describe('Hub · personal progress lines @e2e', () => {
       expectLinedUp(await pieces(hub));
     });
   });
+});
+
+/**
+ * How the progress lines wrap (Dasha, 8 Dec 2026): no short word left at the end of a line («с ⏎ ответами»,
+ * «из ⏎ 31»), no number cut off from its word, on phones and on a computer. Russian also forbids short
+ * words at a line end; English only keeps numbers with their words.
+ */
+test.describe('Hub · progress lines wrap cleanly @ui', () => {
+  const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440];
+  const seedAll = async (page: import('@playwright/test').Page) => {
+    const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
+    for (let d = 1; d <= 7; d++) { o[d] = 1; if (d <= 2) a[d] = { 0: 'ответ' }; }
+    await seedStorage(page, { 'itogi-2026': { opened: o, ans: a }, 'god-2027': godState(12, 3), 'slovo-2027-fav': [1, 2, 3] });
+  };
+  for (const lang of ['ru', 'en'] as const) {
+    test(`known issue: no word hangs at a line end, ${lang.toUpperCase()}, 320–1440 px`, async ({ page }) => {
+      test.fail(true, 'Б-18: «с ⏎ ответами» on phones and «из ⏎ 31,» on a computer; in English «31 ⏎ windows» (reported by Dasha to the code chat, 8 Dec 2026)');
+      await seedAll(page);
+      await page.clock.install({ time: at(2026, 12, 8) });
+      const hub = new HubPage(page);
+      await hub.open({ lang });
+      const found: string[] = [];
+      for (const w of WIDTHS) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.waitForTimeout(100);
+        for (const [name, l] of [['Итоги', hub.mineItogi], ['Год с собой', hub.mineGod], ['Слово дня', hub.mineSlovo]] as const) {
+          if (!(await l.textContent())?.trim()) continue;
+          for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${name}: ${h}`);
+        }
+      }
+      expect(found).toEqual([]);
+    });
+  }
 });

@@ -61,33 +61,31 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await expect(slovo.copyMsg).toHaveAttribute('role', 'status');
     await expect(slovo.copyMsg).toBeEmpty();
     await slovo.press(slovo.copy);
-    await expect(slovo.copy).toHaveClass(/\bdone\b/);
+    await expect(slovo.copy).toHaveClass(/\bok\b/);
     await expect(slovo.copy.locator('path')).toHaveAttribute('d', CHECK_PATH);
     await expect(slovo.copyMsg).toHaveText('Фраза скопирована');
     await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
     await expect(slovo.copyMsg).toBeVisible();
     await page.clock.runFor(2_400);
-    await expect(slovo.copy).not.toHaveClass(/\bdone\b/);
+    await expect(slovo.copy).not.toHaveClass(/\bok\b/);
     await expect(slovo.copy.locator('path')).not.toHaveAttribute('d', CHECK_PATH);
     await expect(slovo.copy).toBeVisible();
     await expect(slovo.copyMsg).not.toHaveClass(/\bon\b/);
     await expect(slovo.copyMsg).toBeEmpty();
   });
 
-  test('known issue: the tick stays visible in place of the copy icon', async ({ page }) => {
-    test.fail(true, 'Б-15: the class «done» of the button is also the old end-of-year overlay rule .done{display:none;position:absolute}, so the button vanishes for two seconds');
+  test('the tick stays visible in place of the copy icon (fixed 8 Dec 2026, Б-15)', async ({ page }) => {
     const slovo = await openStand(page, 5);
     const before = (await slovo.copy.boundingBox())!;
     await slovo.press(slovo.copy);
-    await expect(slovo.copy).toHaveClass(/\bdone\b/);
+    await expect(slovo.copy).toHaveClass(/\bok\b/);
     // one-shot reads: the tick lasts only two seconds, so a retrying assertion would wait it out
     expect(await slovo.copy.isVisible()).toBe(true);
     const after = await slovo.copy.evaluate((b) => { const r = b.getBoundingClientRect(); return [r.x, r.y, r.width]; });
     expect(after).toEqual([before.x, before.y, before.width]);
   });
 
-  test('known issue: the button keeps the keyboard focus after copying, so Space does not tear the sheet', async ({ page }) => {
-    test.fail(true, 'Б-15: the hidden button drops the focus to the page, and the next Space tears the sheet');
+  test('the button keeps the keyboard focus after copying, so Space does not tear the sheet (fixed 8 Dec 2026, Б-15)', async ({ page }) => {
     const slovo = await openStand(page, 6, { idx: 2 });
     await slovo.copy.focus();
     await page.keyboard.press('Enter');
@@ -152,7 +150,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     const slovo = await openStand(page, 5);
     await slovo.press(slovo.copy);
     await expect(slovo.copyMsg).toHaveText('Не получилось скопировать');
-    await expect(slovo.copy).not.toHaveClass(/\bdone\b/);
+    await expect(slovo.copy).not.toHaveClass(/\bok\b/);
     await expect(slovo.copy.locator('path')).not.toHaveAttribute('d', CHECK_PATH);
   });
 
