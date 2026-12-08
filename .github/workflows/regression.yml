@@ -139,8 +139,18 @@ jobs:
             repository_dispatch)
               if [[ "$WANT" =~ ^[0-9a-f]{7,40}$ ]]; then
                 site="${WANT:0:12}"
-                files=$(gh api "repos/okoshki/okoshki.github.io/commits/$WANT" --jq '.files[].filename' 2>/dev/null || true)
                 dirs=""; other=""
+                # everything that changed since the last site commit with a verdict: a site run that was dropped or
+                # failed must not leave its changes untested; with no earlier verdict, run everything
+                base=$(gh api "repos/$GITHUB_REPOSITORY/contents/gate/latest.json" --jq .content 2>/dev/null | base64 -d 2>/dev/null | jq -r '.site // empty' 2>/dev/null || true)
+                files=""
+                if [[ "$base" =~ ^[0-9a-f]{7,40}$ ]] && [ "$base" != "$site" ] \
+                   && [ "$(gh api "repos/okoshki/okoshki.github.io/compare/$base...$WANT" --jq .status 2>/dev/null || true)" = ahead ]; then
+                  files=$(gh api "repos/okoshki/okoshki.github.io/compare/$base...$WANT" --jq '.files[].filename' 2>/dev/null || true)
+                  echo "changed since ${base:0:7}:"; echo "$files" | sed 's/^/  /'
+                else
+                  echo "no earlier verdict to compare with (${base:-none}): full run"; other=1
+                fi
                 while IFS= read -r f; do
                   [ -z "$f" ] && continue
                   g="${f#test/}"
