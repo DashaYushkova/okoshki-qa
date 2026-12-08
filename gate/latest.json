@@ -3,10 +3,10 @@
     "Слово дня: fitKey",
     "Офлайн-субботы: flowView"
   ],
-  "site": "fcc304e3cde4",
-  "scope": "affected: tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48133260585",
-  "at": "2026-12-08T19:24:33.639Z",
+  "site": "c376e8109c2b",
+  "scope": "affected: tests/itogi tests/slovo-dnya tests/subboty ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48137872758",
+  "at": "2026-12-08T19:34:57.492Z",
   "stand": {
     "verdict": "red",
     "failed": 7,
@@ -20,7 +20,9 @@
     "verdict": "green",
     "failed": 0,
     "flaky": 0,
-    "knownBugsApproved": [],
+    "knownBugsApproved": [
+      "П-2"
+    ],
     "knownBugsNotApproved": []
   }
 }
