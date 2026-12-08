@@ -13,6 +13,11 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
   English (Dasha reported it to the code chat, 8 Dec 2026). Test: `hub.progress` › "known issue: no word hangs at a
   line end". The same hanging short words appear in the other texts of the hub; whether to fix them everywhere is
   Dasha's call (П-3).
+- **Б-19 — «Слово дня», Neon style: the date line is cut by the sheet edge on narrow phones.** On 320 px screens
+  (iPhone SE 1st gen, Galaxy S9+) long weekdays lose their last letters («воскресенье», «понедельник»,
+  "Wednesday"); on 360 px (Galaxy S24) two-digit days with «понедельник» / «воскресенье» too; up to ~393 px the
+  line touches the edge. Paper and Glass fit. Test: `slovo.layout.spec.ts` › "neon, RU/EN: all 31 stand sheets fit"
+  (expected to fail on those widths); the CI-only check of the 365 real sheets reports the same dates.
 
 ## Observations (not defects, worth a decision)
 

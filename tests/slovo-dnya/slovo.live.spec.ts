@@ -35,6 +35,16 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
     await expect(page.locator('#stack button.cp')).toHaveCount(0);
   });
 
+  test('at midnight on 1 January the cover opens without a reload (no sheet is shown)', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 31, 23, 59));
+    await expect(slovo.cover.locator('.cst')).toHaveText('откроется 1 января');
+    await expect(slovo.hint).toHaveText('календарь откроется 1 января');
+    await page.clock.runFor(2 * 60_000);
+    await expect(slovo.cover.locator('.cst')).toHaveText('потяни вниз, чтобы начать');
+    await expect(slovo.hint).toHaveText('потяни обложку вниз, чтобы начать год');
+    await expect(slovo.cover).toHaveCount(1); // nothing is torn here: the first real sheet stays a surprise
+  });
+
   test('the cover cannot be torn early: it nudges and repeats the date', async ({ page }) => {
     const slovo = await openReal(page, at(2026, 12, 31, 23, 50));
     await slovo.tearByKey();
