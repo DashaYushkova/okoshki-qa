@@ -6,6 +6,12 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-17 / П-2 — dialogs let the keyboard focus out (all three calendars with dialogs).** The windows and the
+  book of «Год с собой» and «Итоги», and the favourites sheet of «Слово дня», are marked as modal dialogs, but
+  Tab walks on from their last control to the page behind the backdrop (switches, links, doors, the stand panel),
+  where the focus is hidden (WCAG 2.4.3, 2.4.11). «Офлайн-субботы» keeps the focus in (fixed 8 Dec 2026).
+  For «Итоги» the author decides when (its a11y work was planned for January 2027): П-2. Tests: "known issue:
+  Tab stays inside …" in `god.stand.a11y`, `slovo.stand.quality` and `itogi.window`.
 - **Б-15 — «Слово дня»: the copy button vanishes for two seconds after copying.** The button gets the class
   `done` for its tick, and `.done` is also the old end-of-year overlay rule (`display:none; position:absolute`),
   so instead of a tick the button disappears, the heart shifts, and a keyboard user loses the focus to the

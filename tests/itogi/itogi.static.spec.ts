@@ -79,3 +79,11 @@ test.describe('Итоги · stand /test/itogi/ static checks @seo @pwa', () => 
     for (const f of swFiles(sw)) expect((await request.get(new URL(f, STAND).toString())).status(), f).toBe(200);
   });
 });
+
+test('Итоги stand: installs as «Итоги · тест», apart from the real «Итоги» @pwa', async ({ request }) => {
+  const origin = new URL(ITOGI_URL).origin;
+  const m = await (await request.get(`${origin}/test/itogi/manifest.webmanifest`)).json();
+  expect([m.name, m.short_name, m.start_url, m.scope]).toEqual(['Итоги года · тест', 'Итоги · тест', './', './']);
+  const real = await (await request.get(new URL('manifest.webmanifest', ITOGI_URL).toString())).json();
+  expect([real.name, real.short_name]).toEqual(['Итоги года', 'Итоги']);
+});

@@ -282,3 +282,21 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     await expect(page.locator('.frame')).toHaveScreenshot('itogi-locked-grid.png');
   });
 });
+
+test.describe('Итоги года · offline @pwa', () => {
+  test('after the first visit the calendar opens without a network, with its answers', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'service worker checks run in Chromium');
+    const it = await openItogi(page, at(2026, 12, 8));
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await it.reload(); // now controlled by the worker
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await it.openDoor(1);
+    await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('ответ офлайн');
+    await page.keyboard.press('Escape');
+    await context.setOffline(true);
+    await it.reload();
+    await expect(it.doors).toHaveCount(31);
+    await expect(it.answered).toHaveText('1');
+    await context.setOffline(false);
+  });
+});

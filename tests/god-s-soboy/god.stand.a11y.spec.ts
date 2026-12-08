@@ -103,3 +103,31 @@ test.describe('Год с собой · accessibility and layout @a11y', () => {
     expect(grid.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 });
+
+test.describe('Год с собой · keyboard focus in dialogs @a11y', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const inside = (page: import('@playwright/test').Page, sel: string) => page.evaluate((s) => !!document.activeElement?.closest(s), sel);
+
+  test('known issue: Tab stays inside an open window', async ({ page }) => {
+    test.fail(true, 'Б-17: the window is aria-modal, but Tab walks on to the stand panel and the page behind the veil');
+    const god = await openStand(page, 3);
+    await god.door(jan(1)).click();
+    await page.locator('#veil.on').waitFor();
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside(page, '#sheet')).toBe(true);
+    }
+  });
+
+  test('known issue: Tab stays inside the open book', async ({ page }) => {
+    test.fail(true, 'Б-17: the book is aria-modal, but Tab walks on to the page behind it');
+    const god = await openStand(page, 3);
+    await answerDoor(god, jan(1), 'ответ');
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside(page, '#bsheet')).toBe(true);
+    }
+  });
+});

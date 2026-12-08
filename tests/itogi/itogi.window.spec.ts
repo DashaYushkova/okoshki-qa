@@ -1,0 +1,123 @@
+import { test, expect } from '../../src/fixtures/test';
+import { at } from '../../src/utils/dates';
+import { doorStates, openItogi, SPOILER_SAFE } from './helpers';
+
+/**
+ * A window up close: focus, the save line, what counts as an answer, what an answer may contain, the ticks,
+ * the sparks and the locked-window lines. Spoiler-safe: only window 1 is opened, questions are never read;
+ * the tests compare only their own answers, classes, counters and UI messages.
+ */
+test.use({ ...SPOILER_SAFE, reducedMotion: 'reduce' });
+const ANSWER = '#sheet textarea[data-i], #sheet input[type=text][data-i]';
+const DAY = at(2026, 12, 8);
+
+test.describe('Итоги · a window @e2e', () => {
+  test('opening a window moves the focus to its title', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await expect(page.locator('#sht')).toBeFocused();
+  });
+
+  test('a fresh window invites to write; once answered it says «Сохранено», also when opened again', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await expect(it.saveState).not.toBeEmpty();
+    await expect(it.saveState).not.toHaveText('Сохранено');
+    await page.locator(ANSWER).first().fill('мой ответ');
+    await expect(it.saveState).toHaveText('Сохранено');
+    await page.keyboard.press('Escape');
+    await it.openDoor(1);
+    await expect(it.saveState).toHaveText('Сохранено');
+  });
+
+  test('an answer of spaces only does not count', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await page.locator(ANSWER).first().fill('   \n  ');
+    await page.keyboard.press('Escape');
+    await expect(it.answered).toHaveText('0');
+    expect((await doorStates(page))[0]).toBe('O');
+    await expect(it.bookOpen).toBeDisabled();
+  });
+
+  test('an answer with markup and quotes is kept exactly as typed and adds nothing to the page', async ({ page }) => {
+    const typed = `<img src=x onerror="window.__x=1"> "кавычки" 'и' & <b>жирный</b>`;
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await page.locator(ANSWER).first().fill(typed);
+    await page.keyboard.press('Escape');
+    await it.reload();
+    await it.openDoor(1);
+    expect((await page.locator(ANSWER).first().inputValue()) === typed).toBe(true);
+    await page.keyboard.press('Escape');
+    await it.bookOpen.click();
+    expect(await page.locator('#ents .v').evaluateAll((vs, t) => vs.some((v) => v.textContent === t), typed)).toBe(true);
+    await expect(page.locator('#sheet img, #ents img, #ents b')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __x?: number }).__x)).toBeUndefined();
+  });
+
+  test('the ticks above the grid follow the windows: answered, opened, can be opened, locked', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await page.locator(ANSWER).first().fill('ответ');
+    await page.keyboard.press('Escape');
+    const ticks = await it.ticks.evaluateAll((ts) => ts.map((t) => t.className || '-').join(' '));
+    expect(ticks).toBe(['dn', ...Array(7).fill('av'), ...Array(23).fill('-')].join(' '));
+  });
+
+  test('a locked window answers with four different playful lines', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    const seen = new Set<string>();
+    for (const d of [9, 10, 11, 12]) {
+      await it.door(d).click();
+      await expect(it.toast).toContainText(`Окно ${d} откроется ${d} декабря.`);
+      seen.add(((await it.toast.textContent()) ?? '').replace(/^Окно \d+ откроется \d+ декабря\.\s*/, ''));
+    }
+    expect(seen.size).toBe(4);
+  });
+
+  test('known issue: Tab stays inside an open window', async ({ page }) => {
+    test.fail(true, 'П-2: the window is aria-modal, but Tab walks on to the page behind the veil (doors, switches, links)');
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet'))).toBe(true);
+    }
+  });
+
+  test('known issue: Tab stays inside the open book', async ({ page }) => {
+    test.fail(true, 'П-2: the book is aria-modal, but Tab walks on to the page behind it');
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await page.locator(ANSWER).first().fill('ответ');
+    await page.keyboard.press('Escape');
+    await it.bookOpen.click();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('#bsheet'))).toBe(true);
+    }
+  });
+});
+
+test.describe('Итоги · opening with motion @e2e', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('sparks fly from the window, then the window opens', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.door(1).click();
+    await expect(it.door(1).locator('.sp')).toHaveCount(16);
+    await expect(it.veil).not.toHaveClass(/\bon\b/); // the sheet waits for the sparks
+    await expect(it.veil).toHaveClass(/\bon\b/, { timeout: 3_000 });
+    await expect(it.door(1).locator('.sp')).toHaveCount(0, { timeout: 3_000 });
+  });
+});
+
+test.describe('Итоги · opening with reduced motion @e2e', () => {
+  test('no sparks, and the window opens at once', async ({ page }) => {
+    const it = await openItogi(page, DAY);
+    await it.door(1).click();
+    await expect(it.veil).toHaveClass(/\bon\b/, { timeout: 300 });
+    await expect(it.door(1).locator('.sp')).toHaveCount(0);
+  });
+});

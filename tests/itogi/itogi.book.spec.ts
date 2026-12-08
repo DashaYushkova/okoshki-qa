@@ -165,6 +165,26 @@ test.describe('Итоги · the book as a PDF @e2e', () => {
     await expect(page.locator('#bMsg button')).toHaveCount(0);
   });
 
+  test('a letter alone is enough for the book', async ({ page }) => {
+    await noShareSheet(page);
+    await page.addInitScript(() => localStorage.setItem('itogi-2026', JSON.stringify({ opened: {}, ans: {}, t: {}, letter: 'только письмо', lt: 1 })));
+    await openItogi(page, at(2026, 12, 31));
+    const { name, bytes } = await downloadBook(page);
+    expect(name).toBe('itogi-2026-book.pdf');
+    expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    expect(pages(bytes)).toBeGreaterThanOrEqual(2); // the cover and the letter
+  });
+
+  test('an answer with emoji and long lines still makes a book', async ({ page }) => {
+    await noShareSheet(page);
+    const it = await openItogi(page, at(2026, 12, 8));
+    await it.openDoor(1);
+    await page.locator(ANSWER).first().fill('🎄 ёлка 🎉 ' + 'очень длинная строка без переносов '.repeat(40));
+    await page.keyboard.press('Escape');
+    const { bytes } = await downloadBook(page);
+    expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  });
+
   test('the book can be made offline once the calendar is installed @pwa', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'service worker checks run in Chromium');
     await noShareSheet(page);
@@ -182,4 +202,26 @@ test.describe('Итоги · the book as a PDF @e2e', () => {
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     await context.setOffline(false);
   });
+});
+
+test.describe('Итоги · the book when its library cannot load @e2e', () => {
+  // the worker would serve the library from its cache, past the blocked request
+  test.use({ serviceWorkers: 'block', allowConsoleErrors: ['net::ERR_FAILED'] }); // the blocked request itself is logged by the browser
+
+    test('when the PDF library cannot load, it says so and the button works again', async ({ page }) => {
+      await noShareSheet(page);
+      const it = await openItogi(page, at(2026, 12, 8));
+      await answerWindow1(page, it);
+      await page.route('**/vendor/jspdf.umd.min.js', (r) => r.abort());
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.locator('#bPdf').click();
+      await expect(page.locator('#bMsg')).not.toBeEmpty();
+      await expect(page.locator('#bPdf')).toBeEnabled();
+      await page.waitForTimeout(500);
+      expect(downloads).toBe(0);
+      await page.unroute('**/vendor/jspdf.umd.min.js');
+      const { bytes } = await downloadBook(page); // the next press loads the library afresh
+      expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    });
 });

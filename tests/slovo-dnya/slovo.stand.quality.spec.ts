@@ -88,3 +88,18 @@ test.describe('Слово дня · accessibility and layout @a11y @ui', () => {
     expect(scroll).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('Слово дня · keyboard focus in dialogs @a11y', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('known issue: Tab stays inside the open favourites sheet', async ({ page }) => {
+    test.fail(true, 'Б-17: the sheet is a dialog, but Tab walks on to the buttons and links behind it');
+    const slovo = await openStand(page, 5);
+    await slovo.press(slovo.favs);
+    await page.locator('#sheet.on').waitFor();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet'))).toBe(true);
+    }
+  });
+});
