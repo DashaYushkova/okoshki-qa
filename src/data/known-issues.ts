@@ -54,3 +54,32 @@ export const DECLARED_ANALYTICS = {
 };
 export const isDeclaredAnalytics = (url: string) =>
   DECLARED_ANALYTICS.cloudflare.hosts.some((h) => url.includes(h)) || DECLARED_ANALYTICS.cloudflare.paths.some((re) => re.test(url));
+
+/**
+ * Every known site bug a test expects to fail (Dasha, 8 Dec 2026: she must know each one, and only the ones she
+ * approved for production may stay without blocking a release). A test marks itself with `knownBug(id)` from
+ * src/fixtures/test.ts: it runs as an expected failure ("failed, but known") and carries a `known-bug` annotation.
+ * The CI verdict (scripts/verdict.mjs) lets an expected failure through only when its entry has `approved`;
+ * an expected failure of an unapproved bug keeps the verdict red. Keep `approved` to what Dasha said, with the date.
+ * Remove the entry once the bug is fixed and its test is a regular check.
+ */
+export type KnownBug = { title: string; where: 'stand' | 'prod' | 'stand+prod'; approved?: string };
+
+export const KNOWN_BUGS = {
+  'П-2': {
+    title: '«Итоги»: Tab leaves an open window or the book for the page behind it',
+    where: 'stand+prod',
+    approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
+  },
+  'Б-22': {
+    title: 'Hub: the window counts of «Coming soon» break after the number',
+    where: 'prod',
+    approved: 'fixed on the stand (site 67bd7fc); stays in production until that release',
+  },
+  'Б-26': {
+    title: '«Год с собой»: the focus drops to <body> when the open book is redrawn',
+    where: 'stand+prod',
+  },
+} satisfies Record<string, KnownBug>;
+
+export type KnownBugId = keyof typeof KNOWN_BUGS;

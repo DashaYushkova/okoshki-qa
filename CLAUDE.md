@@ -31,8 +31,14 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
 - Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live`.
-- A real defect found by the suite goes to `src/data/known-issues.ts` + `docs/FINDINGS.md` with a
-  `test.fail()` test that flips when it is fixed. Do not weaken assertions to make a test green.
+- A real defect found by the suite goes to `KNOWN_BUGS` in `src/data/known-issues.ts` + `docs/FINDINGS.md`,
+  with a test that calls `knownBug('Б-…')` (from `src/fixtures/test.ts`) and flips when it is fixed. Dasha must
+  know every known bug: only an entry with `approved` (her words and the date) lets a release through; an
+  unapproved one keeps the CI verdict red. Do not weaken assertions to make a test green.
+- CI (Dasha, 8 Dec 2026): a site push runs the test folders of what changed on every device; the night run and
+  the 30-minute watcher run everything; a push to this repo runs only the changed tests. Failures are reported
+  per environment, «🔴 СТЕНД · …» and «🔴 ПРОД · …» (scripts/verdict.mjs), and the verdict per site commit goes
+  to `gate/verdicts.json` for the release lock (Б-27). A broken test is fixed here, never by weakening it.
 - Hand-off with the site's code chat goes through two docs of the claude.ai Project «Адвент»:
   «Изменения для тестов» (site changes to cover; keep its marker line «Автотесты учли всё до коммита»
   up to date) and «Баги для исправления» (every new defect or test-stand request, numbered Б-…, under

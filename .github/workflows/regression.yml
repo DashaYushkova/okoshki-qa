@@ -5,8 +5,13 @@ name: Regression
 #    (site-deployed, with the commit sha); this run waits until GitHub Pages has published that commit
 #  • as a safety net, a watcher checks GitHub Pages every 30 minutes and tests any deployment not tested yet
 #  • every night, because the calendars change with the date
-#  • on every push / pull request to this repository, and by hand (Actions → Regression → Run workflow)
-# Failures open (or comment on) an issue labelled "regression", assigned to the owner, so GitHub notifies her.
+#  • on every push / pull request to this repository: only the tests that changed, on two devices
+#  • and by hand (Actions → Regression → Run workflow)
+# What runs (Dasha, 8 Dec 2026): a site push runs the test folders of what it changed, on every device; the night
+# run and the watcher run everything; a push here runs only the changed tests.
+# Results are split by environment (scripts/verdict.mjs): one issue for the stands («🔴 СТЕНД · …», label stand)
+# and one for production («🔴 ПРОД · …», label prod), assigned to the owner, so the notification says which.
+# The verdict per site commit goes to gate/verdicts.json for the release lock (Б-27).
 on:
   push:
     branches: [main]
@@ -41,6 +46,11 @@ jobs:
     outputs:
       run: ${{ steps.decide.outputs.run }}
       key: ${{ steps.latest.outputs.key }}
+      projects: ${{ steps.scope.outputs.projects }}
+      paths: ${{ steps.scope.outputs.paths }}
+      scope: ${{ steps.scope.outputs.scope }}
+      changed: ${{ steps.scope.outputs.changed }}
+      site: ${{ steps.scope.outputs.site }}
     steps:
       - name: Wait until GitHub Pages has published the commit that was pushed
         if: github.event_name == 'repository_dispatch'
@@ -98,6 +108,57 @@ jobs:
           else run=true; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "### Run tests: $run (${{ steps.latest.outputs.key }})" >> "$GITHUB_STEP_SUMMARY"
+      - name: What to run
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          WANT: ${{ github.event.client_payload.sha }}
+          KEY: ${{ steps.latest.outputs.key }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          all='["desktop-chrome","desktop-chrome-fhd","desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini","pixel-7","pixel-10-pro-xl","galaxy-s9","galaxy-s24","galaxy-a55","galaxy-z-fold-7","galaxy-tab-s9"]'
+          site=$(echo "$KEY" | sed -nE 's/^site-([0-9a-f]+)-.*/\1/p')
+          projects="$all"; paths=""; changed=""; scope="full"
+          case "$EVENT" in
+            push|pull_request)
+              projects='["desktop-chrome","pixel-7"]'
+              if [ "$EVENT" = push ]; then changed="$BEFORE"; else changed="origin/$BASE_REF"; fi
+              scope="changed tests only"; site="" ;;
+            repository_dispatch)
+              if [[ "$WANT" =~ ^[0-9a-f]{7,40}$ ]]; then
+                site="${WANT:0:12}"
+                files=$(gh api "repos/okoshki/okoshki.github.io/commits/$WANT" --jq '.files[].filename' 2>/dev/null || true)
+                dirs=""; other=""
+                while IFS= read -r f; do
+                  [ -z "$f" ] && continue
+                  g="${f#test/}"
+                  case "$g" in
+                    god-s-soboy/*) dirs="$dirs tests/god-s-soboy" ;;
+                    slovo-dnya/*) dirs="$dirs tests/slovo-dnya" ;;
+                    subboty/*) dirs="$dirs tests/subboty" ;;
+                    itogi/*) dirs="$dirs tests/itogi" ;;
+                    index.html) dirs="$dirs tests/hub" ;;
+                    *.md|.github/*) ;;
+                    *) other=1 ;;
+                  esac
+                done <<< "$files"
+                if [ -z "$other" ] && [ -n "$dirs" ]; then
+                  paths=$(echo $dirs | tr ' ' '\n' | sort -u | tr '\n' ' ')
+                  scope="affected: $paths"
+                fi
+              fi ;;
+            schedule)
+              if [ "$SCHEDULE" = "17 1 * * *" ]; then scope="full (night)"; else scope="full (watcher)"; fi ;;
+          esac
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "### Scope: $scope (site ${site:-–})" >> "$GITHUB_STEP_SUMMARY"
 
   static:
     name: static · HTTP, SEO, manifests, service workers
@@ -107,11 +168,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: "${{ needs.watch.outputs.changed && 50 || 1 }}" }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Run
-        run: npx playwright test --project=static ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+        env:
+          CHANGED: ${{ needs.watch.outputs.changed }}
+        run: npx playwright test ${{ needs.watch.outputs.paths }} --project=static ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with: { name: blob-report-static, path: blob-report, retention-days: 7 }
@@ -125,24 +189,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project:
-          - desktop-chrome
-          - desktop-chrome-fhd
-          - desktop-safari
-          - iphone-se
-          - iphone-se-3
-          - iphone-15
-          - iphone-17-pro-max
-          - ipad-mini
-          - pixel-7
-          - pixel-10-pro-xl
-          - galaxy-s9
-          - galaxy-s24
-          - galaxy-a55
-          - galaxy-z-fold-7
-          - galaxy-tab-s9
+        project: ${{ fromJSON(needs.watch.outputs.projects) }}
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: "${{ needs.watch.outputs.changed && 50 || 1 }}" }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -155,7 +205,9 @@ jobs:
         run: google-chrome --version
       - name: Run
         # Missing visual baselines are created on the first run (and committed below); existing ones are compared strictly.
-        run: npx playwright test --project=${{ matrix.project }} --update-snapshots=missing ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+        env:
+          CHANGED: ${{ needs.watch.outputs.changed }}
+        run: npx playwright test ${{ needs.watch.outputs.paths }} --project=${{ matrix.project }} --update-snapshots=missing ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
@@ -202,9 +254,14 @@ jobs:
 
   report:
     name: HTML report
-    needs: [static, e2e]
+    needs: [watch, static, e2e]
     if: ${{ !cancelled() && needs.static.result != 'skipped' }}
     runs-on: ubuntu-latest
+    outputs:
+      stand: ${{ steps.verdict.outputs.stand }}
+      prod: ${{ steps.verdict.outputs.prod }}
+      stand_title: ${{ steps.verdict.outputs.stand_title }}
+      prod_title: ${{ steps.verdict.outputs.prod_title }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -216,6 +273,17 @@ jobs:
         run: npx playwright merge-reports --reporter html,json ./all-blob-reports > results.json
       - name: Summary
         run: node scripts/summary.mjs results.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Verdict per environment (stand / production)
+        id: verdict
+        env:
+          SITE_SHA: ${{ needs.watch.outputs.site }}
+          SCOPE: ${{ needs.watch.outputs.scope }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/verdict.mjs results.json >> "$GITHUB_OUTPUT"
+          { echo; cat issue-stand.md; echo; cat issue-prod.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with: { name: verdict, path: "verdict.json\nissue-stand.md\nissue-prod.md", retention-days: 14 }
       - uses: actions/upload-artifact@v5
         with: { name: html-report, path: playwright-report, retention-days: 14 }
       - uses: actions/upload-pages-artifact@v4
@@ -241,7 +309,7 @@ jobs:
   remember:
     name: Mark deployment as tested
     needs: [watch, static, e2e]
-    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && needs.e2e.result == 'success' && needs.static.result == 'success' }}
+    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && !needs.watch.outputs.changed && needs.e2e.result == 'success' && needs.static.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - run: mkdir -p .tested && echo "${{ needs.watch.outputs.key }}" > .tested/key
@@ -251,38 +319,74 @@ jobs:
           key: tested-${{ needs.watch.outputs.key }}
 
   alert:
-    name: Open or close the regression issue
-    needs: [watch, static, e2e]
-    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    name: Notify (one issue for the stands, one for production)
+    needs: [watch, report]
+    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && !needs.watch.outputs.changed && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      REPORT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
-      - name: Report
+      - uses: actions/download-artifact@v5
+        with: { name: verdict }
+      - name: Stand and production issues
         env:
-          OWNER: ${{ github.repository_owner }}
-          SITE_SHA: ${{ github.event.client_payload.sha }}
+          STAND: ${{ needs.report.outputs.stand }}
+          PROD: ${{ needs.report.outputs.prod }}
+          STAND_TITLE: ${{ needs.report.outputs.stand_title }}
+          PROD_TITLE: ${{ needs.report.outputs.prod_title }}
         run: |
+          gh label create stand --color 7F77DD --description "Test stands okoshki.space/test/" 2>/dev/null || true
+          gh label create prod --color D85A30 --description "Production okoshki.space" 2>/dev/null || true
           gh label create regression --color B60205 --description "okoshki.space regression" 2>/dev/null || true
-          open=$(gh issue list --label regression --state open --json number --jq '.[0].number')
-          commit=""
-          if [[ "$SITE_SHA" =~ ^[0-9a-f]{7,40}$ ]]; then commit="- Site commit: https://github.com/okoshki/okoshki.github.io/commit/$SITE_SHA"; fi
-          if [ "${{ needs.e2e.result }}" = "failure" ] || [ "${{ needs.static.result }}" = "failure" ]; then
-            # The mention and the assignment make GitHub notify the owner (email and the GitHub mobile app).
-            cat > body.md <<BODY
-          @$OWNER regression tests failed for deployment \`${{ needs.watch.outputs.key }}\` (${{ github.event_name }}).
+          # the old shared issue (before 8 Dec 2026) gives way to one issue per environment
+          for n in $(gh issue list --label regression --state open --json number,labels --jq '.[] | select([.labels[].name] | (index("stand") or index("prod")) | not) | .number'); do
+            gh issue close "$n" --comment "Теперь отдельные issue: «🔴 СТЕНД · …» и «🔴 ПРОД · …»."
+          done
+          notify() { # env label, verdict, title, body file
+            open=$(gh issue list --label regression --label "$1" --state open --json number --jq '.[0].number')
+            if [ "$2" = red ]; then
+              { echo "@$OWNER"; echo; cat "$4"; } > body.md
+              if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md; gh issue edit "$open" --title "🔴 $3"
+              else gh issue create --title "🔴 $3" --label regression --label "$1" --assignee "$OWNER" --body-file body.md; fi
+            elif [ "$2" = green ] && [ -n "$open" ]; then
+              gh issue close "$open" --comment "@$OWNER ✅ снова зелёное: $RUN_URL"
+            fi
+          }
+          notify stand "$STAND" "$STAND_TITLE" issue-stand.md
+          notify prod "$PROD" "$PROD_TITLE" issue-prod.md
 
-          $commit
-          - Run: $RUN_URL
-          - Report: $REPORT_URL
-          BODY
-            if [ -n "$open" ]; then gh issue comment "$open" --body-file body.md
-            else gh issue create --title "🔴 okoshki.space regression" --label regression --assignee "$OWNER" --body-file body.md; fi
-          elif [ -n "$open" ]; then
-            gh issue close "$open" --comment "@$OWNER ✅ green again: $RUN_URL"
-          fi
+  gate:
+    name: Record the verdict for the release lock
+    needs: [watch, report]
+    if: ${{ !cancelled() && needs.watch.outputs.run == 'true' && !needs.watch.outputs.changed && needs.watch.outputs.site && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: verdict, path: incoming }
+      - name: Add the verdict to gate/verdicts.json
+        env:
+          SITE: ${{ needs.watch.outputs.site }}
+        run: |
+          mkdir -p gate
+          node -e '
+            const fs = require("fs"), f = "gate/verdicts.json";
+            const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
+            const v = JSON.parse(fs.readFileSync("incoming/verdict.json", "utf8"));
+            all[process.env.SITE] = v;
+            fs.writeFileSync(f, JSON.stringify(all, null, 2) + "\n");
+            fs.writeFileSync("gate/latest.json", JSON.stringify(v, null, 2) + "\n");
+          '
+          git add gate
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record the test verdict for site commit $SITE"
+          git pull --rebase && git push

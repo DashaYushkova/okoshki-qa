@@ -1,5 +1,6 @@
-import { test as base, expect, type Page, type Request } from '@playwright/test';
-import { isDeclaredAnalytics } from '../data/known-issues';
+import { test as base, expect, type APIRequestContext, type Page, type Request } from '@playwright/test';
+import { BASE_URL } from '../config/env';
+import { isDeclaredAnalytics, KNOWN_BUGS, type KnownBugId } from '../data/known-issues';
 import { GOOGLE_FONTS } from '../data/routes';
 
 /**
@@ -9,6 +10,9 @@ import { GOOGLE_FONTS } from '../data/routes';
  *   a JS error or an uncaught exception. Opt out per test with `test.use({ allowConsoleErrors: [...] })`.
  * - network (automatic): records every request, so privacy tests can assert who the page talks to.
  * - clipboard: records what the page copies, in every browser (WebKit has no clipboard read API).
+ * - env (automatic): notes which environment a test touched, from the pages it opened and the URLs it fetched:
+ *   the stands (/test/…) or production. It becomes an `env` annotation (stand, prod or stand+prod), so CI can
+ *   report stand and production failures separately (scripts/verdict.mjs).
  */
 export type ConsoleEntry = { type: 'console' | 'pageerror'; text: string; url: string };
 
@@ -42,10 +46,59 @@ export class ClipboardSpy {
 }
 
 type Options = { allowConsoleErrors: (string | RegExp)[] };
-type Fixtures = { consoleGuard: ConsoleEntry[]; network: NetworkLog; clipboard: ClipboardSpy };
+type Fixtures = { consoleGuard: ConsoleEntry[]; network: NetworkLog; clipboard: ClipboardSpy; env: Set<string> };
+
+const SITE_HOSTS = new Set([new URL(BASE_URL).host, 'okoshki.space', 'www.okoshki.space']);
+/** 'stand', 'prod' or 'stand+prod' for the site URLs a test touched; '' when it touched none. */
+export function envOf(urls: Iterable<string>): string {
+  const envs = new Set<string>();
+  for (const u of urls) {
+    let url: URL;
+    try { url = new URL(u, BASE_URL); } catch { continue; }
+    if (!SITE_HOSTS.has(url.host)) continue;
+    envs.add(url.pathname.startsWith('/test/') ? 'stand' : 'prod');
+  }
+  return ['stand', 'prod'].filter((e) => envs.has(e)).join('+');
+}
+
+/**
+ * A known site bug (src/data/known-issues.ts → KNOWN_BUGS): the test is expected to fail while the bug is there
+ * and starts "unexpectedly passing" the day it is fixed. Call it first thing in the test.
+ */
+export function knownBug(id: KnownBugId, condition = true) {
+  if (!condition) return;
+  const bug: { title: string; approved?: string } = KNOWN_BUGS[id];
+  test.info().annotations.push({ type: 'known-bug', description: id });
+  if (bug.approved) test.info().annotations.push({ type: 'known-bug-approved', description: `${id}: ${bug.approved}` });
+  test.fail(true, `${id}: ${bug.title}`);
+}
 
 export const test = base.extend<Fixtures & Options>({
   allowConsoleErrors: [[], { option: true }],
+
+  env: [
+    async ({}, use, testInfo) => {
+      const seen = new Set<string>();
+      await use(seen);
+      const env = envOf(seen);
+      if (env) testInfo.annotations.push({ type: 'env', description: env });
+    },
+    { auto: true },
+  ],
+
+  request: async ({ request, env }, use) => {
+    const note = (u: unknown) => { if (typeof u === 'string') env.add(u); else if (u && typeof (u as { url?: () => string }).url === 'function') env.add((u as { url: () => string }).url()); };
+    const wrapped = new Proxy(request, {
+      get(target, prop, receiver) {
+        const v = Reflect.get(target, prop, receiver);
+        if (typeof v !== 'function') return v;
+        if (['get', 'head', 'post', 'put', 'patch', 'delete', 'fetch'].includes(String(prop)))
+          return (url: unknown, ...rest: unknown[]) => { note(url); return (v as (...a: unknown[]) => unknown).call(target, url, ...rest); };
+        return v.bind(target);
+      },
+    }) as APIRequestContext;
+    await use(wrapped);
+  },
 
   consoleGuard: [
     async ({ page, allowConsoleErrors }, use, testInfo) => {
@@ -66,9 +119,12 @@ export const test = base.extend<Fixtures & Options>({
   ],
 
   network: [
-    async ({ page }, use) => {
+    async ({ page, env }, use) => {
       const log = new NetworkLog();
-      page.on('request', (r) => log.requests.push(r));
+      page.on('request', (r) => {
+        log.requests.push(r);
+        if (r.isNavigationRequest()) env.add(r.url());
+      });
       page.on('requestfailed', (r) => log.failures.push({ url: r.url(), error: r.failure()?.errorText ?? '' }));
       page.on('response', (r) => {
         if (r.status() >= 400) log.badStatus.push({ url: r.url(), status: r.status() });

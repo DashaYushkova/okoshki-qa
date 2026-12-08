@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, knownBug } from '../../src/fixtures/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at, plural } from '../../src/utils/dates';
 import { withoutKnownHanging } from '../../src/data/known-issues';
@@ -324,7 +324,7 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
 
   // Б-22 (8 Dec 2026): «From January 2 · 52 ⏎ windows» on a wide screen (CI: 1280 and 1440 px; here from ~1460 px).
   test('known issue: the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {
-    test.fail(true, 'Б-22: the counts keep a plain space after the number (8 Dec 2026)');
+    knownBug('Б-22'); // the counts keep a plain space after the number (8 Dec 2026)
     const hub = new HubPage(page);
     for (const lang of ['ru', 'en'] as const) {
       await hub.open({ lang });

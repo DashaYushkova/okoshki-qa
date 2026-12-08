@@ -95,8 +95,9 @@ Highlights:
   downloads parsed and validated (`.json`, `.md`, `.ics` per RFC 5545 basics), clipboard captured in
   every engine, `Escape`/backdrop/focus-return checks for every dialog.
 - **Known issues pattern.** Real defects found by the suite are filtered out of general checks and get
-  their own `test.fail()` test, so the run stays green, still catches *new* problems, and flips to
-  "unexpectedly passed" the day a defect is fixed. See [docs/FINDINGS.md](docs/FINDINGS.md).
+  their own test marked with `knownBug('Б-…')`, so the run stays green, still catches *new* problems, and flips
+  to "unexpectedly passed" the day a defect is fixed. Each one is listed in `KNOWN_BUGS`; only the ones the
+  owner approved for production let a release through. See [docs/FINDINGS.md](docs/FINDINGS.md).
 - **No brittle waits.** Web-first assertions, `expect.poll`, frozen clocks and `reducedMotion` instead of
   sleeps; a fixture fails any test whose page logs a JavaScript error.
 
@@ -120,16 +121,20 @@ are recorded). Typical loop: *"Plan tests for the new calendar at /kreativnost/"
 [`regression.yml`](.github/workflows/regression.yml):
 
 1. **Instant trigger** — every push to the site repository sends a `repository_dispatch` (`site-deployed`,
-   with the commit sha). The run waits until GitHub Pages has published exactly that commit, then tests it.
+   with the commit sha). The run waits until GitHub Pages has published exactly that commit, then runs the
+   test folders of what the commit changed (a calendar, the hub, «Итоги»; anything shared → everything).
 2. **Watcher** — as a safety net, every 30 minutes it reads the latest *successful* GitHub Pages deployment
-   and tests it if it hasn't been tested yet. Also runs nightly (the calendars change with the date), on
-   push/PR to this repo and on demand (Actions → Regression → Run workflow, optional `grep`).
+   and tests it if it hasn't been tested yet. Also runs everything nightly (the calendars change with the
+   date) and on demand (Actions → Regression → Run workflow, optional `grep`). A push or pull request to this
+   repo runs only the tests it changed (`--only-changed`), on two devices.
 3. **Matrix** — 15 device jobs + 1 static job in parallel, with retries and traces on failure.
 4. **Report** — blob reports are merged into one HTML report, published to GitHub Pages, and summarised
    per device in the run summary.
-5. **Alert** — a failure opens (or comments on) a `regression` issue assigned to the owner and mentioning
-   her, so GitHub notifies her by email and in the GitHub mobile app; the issue closes itself, with a
-   mention, when the suite is green again.
+5. **Verdict and alert** — [`scripts/verdict.mjs`](scripts/verdict.mjs) splits the results by environment
+   (each test notes whether it touched the stands `/test/…` or production). One issue per environment,
+   «🔴 СТЕНД · …» (label `stand`) and «🔴 ПРОД · …» (label `prod`), assigned to the owner and mentioning
+   her, so the email or push already says which; it closes itself when that environment is green again.
+   The verdict for the tested site commit is committed to `gate/verdicts.json` for the release lock.
 6. **Baselines** — the first run creates missing visual baselines and commits them; after an intentional
    redesign, run **Update visual baselines** (optionally for one test).
 
