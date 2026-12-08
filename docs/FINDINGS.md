@@ -6,6 +6,10 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-28 («Слово дня», production and stand) — Escape does not close the favourites, a sheet opened from them or
+  the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
+  only). Found 8 Dec 2026 in the full interaction audit. Tests: "known issue: Escape closes …" in
+  `slovo.stand.interactions.spec.ts`.
 - **Б-26 («Год с собой», production and stand) — the focus drops to <body> when the open book is redrawn.**
   The book's month buttons are rebuilt (`#bChips` innerHTML) on every redraw: when another tab saves, and 400 ms
   after a save in this tab. A keyboard user on one of those buttons loses their place. Found 8 Dec 2026 as a flaky

@@ -76,6 +76,10 @@ export const KNOWN_BUGS = {
     where: 'prod',
     approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
   },
+  'Б-28': {
+    title: '«Слово дня»: Escape does not close the favourites, a sheet opened from them or the style sheet',
+    where: 'stand+prod',
+  },
   'Б-26': {
     // Dasha, 8 Dec 2026 21:08: «можно всё сейчас» — fix it now, before the release; so not approved for production
     title: '«Год с собой»: the focus drops to <body> when the open book is redrawn',
