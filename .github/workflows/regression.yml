@@ -28,8 +28,15 @@ on:
         required: false
         default: ''
 
+# One queue per kind of run. GitHub keeps one pending run per group and cancels the older pending one, so a
+# shared queue let a push to this repo drop a waiting site run (and its verdict). Each site commit gets a queue of
+# its own, the night run and the watcher are apart, and pushes to this repo only replace each other.
 concurrency:
-  group: regression-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+  group: >-
+    regression-${{ github.event_name == 'pull_request' && format('pr-{0}', github.head_ref)
+    || github.event_name == 'repository_dispatch' && format('site-{0}', github.event.client_payload.sha || github.run_id)
+    || github.event_name == 'schedule' && format('schedule-{0}', github.event.schedule)
+    || github.event_name }}
   cancel-in-progress: false
 
 permissions:
@@ -377,18 +384,24 @@ jobs:
         env:
           SITE: ${{ needs.watch.outputs.site }}
         run: |
-          mkdir -p gate
-          node -e '
-            const fs = require("fs"), f = "gate/verdicts.json";
-            const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
-            const v = JSON.parse(fs.readFileSync("incoming/verdict.json", "utf8"));
-            all[process.env.SITE] = v;
-            fs.writeFileSync(f, JSON.stringify(all, null, 2) + "\n");
-            fs.writeFileSync("gate/latest.json", JSON.stringify(v, null, 2) + "\n");
-          '
-          git add gate
-          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Record the test verdict for site commit $SITE"
-          git pull --rebase && git push
+          # site runs can finish side by side: write on top of the newest main, and try again if someone was faster
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p gate
+            node -e '
+              const fs = require("fs"), f = "gate/verdicts.json";
+              const all = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
+              const v = JSON.parse(fs.readFileSync("incoming/verdict.json", "utf8"));
+              all[process.env.SITE] = v;
+              fs.writeFileSync(f, JSON.stringify(all, null, 2) + "\n");
+              fs.writeFileSync("gate/latest.json", JSON.stringify(v, null, 2) + "\n");
+            '
+            git add gate
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -m "Record the test verdict for site commit $SITE"
+            if git push -q origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not record the verdict for $SITE"; exit 1

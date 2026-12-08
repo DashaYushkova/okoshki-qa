@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { mondayIndex, RU_MONTHS } from '../../src/utils/dates';
-import { jan, openStand } from './helpers';
+import { jan, openStand, openStandAt } from './helpers';
 
 /** The month grid: which windows are open, locked, optional or today, for every day of the stand. */
 test.describe('Год с собой · month grid @e2e', () => {
@@ -155,5 +155,21 @@ test.describe('Год с собой · month grid @e2e', () => {
     await god.done.click();
     await page.waitForLoadState('load');
     await expect(god.door(jan(7))).toHaveClass(/\btoday\b/);
+  });
+
+  // each month draws its own night scene behind the doors (an SVG made on the page, cached per month and size)
+  test('each month has its own background scene, redrawn for a new screen size', async ({ page }) => {
+    const god = await openStandAt(page, '2027-03-10T12:00');
+    const scene = () => god.grid.evaluate((g) => getComputedStyle(g).getPropertyValue('--scene').trim());
+    await expect.poll(scene).toMatch(/^url\("?(data:image\/svg\+xml|blob:)/);
+    const march = await scene();
+    await god.monthTabs.first().click();
+    await expect.poll(scene).not.toBe(march);
+    const january = await scene();
+    await god.monthTabs.nth(2).click();
+    await expect.poll(scene).toBe(march); // cached: the same scene again
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect.poll(scene).not.toBe(march);
+    expect(january).not.toBe(march);
   });
 });
