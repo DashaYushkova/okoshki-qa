@@ -130,4 +130,4 @@ export async function hangingAtWidths(page: Page, root: string, widths: number[]
   }
   return found;
 }
-export const TYPO_WIDTHS = [320, 375, 390, 430, 768, 1280, 1440];
+export const TYPO_WIDTHS = [320, 375, 390, 430, 768, 1280, 1440, 1920];

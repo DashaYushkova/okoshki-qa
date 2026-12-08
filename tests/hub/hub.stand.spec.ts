@@ -1,7 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { BASE_URL } from '../../src/config/env';
 import { ROUTES } from '../../src/data/routes';
-import { withoutKnownHanging } from '../../src/data/known-issues';
 import { HubPage } from '../../src/pages/HubPage';
 import { hangingWords } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
@@ -170,12 +169,11 @@ test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
         }
       }
       void hub;
-      expect(withoutKnownHanging('hub', found)).toEqual([]);
+      expect(found).toEqual([]);
     });
 
-  // Б-22 (8 Dec 2026): the same as on the real hub, «From January 2 · 52 ⏎ windows» on a wide screen.
-  test('known issue: the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {
-    test.fail(true, 'Б-22: the counts keep a plain space after the number (8 Dec 2026)');
+  // Б-22 (fixed on the stand 8 Dec 2026, site 67bd7fc): «From January 2 · 52 ⏎ windows» on a wide screen.
+  test('the window counts of «Coming soon» keep the number with its word, RU / EN (fixed 8 Dec 2026, Б-22)', async ({ page }) => {
     const hub = await openStandHub(page, 'ru');
     for (const lang of ['ru', 'en'] as const) {
       await hub.open({ lang });

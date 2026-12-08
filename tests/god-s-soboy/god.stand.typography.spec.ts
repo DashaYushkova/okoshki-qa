@@ -13,10 +13,22 @@ test.use({ reducedMotion: 'reduce' });
 test.describe('Год с собой · line wrapping (Б-20) @ui', () => {
   for (const lang of ['ru', 'en'] as const) {
     const o = { shortWords: lang === 'ru' };
+    // Б-21 (fixed on the stand 8 Dec 2026, site 67bd7fc): «Windows opened: <b>0</b> of 365» broke as «0 ⏎ of» at 320 px.
     test(`${lang.toUpperCase()}: the calendar page`, async ({ page }) => {
-      test.fail(lang === 'en', 'Б-21: «Windows opened: <b>0</b> of 365»: the counter is its own element, so the space after it is not glued and «0 ⏎ of» breaks at 320 px');
       await openStand(page, 5, { lang });
       expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, o)).toEqual([]);
+    });
+
+    test(`${lang.toUpperCase()}: the counter keeps its number with the next word, also after it changes (Б-21)`, async ({ page }) => {
+      const god = await openStand(page, 5, { lang });
+      const glued = () => page.locator('#cOpen').evaluate((b) => /^\u00a0/.test(b.nextSibling?.textContent ?? ''));
+      expect(await glued()).toBe(true);
+      const before = await page.locator('#cOpen').textContent();
+      await god.door(jan(5)).click();
+      await page.locator('#veil.on').waitFor();
+      await god.closeSheet();
+      await expect(page.locator('#cOpen')).not.toHaveText(before ?? '');
+      expect(await glued()).toBe(true);
     });
 
     test(`${lang.toUpperCase()}: an open window`, async ({ page }) => {
