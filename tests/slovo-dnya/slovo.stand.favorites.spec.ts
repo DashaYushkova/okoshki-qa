@@ -89,6 +89,53 @@ test.describe('Слово дня · favourites @e2e', () => {
     await expect(slovo.favCount).toHaveText('2');
   });
 
+  test('«Убрать» takes the sheet out of the saved favourites, «Вернуть» puts it back in date order', async ({ page }) => {
+    const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [3, 5] } });
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await slovo.press(slovo.unfav);
+    const saved = async () => [...((await readStorage(page, 'slovo-2027-fav', { stand: true })) as number[])].sort((a, b) => a - b);
+    await expect.poll(saved).toEqual([5]);
+    await slovo.press(slovo.unfav);
+    await expect.poll(saved).toEqual([3, 5]);
+    await slovo.press(slovo.viewBack);
+    await expect(slovo.favMinis.locator('.md')).toHaveText(['4 января', '6 января']);
+  });
+
+  test('a sheet taken out stays out after «Назад» and after a reload', async ({ page }) => {
+    const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [3, 5] } });
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await slovo.press(slovo.unfav);
+    await slovo.press(slovo.viewBack);
+    await expect(slovo.favMinis.locator('.md')).toHaveText(['6 января']);
+    await page.reload();
+    await expect(slovo.favCount).toHaveText('1');
+    expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toEqual([5]);
+  });
+
+  test('putting today’s sheet back lights its heart again', async ({ page }) => {
+    const slovo = await openStand(page, 5);
+    await slovo.press(slovo.fav);
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await slovo.press(slovo.unfav);
+    await slovo.press(slovo.unfav);
+    await slovo.press(slovo.viewBack);
+    await slovo.press(slovo.favClose);
+    await expect(slovo.fav).toHaveClass(/\bon\b/);
+    await expect(slovo.favCount).toHaveText('1');
+  });
+
+  test('EN: «Remove from favorites» and «Add back to favorites»', async ({ page }) => {
+    const slovo = await openStand(page, 9, { lang: 'en', seed: { 'slovo-2027-fav': [3] } });
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await expect(slovo.unfav).toHaveText('Remove from favorites');
+    await slovo.press(slovo.unfav);
+    await expect(slovo.unfav).toHaveText('Add back to favorites');
+  });
+
   test('removing today’s sheet from the list also clears its heart', async ({ page }) => {
     const slovo = await openStand(page, 5);
     await slovo.press(slovo.fav);
