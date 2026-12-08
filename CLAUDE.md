@@ -38,6 +38,10 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   up to date) and «Баги для исправления» (every new defect or test-stand request, numbered Б-…, under
   «Исправить»; anything that needs Dasha's decision under «Прояснить»; fixed ones move to «Исправлено»).
   Write them in Russian; never put calendar content in them.
+- Stand first, then production (Dasha, 8 Dec 2026): a change marked «только стенд» goes to `/test/` only. Run the
+  stand suites on it and write the result to the line «Стенд проверен: <commit> — зелёное/красное» in «Изменения для
+  тестов» (green = everything passes except known issues; red = new Б-… entries). Production follows only after
+  green (and Dasha's «да» where the entry says so); then check production and update the marker line.
 - **Commit messages are in English only, entirely**, including calendar names: A Year With Yourself
   («Год с собой»), Word of the Day («Слово дня»), Offline Saturdays («Офлайн-субботы»), Year in Review
   («Итоги года»). No Cyrillic anywhere in a message. A `commit-msg` hook (installed by `npm ci`) and the
