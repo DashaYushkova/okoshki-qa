@@ -65,6 +65,26 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await expect(hub.mineGod).toHaveText('Твой 2027: открыто 2 окна, с ответами 1.');
   });
 
+  test('from 2028 «Год с собой» counts the new year only, and lights only its windows', async ({ page }) => {
+    await page.clock.setSystemTime(at(2028, 3, 1));
+    const y28 = godState(2, 1);
+    const shift = (s: ReturnType<typeof godState>) => JSON.parse(JSON.stringify(s).replaceAll('2027-', '2028-'));
+    await seedStorage(page, { 'god-2027': godState(40, 30), 'god-2028': shift(y28), 'slovo-2027-fav': [1, 2] });
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.mineGod).toHaveText('Твой 2028: открыто 2 окна, с ответами 1.');
+    await expect(hub.picGod.locator('.doors i.on')).toHaveCount(2);
+    await expect(hub.mineSlovo).toHaveText('В избранном 2 листка.');
+  });
+
+  test('in 2027 a stray 2028 year is not counted', async ({ page }) => {
+    const shift = (s: ReturnType<typeof godState>) => JSON.parse(JSON.stringify(s).replaceAll('2027-', '2028-'));
+    await seedStorage(page, { 'god-2027': godState(3, 0), 'god-2028': shift(godState(9, 9)) });
+    const hub = new HubPage(page);
+    await hub.open();
+    await expect(hub.mineGod).toHaveText('Твой 2027: открыто 3 окна, с ответами 0.');
+  });
+
   test('lit windows in the card picture match the opened count', async ({ page }) => {
     await seedStorage(page, { 'god-2027': godState(7, 0) });
     const hub = new HubPage(page);

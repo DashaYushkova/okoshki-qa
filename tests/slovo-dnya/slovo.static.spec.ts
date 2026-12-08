@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { unscramble } from '../../src/utils/crypto';
-import { htmlLang, link, meta, swConst, swFiles, title } from '../../src/utils/html';
+import { htmlLang, link, meta, swConst, swFiles, title, parity } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
 
 const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
@@ -107,3 +107,20 @@ test.describe('Слово дня · static checks @seo @pwa', () => {
     }
   });
 });
+
+/**
+ * Stand ↔ production parity (Dasha, 8 Dec 2026): both pages run the same code, apart from the stand's own helpers
+ * (['F']). A function whose code differs is a change waiting for its release: listed by name in the report,
+ * never as code. Production must never have code the stand lacks (stand first, then production).
+ */
+test('Слово дня: the stand and production run the same code; what waits for its release is listed by name @parity', async ({ request }) => {
+  const [prodHtml, standHtml] = await Promise.all(['/slovo-dnya/', '/test/slovo-dnya/'].map(async (path) => {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    return res.text();
+  }));
+  const r = parity(prodHtml, standHtml, ['F']);
+  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
+  expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+});
+

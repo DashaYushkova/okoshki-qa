@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, IS_LIVE, PROD_ORIGIN } from '../../src/config/env';
-import { absoluteRefs, htmlLang, link, meta, title } from '../../src/utils/html';
+import { absoluteRefs, htmlLang, link, meta, title, parity } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
 
 /** HTTP-level checks of the hub: markup, social previews, install manifest, assets and hosting. */
@@ -124,3 +124,20 @@ test.describe('Hub · static checks @seo', () => {
     });
   });
 });
+
+/**
+ * Stand ↔ production parity (Dasha, 8 Dec 2026): both pages run the same code, apart from the stand's own helpers
+ * (['F']). A function whose code differs is a change waiting for its release: listed by name in the report,
+ * never as code. Production must never have code the stand lacks (stand first, then production).
+ */
+test('Главная: the stand and production run the same code; what waits for its release is listed by name @parity', async ({ request }) => {
+  const [prodHtml, standHtml] = await Promise.all(['/', '/test/'].map(async (path) => {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    return res.text();
+  }));
+  const r = parity(prodHtml, standHtml, ['F']);
+  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
+  expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+});
+

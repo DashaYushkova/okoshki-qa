@@ -74,9 +74,10 @@ export const KNOWN_BUGS = {
   'Б-22': {
     title: 'Hub: the window counts of «Coming soon» break after the number',
     where: 'prod',
-    approved: 'fixed on the stand (site 67bd7fc); stays in production until that release',
+    approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
   },
   'Б-26': {
+    // Dasha, 8 Dec 2026 21:08: «можно всё сейчас» — fix it now, before the release; so not approved for production
     title: '«Год с собой»: the focus drops to <body> when the open book is redrawn',
     where: 'stand+prod',
   },

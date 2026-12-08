@@ -30,7 +30,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
-- Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live`.
+- Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live @parity`.
+  `@parity` = stand ↔ production code comparison by function names (what waits for its release), never code.
 - A real defect found by the suite goes to `KNOWN_BUGS` in `src/data/known-issues.ts` + `docs/FINDINGS.md`,
   with a test that calls `knownBug('Б-…')` (from `src/fixtures/test.ts`) and flips when it is fixed. Dasha must
   know every known bug: only an entry with `approved` (her words and the date) lets a release through; an
