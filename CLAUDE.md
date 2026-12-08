@@ -31,6 +31,11 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live`.
 - A real defect found by the suite goes to `src/data/known-issues.ts` + `docs/FINDINGS.md` with a
   `test.fail()` test that flips when it is fixed. Do not weaken assertions to make a test green.
+- Hand-off with the site's code chat goes through two docs of the claude.ai Project «Адвент»:
+  «Изменения для тестов» (site changes to cover; keep its marker line «Автотесты учли всё до коммита»
+  up to date) and «Баги для исправления» (every new defect or test-stand request, numbered Б-…, under
+  «Исправить»; anything that needs Dasha's decision under «Прояснить»; fixed ones move to «Исправлено»).
+  Write them in Russian; never put calendar content in them.
 - **Commit messages are in English only, entirely**, including calendar names: A Year With Yourself
   («Год с собой»), Word of the Day («Слово дня»), Offline Saturdays («Офлайн-субботы»), Year in Review
   («Итоги года»). No Cyrillic anywhere in a message. A `commit-msg` hook (installed by `npm ci`) and the
