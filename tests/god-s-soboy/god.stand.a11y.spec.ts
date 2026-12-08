@@ -132,6 +132,8 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
   test('Tab and Shift+Tab stay inside the open book; closing it returns to «Открыть книгу»', async ({ page }) => {
     const god = await openStand(page, 3);
     await answerDoor(god, jan(1), 'ответ');
+    // the page redraws the book 400 ms after a save; let that happen before opening it (the redraw itself: Б-26 below)
+    await page.clock.runFor(500);
     await god.bookOpen.click();
     await page.locator('#bveil.on').waitFor();
     for (const key of ['Tab', 'Shift+Tab'])
@@ -142,5 +144,23 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
     await page.keyboard.press('Escape');
     await expect(god.bookOpen).toBeFocused();
     await expect(page.locator('[inert]')).toHaveCount(0);
+  });
+
+  // Б-26 (8 Dec 2026): when the open book is redrawn (another tab saves, or 400 ms after a save), its month buttons
+  // are made anew and the keyboard focus on one of them drops to <body>.
+  test('known issue: the focus stays in the open book when another tab saves (Б-26)', async ({ page, context }) => {
+    test.fail(true, 'Б-26: redrawing the book replaces the month buttons and the focus falls to <body>');
+    const god = await openStand(page, 3);
+    await answerDoor(god, jan(1), 'ответ');
+    await page.clock.runFor(500);
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    await page.locator('#bChips button').first().focus();
+    const other = await context.newPage();
+    await answerDoor(await openStand(other, 3), jan(2), 'другая вкладка');
+    await page.bringToFront();
+    await expect.poll(() => page.locator('#bChips button').count()).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    expect(await inside(page, '#bsheet')).toBe(true);
   });
 });

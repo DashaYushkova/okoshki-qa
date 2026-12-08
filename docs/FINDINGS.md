@@ -6,6 +6,11 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-26 («Год с собой», production and stand) — the focus drops to <body> when the open book is redrawn.**
+  The book's month buttons are rebuilt (`#bChips` innerHTML) on every redraw: when another tab saves, and 400 ms
+  after a save in this tab. A keyboard user on one of those buttons loses their place. Found 8 Dec 2026 as a flaky
+  Б-17 focus test; that test now lets the delayed redraw happen first. Test: "known issue: the focus stays in the
+  open book when another tab saves" in `god.stand.a11y.spec.ts`.
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
