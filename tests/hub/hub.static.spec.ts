@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, IS_LIVE, PROD_ORIGIN } from '../../src/config/env';
-import { absoluteRefs, htmlLang, link, meta, title, parity } from '../../src/utils/html';
+import { absoluteRefs, htmlLang, link, meta, title, parity, namedFunctions } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
 
 /** HTTP-level checks of the hub: markup, social previews, install manifest, assets and hosting. */
@@ -139,5 +139,19 @@ test('Главная: the stand and production run the same code; what waits for
   const r = parity(prodHtml, standHtml, ['F']);
   test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
   expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+});
+
+test('Главная: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity', async ({ request }) => {
+  for (const path of ['/', '/en/']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    const body = await res.text();
+    expect(body.includes('/test/'), `${path}: a link to the stands`).toBe(false);
+    expect(/Тестовый стенд|Test stand/.test(body), `${path}: the stand badge`).toBe(false);
+    expect(/['"]test:['"]/.test(body), `${path}: the stands' storage prefix`).toBe(false);
+    expect(/<meta[^>]+noindex/i.test(body), `${path}: noindex`).toBe(false);
+    const fns = namedFunctions(body);
+    for (const helper of ['F']) expect(fns.has(helper), `${path}: the stand helper ${helper}()`).toBe(false);
+  }
 });
 

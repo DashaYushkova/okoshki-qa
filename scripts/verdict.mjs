@@ -18,7 +18,8 @@ function walk(suite, titles) {
       const ann = [...(t.annotations ?? []), ...t.results.flatMap((r) => r.annotations ?? [])];
       const envAnn = ann.find((a) => a.type === 'env')?.description;
       const file = spec.file ?? '';
-      const envs = (envAnn || (/\.stand\.|stand\.spec/.test(file) || /\bstands?\b|стенд/i.test(spec.title) ? 'stand' : 'prod')).split('+');
+      const byTitle = /\bproduction\b/i.test(spec.title) && !/same code/i.test(spec.title) ? 'prod' : /\bstands?\b|стенд/i.test(spec.title) ? 'stand' : 'prod';
+      const envs = (envAnn || (/\.stand\.|stand\.spec/.test(file) ? 'stand' : byTitle)).split('+');
       const folder = file.split('/').at(-2) ?? '';
       const cal = NAMES[folder] ?? folder;
       const title = [...titles, spec.title].filter(Boolean).join(' › ');

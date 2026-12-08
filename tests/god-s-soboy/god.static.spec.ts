@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { unscramble } from '../../src/utils/crypto';
-import { htmlLang, link, meta, swConst, swFiles, title, parity } from '../../src/utils/html';
+import { htmlLang, link, meta, swConst, swFiles, title, parity, namedFunctions } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
 
 const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
@@ -111,5 +111,19 @@ test('Год с собой: the stand and production run the same code; what wai
   const r = parity(prodHtml, standHtml, ['F']);
   test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
   expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+});
+
+test('Год с собой: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity', async ({ request }) => {
+  for (const path of ['/god-s-soboy/', '/god-s-soboy/en/', '/god-s-soboy/sw.js']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    const body = await res.text();
+    expect(body.includes('/test/'), `${path}: a link to the stands`).toBe(false);
+    expect(/Тестовый стенд|Test stand/.test(body), `${path}: the stand badge`).toBe(false);
+    expect(/['"]test:['"]/.test(body), `${path}: the stands' storage prefix`).toBe(false);
+    expect(/<meta[^>]+noindex/i.test(body), `${path}: noindex`).toBe(false);
+    const fns = namedFunctions(body);
+    for (const helper of ['F']) expect(fns.has(helper), `${path}: the stand helper ${helper}()`).toBe(false);
+  }
 });
 
