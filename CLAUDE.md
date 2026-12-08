@@ -33,7 +33,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live @parity`.
   `@parity` = stand ↔ production code comparison by function names (what waits for its release), never code.
 - A real defect found by the suite goes to `KNOWN_BUGS` in `src/data/known-issues.ts` + `docs/FINDINGS.md`,
-  with a test that calls `knownBug('Б-…')` (from `src/fixtures/test.ts`) and flips when it is fixed. Dasha must
+  with a test that wraps only the assertion showing the bug in `expectKnownBug('Б-…', …)` (from `src/fixtures/test.ts`):
+  everything else in that test is an ordinary check, and the test fails with «looks fixed» the day the bug is fixed. Dasha must
   know every known bug: only an entry with `approved` (her words and the date) lets a release through; an
   unapproved one keeps the CI verdict red. Do not weaken assertions to make a test green.
 - CI (Dasha, 8 Dec 2026): a site push runs the test folders of what changed on every device; the night run and

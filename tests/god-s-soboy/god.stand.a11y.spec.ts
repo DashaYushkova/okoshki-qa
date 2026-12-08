@@ -1,4 +1,4 @@
-import { test, expect, knownBug } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { horizontalOverflow, smallTapTargets } from '../../src/utils/layout';
 import { answerDoor, jan, openStand } from './helpers';
@@ -149,7 +149,6 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
   // Б-26 (8 Dec 2026): when the open book is redrawn (another tab saves, or 400 ms after a save), its month buttons
   // are made anew and the keyboard focus on one of them drops to <body>.
   test('known issue: the focus stays in the open book when another tab saves (Б-26)', async ({ page, context }) => {
-    knownBug('Б-26'); // redrawing the book replaces the month buttons and the focus falls to <body>
     const god = await openStand(page, 3);
     await answerDoor(god, jan(1), 'ответ');
     await page.clock.runFor(500);
@@ -161,6 +160,8 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
     await page.bringToFront();
     await expect.poll(() => page.locator('#bChips button').count()).toBeGreaterThan(0);
     await page.waitForTimeout(300);
-    expect(await inside(page, '#bsheet')).toBe(true);
+    await expect(page.locator('#bveil.on')).toBeVisible();
+    // Б-26: redrawing the book replaces the month buttons and the focus falls to <body>
+    await expectKnownBug('Б-26', () => { return inside(page, '#bsheet').then((x) => expect(x).toBe(true)); });
   });
 });

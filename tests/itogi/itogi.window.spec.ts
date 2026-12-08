@@ -1,4 +1,4 @@
-import { test, expect, knownBug } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { at } from '../../src/utils/dates';
 import { doorStates, openItogi, SPOILER_SAFE } from './helpers';
 
@@ -77,26 +77,32 @@ test.describe('Итоги · a window @e2e', () => {
   });
 
   test('known issue: Tab stays inside an open window', async ({ page }) => {
-    knownBug('П-2'); // the window is aria-modal, but Tab walks on to the page behind the veil (doors, switches, links)
     const it = await openItogi(page, DAY);
     await it.openDoor(1);
-    for (let i = 0; i < 25; i++) {
-      await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet'))).toBe(true);
-    }
+    await expect(page.locator('#sheet')).toBeVisible();
+    // П-2: the window is aria-modal, but Tab walks on to the page behind the veil (doors, switches, links)
+    await expectKnownBug('П-2', async () => {
+      for (let i = 0; i < 25; i++) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => !!document.activeElement?.closest('#sheet'))).toBe(true);
+      }
+    });
   });
 
   test('known issue: Tab stays inside the open book', async ({ page }) => {
-    knownBug('П-2'); // the book is aria-modal, but Tab walks on to the page behind it
     const it = await openItogi(page, DAY);
     await it.openDoor(1);
     await page.locator(ANSWER).first().fill('ответ');
     await page.keyboard.press('Escape');
     await it.bookOpen.click();
-    for (let i = 0; i < 12; i++) {
-      await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('#bsheet'))).toBe(true);
-    }
+    await expect(page.locator('#bsheet')).toBeVisible();
+    // П-2: the book is aria-modal, but Tab walks on to the page behind it
+    await expectKnownBug('П-2', async () => {
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => !!document.activeElement?.closest('#bsheet'))).toBe(true);
+      }
+    });
   });
 });
 

@@ -34,8 +34,12 @@ function walk(suite, titles) {
         const add = (m) => m.set(key, [...(m.get(key) ?? []), t.projectName]);
         if (t.status === 'unexpected') add(o.failed);
         else if (t.status === 'flaky') add(o.flaky);
-        else if (t.expectedStatus === 'failed' && last === 'failed')
-          for (const b of bugs) (approved.has(b) ? o.knownApproved : o.knownUnapproved).add(b);
+        else {
+          // a known bug is present when its pinned check failed (expectKnownBug) or, for an old-style test.fail, the test failed as expected
+          const present = ann.filter((a) => a.type === 'known-bug-present').map((a) => a.description);
+          if (t.expectedStatus === 'failed' && last === 'failed') present.push(...bugs);
+          for (const b of new Set(present)) (approved.has(b) ? o.knownApproved : o.knownUnapproved).add(b);
+        }
       }
     }
   }

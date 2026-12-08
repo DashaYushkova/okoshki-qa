@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окошки · как мы тестируем</title>
+<meta name="claude:search" content="Схема процесса тестирования сайта календарей: путь правки от идеи через тестовый стенд к проду, где и когда запускаются автотесты, кто что делает и где нужно решение владельца. Горизонтальная лента шагов, таблица стенд и прод, правила уведомлений и известных багов. Похоже на шпаргалку по релизному процессу.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm cheat sheet for the owner of a small advent-calendar site
+   IDEA: a row of lit calendar windows: each step of a change is a window that lights up in turn
+   PICTURE: the horizontal path from idea to production, windows with owners, two gates
+   COLOUR and TYPE: night violet ground of the site, warm window light as accent; Playfair titles, Golos text
+   LAYOUT: path first, then four plain panels: where, when, who decides, notifications and known bugs */
+:root{color-scheme:light dark;--bg:light-dark(#f6f2fb,#17122a);--card:light-dark(#fff,#221a3d);--ink:light-dark(#1f1733,#efe9fb);--soft:light-dark(#5b5172,#b9aed3);--line:light-dark(#e2d9f0,#372c5c);--vio:light-dark(#5b3f9c,#b49cf2);--glow:light-dark(#f2b33a,#ffcf5c);--glowbg:light-dark(#fff3d6,#3a2f19);--me:light-dark(#c0397a,#ff8cc4);--mebg:light-dark(#fde6f1,#3d1a2e);--dev:light-dark(#2563c9,#8cb6ff);--devbg:light-dark(#e3edfc,#16264a);--qa:light-dark(#1f7a4d,#7fd6a6);--qabg:light-dark(#e2f4ea,#16352a);--ci:light-dark(#555,#c9c3d6);--cibg:light-dark(#efedf2,#2b2638);--red:light-dark(#b3261e,#ff9a8f);--redbg:light-dark(#fde7e4,#3e1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Playfair Display",Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(22px,3vw,28px);margin-bottom:14px}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.muted{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:end;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.me{background:var(--mebg);color:var(--me)}.dev{background:var(--devbg);color:var(--dev)}.qa{background:var(--qabg);color:var(--qa)}.ci{background:var(--cibg);color:var(--ci)}
+</style>
+<header class="band top">
+  <div><h1>Как мы тестируем Окошки</h1><p class="muted" style="margin:8px 0 0">Сначала стенд, потом прод. В прод не уходит ничего, пока стенд не зелёный.</p></div>
+  <div class="legend"><span class="tag me">Даша</span><span class="tag dev">чат с кодом</span><span class="tag qa">чат автотестов</span><span class="tag ci">CI GitHub</span></div>
+</header>
+
+<style>
+.path{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px}
+.win{flex:0 0 190px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.win::after{content:"→";position:absolute;right:-12px;top:22px;color:var(--soft);font-size:16px}
+.win:last-child::after{content:none}
+.win b{display:block;font-size:15px;margin:8px 0 4px}
+.win p{margin:0;font-size:14px;color:var(--soft)}
+.win.gate{background:var(--glowbg);border-color:var(--glow)}
+.win.lit{box-shadow:0 0 0 2px var(--glow) inset}
+.n{font:700 13px/1 "Golos Text";color:var(--soft)}
+.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.side div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+.side .red{background:var(--redbg);border-color:transparent;color:var(--red)}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}}
+.nav{display:flex;gap:8px;margin-top:4px}
+.nav button{font:600 14px "Golos Text";min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.nav button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+</style>
+<section class="band" aria-labelledby="pathH">
+  <h2 id="pathH">Путь правки: от идеи до прода</h2>
+  <div class="path" id="path" tabindex="0" aria-label="Шаги, листаются в сторону">
+    <div class="win"><span class="n">1</span> <span class="tag me">Даша</span><b>Идея или баг</b><p>Пишешь в любой чат: что нужно и как.</p></div>
+    <div class="win"><span class="n">2</span> <span class="tag qa">QA</span><b>Задача Б-…</b><p>Запись в «Баги для исправления». Для бага сразу тест, который его ловит.</p></div>
+    <div class="win"><span class="n">3</span> <span class="tag dev">DEV</span><b>Правка на стенде</b><p>Только okoshki.space/test/. Запись «только стенд» в «Изменения для тестов».</p></div>
+    <div class="win"><span class="n">4</span> <span class="tag ci">CI</span><b>Тесты стенда</b><p>Сразу после пуша: затронутые календари на всех 15 устройствах.</p></div>
+    <div class="win lit"><span class="n">5</span> <span class="tag qa">QA</span><b>Вердикт стенда</b><p>Новые тесты на правку, «зелёное» или «красное» в документ и в файл для замка.</p></div>
+    <div class="win gate"><span class="n">6</span> <span class="tag me">Даша</span><b>Твоё «да»</b><p>Смотришь стенд, если запись просит. Решаешь про известные баги.</p></div>
+    <div class="win"><span class="n">7</span> <span class="tag dev">DEV</span><b>Перенос в прод</b><p>Та же правка в копию прода.</p></div>
+    <div class="win gate"><span class="n">8</span> <span class="tag ci">замок</span><b>Есть «зелёное»?</b><p>Нет — прод не публикуется (Б-27, в работе у DEV).</p></div>
+    <div class="win"><span class="n">9</span> <span class="tag ci">CI</span><b>Проверка прода</b><p>Короткая проверка, затем QA переводит баги в «Исправлено».</p></div>
+  </div>
+  <div class="nav"><button type="button" id="prev" aria-label="Назад по шагам">←</button><button type="button" id="next" aria-label="Вперёд по шагам">→</button></div>
+  <div class="side">
+    <div class="red"><b>Красное на шаге 5</b> → QA записывает новые Б-…, DEV чинит, снова шаг 3.</div>
+    <div><b>Сломан сам тест, а не сайт</b> → QA чинит тест, не ослабляя проверку, и перезапускает набор. Пока не починен, вердикта нет.</div>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-top:1px solid var(--line)}
+th{font-size:14px;color:var(--soft);font-weight:600;border-top:0}
+td:first-child{font-weight:600;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:600}.stack td:empty{display:none}}
+</style>
+<section class="band" aria-labelledby="whereH">
+  <h2 id="whereH">Где что проверяем</h2>
+  <p class="muted" style="margin-top:0">Код один, но в двух копиях. Стенд доказывает, что код правильный; прод — что он доехал и с настоящими данными всё в порядке. Настоящие тексты — секрет, поэтому на проде окна не открываются.</p>
+  <table class="stack">
+    <thead><tr><th>Календарь</th><th>Стенд (заглушки, своё время)</th><th>Прод (настоящие данные)</th></tr></thead>
+    <tbody>
+      <tr><td>Главная</td><td>ссылки на стенды, счётчики по данным стендов, переносы</td><td>почти всё: статусы, ссылки, переносы, приватность, поддержка, снимки</td></tr>
+      <tr><td>Год с собой</td><td>всё поведение: окна, ответы, книга, письма, напоминание, копия, год целиком</td><td>только «до запуска»: отсчёт, окна закрыты</td></tr>
+      <tr><td>Слово дня</td><td>отрывание, избранное, стили, звук, копирование</td><td>обложка, полночь 1 января; 365 листков помещаются (CI, только даты)</td></tr>
+      <tr><td>Субботы</td><td>рейсы, багаж, журнал, табло</td><td>только «до первой субботы»</td></tr>
+      <tr><td>Итоги года</td><td>что стенд отдельный и не трогает настоящие ответы</td><td>основной набор, без текста: классы и счётчики</td></tr>
+      <tr><td>Сверка</td><td colspan="2">код стенда и прода сравнивается по названиям функций: список «есть на стенде, ещё нет в проде» в каждом прогоне</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{margin:0 0 8px;font-size:17px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0}
+.when{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px;margin:0}
+.when dt{font-weight:600;white-space:nowrap}.when dd{margin:0;color:var(--soft)}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}.when{grid-template-columns:minmax(0,1fr)}.when dd{margin-bottom:6px}}
+.bug{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.bug:first-of-type{border-top:0}
+.st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.ok{background:var(--qabg);color:var(--qa)}.block{background:var(--redbg);color:var(--red)}
+</style>
+<section class="band grid2" aria-label="Когда запускаются тесты, решения, уведомления">
+  <div class="card">
+    <h3>Когда запускаются тесты</h3>
+    <dl class="when">
+      <dt>Пуш сайта</dt><dd>затронутые календари, все 15 устройств</dd>
+      <dt>Ночь, 05:17</dt><dd>всё: стенды и прод, 15 устройств, настоящие данные, снимки</dd>
+      <dt>Сторож, 30 мин</dt><dd>только если вышла непроверенная выкладка</dd>
+      <dt>Пуш тестов</dt><dd>только изменённые тесты, 2 устройства</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Где нужно твоё решение</h3>
+    <ul>
+      <li>новая фича, дизайн, тексты</li>
+      <li>«да» после стенда, когда запись просит</li>
+      <li>можно ли известному багу побыть в проде</li>
+      <li>только твои кнопки: настройки GitHub (Pages для замка), аварийный обход</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Уведомления от GitHub</h3>
+    <ul>
+      <li><b>🔴 СТЕНД · …</b> — упало на стенде (метка stand)</li>
+      <li><b>🔴 ПРОД · …</b> — упало в проде (метка prod)</li>
+      <li>в заголовке календарь и сколько упало; закрывается само с ✅, когда снова зелёное</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Известные баги</h3>
+    <p class="muted" style="margin:0 0 8px;font-size:14px">Тест такого бага «падает по плану» и не краснеет. Не блокирует только одобренный тобой. Когда баг чинят, тест сам краснеет — и становится обычной проверкой.</p>
+    <div class="bug"><span class="st ok">одобрен</span><span><b>П-2</b> · Итоги: Tab уходит за окно — до февраля 2027</span></div>
+    <div class="bug"><span class="st ok">одобрен</span><span><b>Б-22</b> · главная: «52 ⏎ windows» — до релиза</span></div>
+    <div class="bug"><span class="st block">блокирует</span><span><b>Б-26</b> · Год с собой: фокус в книге — чинить сейчас</span></div>
+  </div>
+</section>
+
+<footer class="band muted" style="font-size:14px;padding-top:0">Обновлено 8 декабря 2026. Источник правды — документы проекта «Адвент»: «Изменения для тестов» и «Баги для исправления».</footer>
+
+<script>
+{
+  const path = document.getElementById('path');
+  const step = () => (path.querySelector('.win')?.getBoundingClientRect().width || 190) + 10;
+  document.getElementById('prev').addEventListener('click', () => path.scrollBy({ left: -step(), behavior: 'smooth' }));
+  document.getElementById('next').addEventListener('click', () => path.scrollBy({ left: step(), behavior: 'smooth' }));
+  path.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { path.scrollBy({ left: step() }); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { path.scrollBy({ left: -step() }); e.preventDefault(); }
+  });
+  new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; } }).observe(document, { childList: true, subtree: true });
+  for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; c.dataset.l = c.closest('table').rows[0].cells[i]?.textContent || ''; }
+}
+</script>
+</body>
+</html>

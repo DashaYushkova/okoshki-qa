@@ -57,10 +57,10 @@ export const isDeclaredAnalytics = (url: string) =>
 
 /**
  * Every known site bug a test expects to fail (Dasha, 8 Dec 2026: she must know each one, and only the ones she
- * approved for production may stay without blocking a release). A test marks itself with `knownBug(id)` from
- * src/fixtures/test.ts: it runs as an expected failure ("failed, but known") and carries a `known-bug` annotation.
- * The CI verdict (scripts/verdict.mjs) lets an expected failure through only when its entry has `approved`;
- * an expected failure of an unapproved bug keeps the verdict red. Keep `approved` to what Dasha said, with the date.
+ * approved for production may stay without blocking a release). A test checks it with `expectKnownBug(id, check)` from
+ * src/fixtures/test.ts (`expectKnownBug`), around the one assertion that shows the bug; a present bug is noted
+ * with a `known-bug-present` annotation. The CI verdict (scripts/verdict.mjs) lets a present bug through only when
+ * its entry has `approved`; an unapproved one keeps the verdict red. Keep `approved` to what Dasha said, with the date.
  * Remove the entry once the bug is fixed and its test is a regular check.
  */
 export type KnownBug = { title: string; where: 'stand' | 'prod' | 'stand+prod'; approved?: string };

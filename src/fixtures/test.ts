@@ -62,15 +62,25 @@ export function envOf(urls: Iterable<string>): string {
 }
 
 /**
- * A known site bug (src/data/known-issues.ts → KNOWN_BUGS): the test is expected to fail while the bug is there
- * and starts "unexpectedly passing" the day it is fixed. Call it first thing in the test.
+ * A known site bug (src/data/known-issues.ts → KNOWN_BUGS), checked at exactly one place (Dasha, 8 Dec 2026:
+ * an expected failure must not hide another one). Everything else in the test is an ordinary check and fails the
+ * test as usual. `check` holds only the assertion that shows the bug:
+ *  - it fails  → the bug is still there: the test passes, with a `known-bug-present` note for the CI verdict
+ *    (an unapproved bug keeps the verdict red);
+ *  - it passes → the bug looks fixed: the test fails and says so, so the check is turned into a regular one.
  */
-export function knownBug(id: KnownBugId, condition = true) {
-  if (!condition) return;
+export async function expectKnownBug(id: KnownBugId, check: () => Promise<void> | void) {
   const bug: { title: string; approved?: string } = KNOWN_BUGS[id];
-  test.info().annotations.push({ type: 'known-bug', description: id });
-  if (bug.approved) test.info().annotations.push({ type: 'known-bug-approved', description: `${id}: ${bug.approved}` });
-  test.fail(true, `${id}: ${bug.title}`);
+  const info = test.info();
+  info.annotations.push({ type: 'known-bug', description: id });
+  if (bug.approved) info.annotations.push({ type: 'known-bug-approved', description: `${id}: ${bug.approved}` });
+  try {
+    await check();
+  } catch {
+    info.annotations.push({ type: 'known-bug-present', description: id });
+    return;
+  }
+  throw new Error(`${id} looks fixed: its check passed. Make it a regular check and remove ${id} from KNOWN_BUGS.`);
 }
 
 export const test = base.extend<Fixtures & Options>({

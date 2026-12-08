@@ -95,8 +95,8 @@ Highlights:
   downloads parsed and validated (`.json`, `.md`, `.ics` per RFC 5545 basics), clipboard captured in
   every engine, `Escape`/backdrop/focus-return checks for every dialog.
 - **Known issues pattern.** Real defects found by the suite are filtered out of general checks and get
-  their own test marked with `knownBug('Б-…')`, so the run stays green, still catches *new* problems, and flips
-  to "unexpectedly passed" the day a defect is fixed. Each one is listed in `KNOWN_BUGS`; only the ones the
+  their own test whose one bug-showing assertion is wrapped in `expectKnownBug('Б-…', …)`: any other failure in
+  that test still fails it, and the day a defect is fixed the test fails with «looks fixed». Each one is listed in `KNOWN_BUGS`; only the ones the
   owner approved for production let a release through. See [docs/FINDINGS.md](docs/FINDINGS.md).
 - **No brittle waits.** Web-first assertions, `expect.poll`, frozen clocks and `reducedMotion` instead of
   sleeps; a fixture fails any test whose page logs a JavaScript error.
