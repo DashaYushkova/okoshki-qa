@@ -77,16 +77,14 @@ export const KNOWN_BUGS = {
     approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
   },
   'Б-28': {
+    // Dasha, 8 Dec 2026 23:05: «Б-28 чинить надо» — fix it before the release; so not approved for production
     title: '«Слово дня»: Escape does not close the favourites, a sheet opened from them or the style sheet',
     where: 'stand+prod',
   },
   'Б-30': {
+    // Dasha, 8 Dec 2026 23:06: «Б-30 тоже чинить» — fix it before the release; so not approved for production
     title: '«Год с собой»: the focus falls to <body> when another tab erases the last answer while the book is open',
     where: 'stand+prod',
-  },
-  'Б-31': {
-    title: '«Слово дня» stand: the stand panel covers the catch-up button on short screens',
-    where: 'stand',
   },
 } satisfies Record<string, KnownBug>;
 

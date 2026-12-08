@@ -74,4 +74,30 @@ test.describe('Итоги · stand /test/itogi/ @e2e', () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await expect.poll(names).toEqual(['itogi-vN', 'test-itogi-vN']);
   });
+
+  // site c376e81 (stand only): soft light scrollbars in the window on a computer with a mouse; phones keep their own.
+  // Read from computed styles and style rules only, never from the window's text.
+  test('the open window has soft light scrollbars with a mouse, and keeps the system ones on touch', async ({ page }, testInfo) => {
+    const it = await openStandItogi(page);
+    await it.openDoor(1);
+    await expect(page.locator('#veil.on')).toHaveCount(1);
+    const fine = await page.evaluate(() => matchMedia('(hover:hover) and (pointer:fine)').matches);
+    // the window itself, and its text fields when window 1 has any
+    const schemes = await page.evaluate(() => Array.from(document.querySelectorAll('.sheet, .sheet textarea')).map((e) => getComputedStyle(e).colorScheme));
+    expect(schemes.length).toBeGreaterThan(0);
+    if (fine) expect(new Set(schemes), testInfo.project.name).toEqual(new Set(['light']));
+    else expect(schemes, testInfo.project.name).not.toContain('light');
+    const thumb = await page.evaluate(() => {
+      const out: string[] = [];
+      const walk = (rules: CSSRuleList) => {
+        for (const r of Array.from(rules)) {
+          if (r instanceof CSSStyleRule) { if (r.selectorText.includes('.sheet::-webkit-scrollbar-thumb') && !r.selectorText.includes(':hover')) out.push(r.style.borderRadius); }
+          else if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules);
+        }
+      };
+      for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch { /* cross-origin sheet */ } }
+      return out;
+    });
+    expect(thumb).toEqual(['8px']);
+  });
 });

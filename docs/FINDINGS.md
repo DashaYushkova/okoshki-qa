@@ -9,20 +9,13 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 - **Б-28 («Слово дня», production and stand) — Escape does not close the favourites, a sheet opened from them or
   the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
-  only). Found 8 Dec 2026 in the full interaction audit. Tests: "known issue: Escape closes …" in
+  only). Found 8 Dec 2026 in the full interaction audit. Dasha, 8 Dec 2026 23:05: fix it before the release. Tests: "known issue: Escape closes …" in
   `slovo.stand.interactions.spec.ts`.
-- **Б-31 («Слово дня» stand only) — the stand panel covers the catch-up button on short screens.** On 1280×720
-  and 320×568 the panel `#sStand` (site 4b317a2) hides the lower 12 px of «ещё N листков до сегодня · перейти сразу»,
-  and a click in its middle lands on the panel. Found 8 Dec 2026 by the full stand run. Test: "known issue: the panel
-  covers no control of the calendar" in `slovo.stand.panel.spec.ts`; until the fix the catch-up steps in the
-  gestures and tearing suites press the button with the keyboard.
-- **Gap, stand request Б-32 («Офлайн-субботы»):** «Записка из прошлой субботы» (`prevNote`) shows only after a
-  surprise flagged `note`; no stand placeholder has the flag, so the path is untested until the stand gets one.
 - **Б-30 («Год с собой», production and stand) — the focus falls to <body> when the last answer is erased in
   another tab while the book is open.** The book closes as designed and gives the focus to «Открыть книгу», but that
   button is disabled by then (no answers left), so the focus lands nowhere. Keyboard only, rare. Found 8 Dec 2026
   while covering the Б-26 fix. Test: "known issue: the focus stays on the page when the last answer is erased in
-  another tab" in `god.stand.a11y.spec.ts`.
+  another tab" in `god.stand.a11y.spec.ts`. Dasha, 8 Dec 2026 23:06: fix it before the release.
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
@@ -47,6 +40,12 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **8 Dec 2026 — Б-31 and Б-32 on the stands (site fcc304e):** the «Слово дня» stand panel leaves room for the
+  catch-up button and the hint (Paper and Neon, 1280×720 to 320×568; a mouse click works again, the catch-up steps
+  click again); flight 01's placeholder surprise carries the note mark, so «Записка из прошлой субботы» is covered
+  (`subboty.stand.note.spec.ts`: before take-off and in flight, gone after landing, RU / EN, no answer or a blank
+  one, no mark, plain text, end to end). Site c376e81 (stand only): soft light scrollbars in the «Итоги» stand
+  window with a mouse, checked through computed styles and style rules.
 - **8 Dec 2026 — Б-26 on the stand (site f3a840a), production after the release:** when the open book of «Год с
   собой» is redrawn (another tab saves, 400 ms after a save here, a month chosen with the keyboard), the focus stays
   on the button of the same month; if that month is gone, on the chosen month. Tests in `god.stand.a11y.spec.ts`

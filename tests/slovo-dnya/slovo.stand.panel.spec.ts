@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -78,24 +78,34 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
     expect(bar!.y + bar!.height).toBeLessThanOrEqual(p!.y + 1);
   });
 
-  // Б-31 (8 Dec 2026): on short screens (a 1280×720 laptop, 320×568) the panel covers the lower edge of
-  // «ещё N листков до сегодня · перейти сразу», and a tap in its middle lands on the panel.
-  test('known issue: the panel covers no control of the calendar (Б-31)', async ({ page }) => {
-    const covered: string[] = [];
-    for (const [w, h] of [[1280, 720], [1440, 900], [390, 844], [320, 568], [768, 1024]] as const) {
-      await page.setViewportSize({ width: w, height: h });
-      await openStand(page, 31, { idx: 0 }); // the catch-up button is on
-      await expect(page.locator('#catch')).toHaveClass(/\bon\b/);
-      for (const sel of ['#catch', '#back', '#favs', '#thm', '#snd', '#home']) {
-        const hit = await page.locator(sel).evaluate((e) => {
-          const b = e.getBoundingClientRect();
-          if (!b.width || !b.height) return true;
-          const at = (y: number) => { const t = document.elementFromPoint(b.left + b.width / 2, y); return !!t && (t === e || e.contains(t)); };
-          return at(b.top + b.height / 2) && at(b.bottom - 2);
-        });
-        if (!hit) covered.push(`${w}×${h} ${sel}`);
+  // Б-31 (fixed on the stand 8 Dec 2026, site fcc304e): on short screens (a 1280×720 laptop, 320×568) the panel
+  // covered the lower edge of «ещё N листков до сегодня · перейти сразу». Paper and Neon (whose hint sits lower).
+  for (const theme of ['paper', 'neon'] as const)
+    test(`the panel covers no control of the calendar, ${theme} (fixed 8 Dec 2026, Б-31)`, async ({ page }) => {
+      const covered: string[] = [];
+      for (const [w, h] of [[1280, 720], [1440, 900], [390, 844], [320, 568], [768, 1024]] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await openStand(page, 31, { idx: 0, seed: { 'slovo-theme': JSON.stringify(theme) } }); // the catch-up button is on
+        await expect(page.locator('#catch')).toHaveClass(/\bon\b/);
+        for (const sel of ['#catch', '#back', '#favs', '#thm', '#snd', '#home']) {
+          const hit = await page.locator(sel).evaluate((e) => {
+            const b = e.getBoundingClientRect();
+            if (!b.width || !b.height) return true;
+            const at = (y: number) => { const t = document.elementFromPoint(b.left + b.width / 2, y); return !!t && (t === e || e.contains(t)); };
+            return at(b.top + b.height / 2) && at(b.bottom - 2);
+          });
+          if (!hit) covered.push(`${w}×${h} ${sel}`);
+        }
       }
-    }
-    await expectKnownBug('Б-31', () => expect(covered).toEqual([]));
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme === 'neon' ? '#12052a' : '#d9ccbb'); // the style really applied
+      expect(covered).toEqual([]);
+    });
+
+  test('a mouse click on «перейти сразу» works on a 1280×720 laptop (Б-31)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const slovo = await openStand(page, 31, { idx: 0 });
+    await slovo.press(slovo.catchUp);
+    await expect(slovo.date.locator('.n')).toHaveText('31');
+    await expect(slovo.catchUp).not.toHaveClass(/\bon\b/);
   });
 });
