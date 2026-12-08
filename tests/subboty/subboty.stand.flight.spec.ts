@@ -178,6 +178,69 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.app.locator('.dots i.on')).toHaveCount(1);
   });
 
+  // Since 8 Dec 2026 a flight with take-off and landing counts as landed even if the logbook stays empty:
+  // the person really was offline that day. A flight that took off and never landed stays cancelled.
+  test('a landed flight with an empty logbook is «ПРИБЫЛ» and counts its hours', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(6); // the stand moves in 3-hour steps
+    await s.button('Посадка').click();
+    await s.addHours(42); // Monday 10:00, the window is closed and nothing was written
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('6 чНалёт без сети');
+    await expect(s.app.locator('.figs')).toContainText('1 из 1');
+    await expect(s.app.locator('.figs')).toContainText('6 чСамый долгий рейс');
+    await expect(s.app).toContainText('Мои посадочные талоны · 1');
+    // its card: the pass with the stamp and the times, and an empty logbook
+    await s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i }).click();
+    const card = page.getByRole('dialog', { name: 'Рейс 01' });
+    await expect(card.locator('.stamp').first()).toHaveText('ПРИБЫЛ');
+    await expect(card).toContainText('10:00');
+    await expect(card).toContainText('16:00');
+    await expect(card.locator('.ans div')).toHaveCount(0);
+  });
+
+  test('after landing the logbook can still be filled in until the end of Sunday', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(6);
+    await s.button('Посадка').click();
+    await s.addHours(24); // Sunday 16:00
+    await s.tab('Рейс').click();
+    await s.button(/Поднять шторку/).click();
+    await expect(s.app.locator('#ta')).toBeVisible();
+  });
+
+  test('a landed flight shows «ПРИБЫЛ» on the Board right after landing, logbook or not', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+  });
+
+  test('a flight that took off and never landed stays cancelled, without hours', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(48); // Monday 10:00
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ОТМЕНЁН/i })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('0 из 1');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 1');
+  });
+
+  test('«Ещё в полёте?» after landing takes «ПРИБЫЛ» back', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 В ПОЛЁТЕ/i })).toBeVisible();
+  });
+
   test('a cancelled flight is shown after Monday 4:00 if the Saturday was skipped', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.addHours(42); // Saturday 10:00 → Monday 04:00, when the window closes

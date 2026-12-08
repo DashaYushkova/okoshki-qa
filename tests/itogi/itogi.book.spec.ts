@@ -22,10 +22,7 @@ async function answerWindow1(page: Page, it: Awaited<ReturnType<typeof openItogi
   await expect(page.locator('#veil.on')).toHaveCount(0);
 }
 
-/**
- * Desktop path: no share sheet, the file downloads. Returns the name the page gives the file (the link's
- * `download` attribute: test browsers turn a Cyrillic file name into "download") and its bytes, in memory only.
- */
+/** Desktop path: no share sheet, the file downloads. Returns the name the page gives the file, the name the browser saves it under, and its bytes (in memory only). */
 async function downloadBook(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __dlNames: string[] };
@@ -40,7 +37,7 @@ async function downloadBook(page: Page) {
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), page.locator('#bPdf').click()]);
   const path = await dl.path();
   const name = await page.evaluate(() => (window as unknown as { __dlNames: string[] }).__dlNames.at(-1) ?? '');
-  return { name, bytes: path ? await readFile(path) : Buffer.alloc(0) };
+  return { name, saved: dl.suggestedFilename(), bytes: path ? await readFile(path) : Buffer.alloc(0) };
 }
 const pages = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
 
@@ -87,12 +84,14 @@ test.describe('Итоги · the book as a PDF @e2e', () => {
     await expect(it.answered).toHaveText('0');
   });
 
-  test('with window 1 answered, a real PDF downloads, named for the year, with a cover and a page for the day', async ({ page }) => {
+  test('with window 1 answered, a real PDF downloads as itogi-2026-book.pdf, with a cover and a page for the day', async ({ page }) => {
     await noShareSheet(page);
     const it = await openItogi(page, at(2026, 12, 8));
     await answerWindow1(page, it);
-    const { name, bytes } = await downloadBook(page);
-    expect(name).toMatch(/ 2026\.pdf$/);
+    const { name, saved, bytes } = await downloadBook(page);
+    // a Latin name since 8 Dec 2026: browsers saved the Cyrillic one as "download"
+    expect(name).toBe('itogi-2026-book.pdf');
+    expect(saved).toBe('itogi-2026-book.pdf');
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
     expect(bytes.subarray(-6).toString('latin1')).toContain('%%EOF');
     expect(pages(bytes)).toBeGreaterThanOrEqual(2);
@@ -100,13 +99,13 @@ test.describe('Итоги · the book as a PDF @e2e', () => {
     await expect(page.locator('#bPdf')).toBeEnabled();
   });
 
-  test('in English the file gets an English name', async ({ page }) => {
+  test('in English the file has the same name', async ({ page }) => {
     await noShareSheet(page);
     const it = await openItogi(page, at(2026, 12, 8), { lang: 'en' });
     await answerWindow1(page, it);
-    const { name } = await downloadBook(page);
-    expect(name).toMatch(/ 2026\.pdf$/);
-    expect(/[А-Яа-яЁё]/.test(name)).toBe(false);
+    const { name, saved } = await downloadBook(page);
+    expect(name).toBe('itogi-2026-book.pdf');
+    expect(saved).toBe('itogi-2026-book.pdf');
   });
 
   test('jsPDF and the fonts load only when the button is pressed, from okoshki.space itself', async ({ page, network }) => {
@@ -140,7 +139,7 @@ test.describe('Итоги · the book as a PDF @e2e', () => {
     await expect.poll(() => shared(page), { timeout: 30_000 }).toHaveLength(1);
     const [f] = await shared(page);
     expect(f.type).toBe('application/pdf');
-    expect(f.name).toMatch(/ 2026\.pdf$/);
+    expect(f.name).toBe('itogi-2026-book.pdf');
     expect(f.size).toBeGreaterThan(20_000);
   });
 

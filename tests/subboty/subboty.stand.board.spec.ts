@@ -156,16 +156,97 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       await expect(s.app.locator('#msg')).toHaveText('Backup loaded.');
     });
 
-    test('known issue: restoring an older backup does not wipe flights logged after it', async ({ page }) => {
-      test.fail(true, 'the backup replaces the whole year without asking, so flights logged since the backup are lost («Год с собой» and «Итоги» merge instead)');
-      page.on('dialog', (d) => d.dismiss()); // a confirmation, if one is added, is answered "no"
+    // Since 8 Dec 2026 a backup is laid into what is here (bug report 3, no. 10): per flight the entry changed
+    // last wins (without times: logged over unlogged, then the fuller one, then this device's), baggage is joined
+    // by id, and this device keeps its own tab, step, view, ui and reminder time. No question is asked.
+    type Entry = { a?: Record<string, string>; pull?: string[]; rate?: number; done?: boolean; t1?: number; t2?: number; at?: number };
+    const entry = (o: Entry = {}): Entry => ({ a: {}, pull: [], rate: 0, done: false, ...o });
+    const state = (e: Record<number, Entry>, more: Record<string, unknown> = {}) => ({ started: true, first: 0, e, list: [], tab: 'year', step: -1, view: null, ui: { how: 1 }, ...more });
+    const load = async (s: Awaited<ReturnType<typeof openStand>>, data: unknown) => {
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'subboty', v: 1, saved: '2027-01-04', data })) });
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+    };
+    type Saved = { e: Record<string, Entry>; list: { id: string; text: string }[]; remT?: string };
+    const stored = async (page: import('@playwright/test').Page) => (await readStorage<Saved>(page, 'subboty-2027', { stand: true }))!;
+
+    test('restoring an older backup keeps the flights logged after it, without asking (fixed 8 Dec 2026)', async ({ page }) => {
+      const dialogs: string[] = [];
+      page.on('dialog', (d) => { dialogs.push(d.type()); void d.dismiss(); });
       const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2) });
       await s.tab('Табло').click();
-      const older = { app: 'subboty', v: 1, saved: '2027-01-04', data: { ...landedFlights(1), tab: 'year' } };
-      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(older)) });
-      await page.waitForTimeout(800); // the file is read, and a confirmation (if any) answered
-      await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible({ timeout: 2000 });
-      expect((await readStorage<{ e?: Record<string, { done?: boolean }> }>(page, 'subboty-2027', { stand: true }))?.e?.['1']?.done).toBe(true);
+      await load(s, { ...landedFlights(1), tab: 'year' });
+      await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
+      await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+      expect((await stored(page)).e['1'].done).toBe(true);
+      expect(dialogs).toEqual([]);
+    });
+
+    test('per flight, the entry changed last wins', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday + 48, {
+        state: state({ 0: entry({ a: { moment: 'здесь новее' }, done: true, at: 2000 }), 1: entry({ a: { moment: 'здесь старее' }, done: true, at: 1000 }) }),
+      });
+      await s.tab('Табло').click();
+      await load(s, state({ 0: entry({ a: { moment: 'из копии старее' }, done: true, at: 1000 }), 1: entry({ a: { moment: 'из копии новее' }, done: true, at: 5000 }) }));
+      const st = await stored(page);
+      expect(st.e['0'].a?.moment).toBe('здесь новее');
+      expect(st.e['1'].a?.moment).toBe('из копии новее');
+    });
+
+    test('without change times: a logged flight beats an unlogged one, then the fuller one, then this device’s', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday + 48 + 7 * 24, {
+        state: state({
+          0: entry({ t1: 600 }), // here: only a take-off
+          1: entry({ a: { moment: 'здесь', easy: 'здесь' } }), // here: fuller
+          2: entry({ a: { moment: 'здесь' } }), // equal: this device stays
+        }),
+      });
+      await s.tab('Табло').click();
+      await load(s, state({
+        0: entry({ a: { moment: 'из копии' }, done: true }),
+        1: entry({ a: { moment: 'из копии' } }),
+        2: entry({ a: { moment: 'из копии' } }),
+      }));
+      const st = await stored(page);
+      expect(st.e['0'].done).toBe(true);
+      expect(st.e['0'].a?.moment).toBe('из копии');
+      expect(st.e['1'].a?.moment).toBe('здесь');
+      expect(st.e['2'].a?.moment).toBe('здесь');
+    });
+
+    test('baggage is joined by id, without duplicates', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday, { state: state({}, { list: [{ id: 'a1', text: 'зонт', sat: 1, t: 1, done: false }] }) });
+      await s.tab('Табло').click();
+      await load(s, state({}, { list: [{ id: 'a1', text: 'зонт', sat: 1, t: 1, done: false }, { id: 'b2', text: 'книга', sat: 1, t: 2, done: false }] }));
+      expect((await stored(page)).list.map((x) => x.text).sort()).toEqual(['зонт', 'книга']);
+      await s.tab('Багаж').click();
+      await expect(s.app.locator('.ltag')).toHaveCount(2);
+    });
+
+    test('this device keeps its own reminder time and open tab', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday, { state: state({}, { remT: '21:45', tab: 'year' }) });
+      await s.tab('Табло').click();
+      await load(s, state({}, { remT: '08:00', tab: 'sat' }));
+      expect((await stored(page)).remT).toBe('21:45');
+      await expect(s.tab('Табло')).toHaveAttribute('aria-selected', 'true');
+      await expect(s.app.getByLabel('Во сколько напоминать')).toHaveValue('21:45');
+    });
+
+    test('a backup on a new device restores the whole year, as before', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday + 48);
+      await s.start();
+      await s.tab('Табло').click();
+      await load(s, { ...landedFlights(2), remT: '19:30' });
+      await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+      await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
+    });
+
+    test('each flight remembers when it last changed here, and only flights that changed', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday, { state: state({ 0: entry({ a: { moment: 'записано' }, done: true }) }) });
+      await s.tab('Рейс').click();
+      await s.button('Взлёт').click();
+      const st = await stored(page);
+      expect(typeof st.e['1'].at).toBe('number');
+      expect(st.e['0'].at).toBeUndefined();
     });
 
     for (const [what, data] of [['garbage', 'xyz'], ['another calendar', { app: 'god-s-soboy', data: {} }], ['no data', { app: 'subboty' }]] as const) {
