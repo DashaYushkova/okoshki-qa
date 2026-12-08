@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ItogiPage } from '../../src/pages/ItogiPage';
+import { breakStorage } from '../../src/utils/storage';
 
 /**
  * «Итоги года» rules for this suite:
@@ -10,8 +11,9 @@ import { ItogiPage } from '../../src/pages/ItogiPage';
  */
 export const SPOILER_SAFE = { trace: 'off', screenshot: 'off', video: 'off' } as const;
 
-export async function openItogi(page: Page, when: Date, o: { lang?: 'ru' | 'en' } = {}) {
+export async function openItogi(page: Page, when: Date, o: { lang?: 'ru' | 'en'; storage?: 'blocked' | 'full' } = {}) {
   await page.clock.install({ time: when });
+  if (o.storage) await breakStorage(page, o.storage);
   const it = new ItogiPage(page);
   await it.open({ lang: o.lang });
   return it;

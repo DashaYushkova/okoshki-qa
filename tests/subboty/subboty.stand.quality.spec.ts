@@ -32,12 +32,61 @@ test.describe('Офлайн-субботы · accessibility, layout and visuals 
     expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' }), 'letter').toEqual([]);
   });
 
-  test('known issue: the envelope is named with the text it shows (WCAG 2.5.3)', async ({ page }, testInfo) => {
-    test.fail(true, 'button.env is named «Достать конверт» but shows «рейс 01» — see docs/FINDINGS.md');
+  for (const [lang, next, name] of [['ru', 'Дальше', 'Достать конверт · Рейс 01'], ['en', 'Next', 'Take out the envelope · Flight 01']] as const) {
+    test(`the envelope is named with the text it shows (WCAG 2.5.3; fixed 8 Dec 2026) · ${lang}`, async ({ page }, testInfo) => {
+      const s = await openStarted(page, T.firstSaturday, { lang });
+      await flyAndLand(s);
+      for (let i = 0; i < 8; i++) await s.button(next).click();
+      await expect(s.app.locator('button.env')).toHaveAttribute('aria-label', name);
+      expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'], include: '#app' })).toEqual([]);
+    });
+  }
+
+  test('the flight card closes with Escape and gives focus back to its row', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
-    await flyAndLand(s);
-    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
-    expect(await axeViolations(page, testInfo, { only: ['label-content-name-mismatch'], include: '#app' })).toEqual([]);
+    await s.tab('Табло').click();
+    const row = s.app.getByRole('button', { name: /09\.01 Рейс 02/i });
+    await row.click();
+    const dialog = page.getByRole('dialog', { name: 'Рейс 02' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
+
+  test('the flight card «Закрыть» also gives focus back to its row', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    const row = s.app.getByRole('button', { name: /09\.01 Рейс 02/i });
+    await row.click();
+    await page.getByRole('dialog', { name: 'Рейс 02' }).getByRole('button', { name: 'Закрыть' }).click();
+    await expect(row).toBeFocused();
+  });
+
+  for (const key of ['Tab', 'Shift+Tab'] as const) {
+    test(`${key} stays inside the flight card`, async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      await s.app.getByRole('button', { name: /09\.01 Рейс 02/i }).click();
+      await expect(page.getByRole('dialog', { name: 'Рейс 02' })).toBeVisible();
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press(key);
+        expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]')), `after ${key} ×${i + 1}`).toBe(true);
+      }
+    });
+  }
+
+  test('the page under the flight card is inert while it is open', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    await s.app.getByRole('button', { name: /09\.01 Рейс 02/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Рейс 02' });
+    await expect(dialog).toBeVisible();
+    const inert = () => page.evaluate(() => { const d = document.querySelector('[role=dialog]'); return [...document.body.children].filter((c) => !d || !c.contains(d)).map((c) => (c as HTMLElement).inert); });
+    expect((await inert()).every(Boolean)).toBe(true);
+    await page.keyboard.press('Escape');
+    expect((await inert()).some(Boolean)).toBe(false);
   });
 
   test('board: no serious WCAG violations', async ({ page }, testInfo) => {
@@ -72,8 +121,8 @@ test.describe('Офлайн-субботы · accessibility, layout and visuals 
   test('the flight card is a modal dialog that takes focus', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.tab('Табло').click();
-    await s.app.getByRole('button', { name: /09\.01 OS 002/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'OS 002' });
+    await s.app.getByRole('button', { name: /09\.01 Рейс 02/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Рейс 02' });
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
     await expect(dialog.getByRole('button', { name: 'Закрыть' })).toBeFocused();
   });

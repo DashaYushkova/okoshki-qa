@@ -74,11 +74,34 @@ test.describe('Итоги года · two languages @i18n', () => {
     expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
   });
 
-  test('in the header Она / Он sits on the left and RU / EN on the right', async ({ page }) => {
+  test('in the header Она / Он comes first and RU / EN right after it, both on the left', async ({ page }) => {
     const it = await openItogi(page, at(2026, 11, 20));
     const w = (await it.who.boundingBox())!;
     const l = (await it.langSwitch.boundingBox())!;
     expect(w.x + w.width).toBeLessThanOrEqual(l.x);
+    // no longer pushed to the right edge: the two switches sit next to each other
+    expect(l.x - (w.x + w.width)).toBeLessThanOrEqual(24);
+    expect(w.x).toBeLessThan(page.viewportSize()!.width / 2);
+    expect(await it.who.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await it.langSwitch.elementHandle())).toBe(true);
+  });
+
+  test('Tab goes through Она, Он, then RU, EN', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 11, 20));
+    await it.who.locator('button[data-g="f"]').focus();
+    const order: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Tab');
+      order.push(await page.evaluate(() => { const b = document.activeElement as HTMLElement; return b.dataset.g ?? b.dataset.l ?? b.id ?? b.tagName; }));
+    }
+    expect(order).toEqual(['m', 'ru', 'en']);
+  });
+
+  test('in English RU / EN takes the place of the hidden Она / Он', async ({ page }) => {
+    const it = await openItogi(page, at(2026, 11, 20));
+    const x = (await it.who.boundingBox())!.x;
+    await it.langButton('en').click();
+    await expect(it.who).toBeHidden();
+    expect(Math.abs((await it.langSwitch.boundingBox())!.x - x)).toBeLessThanOrEqual(2);
   });
 
   test('windows open on the same days in both languages', async ({ page }) => {

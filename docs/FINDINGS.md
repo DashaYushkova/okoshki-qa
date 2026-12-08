@@ -10,10 +10,17 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 | 2 | Hub, «Слово дня», «Офлайн-субботы», «Итоги года» | Low (i18n) | Switching the language on a page opened as `?lang=en` leaves `?lang=en` in the address, so a reload (or pull-to-refresh) brings English back. «Год с собой» updates the address and keeps the choice. | `*.i18n.spec.ts` → *known issue: a language picked on the page survives a reload…* |
 | 3 | «Офлайн-субботы» | Low (a11y) | The «Как это работает» guide is `aria-modal` but keeps no focus inside: Tab moves to the covered page, and Escape no longer closes the guide once focus has left it (WCAG 2.4.3). | `subboty.stand.guide.spec.ts` → *known issue: Tab stays inside the guide…* |
 | 4 | «Офлайн-субботы» | Low (a11y) | After the guide closes, focus falls back to `<body>` instead of the button that opened it. | `subboty.stand.guide.spec.ts` → *known issue: closing the guide returns focus…* |
-| 5 | «Офлайн-субботы» | Low (a11y) | The envelope in the seat pocket (`button.env`) is named «Достать конверт» but shows «рейс 01» (WCAG 2.5.3), since 7 Dec 2026. | `subboty.stand.quality.spec.ts` → *known issue: the envelope is named…* |
+| 5 | «Офлайн-субботы» | Low (a11y) | The envelope in the seat pocket (`button.env`) is named «Достать конверт» but shows «Рейс 01» (WCAG 2.5.3), since 7 Dec 2026. | `subboty.stand.quality.spec.ts` → *known issue: the envelope is named…* |
+| 6 | «Год с собой», «Слово дня», «Офлайн-субботы», «Итоги года» | Medium (data loss) | With the calendar open in two tabs (a browser tab and the installed app, two windows, a tab left open since yesterday), each tab keeps its own copy of the data and saves it whole: whatever the other tab wrote in the meantime is wiped — answers, favourites, baggage, a logbook. Nothing listens to the `storage` event or re-reads storage before saving. | `*.storage.spec.ts` → *known issue: … in two open tabs …* |
+| 7 | «Год с собой», «Офлайн-субботы», «Итоги года» | Low (i18n) | When the browser can't save (site data blocked, storage full), an English link (`?lang=en`, the hub's EN links, `/subboty/en/`) opens the Russian page: the address is read inside the same `try` as the storage write, and the failed write drops it. «Слово дня» and the hub read the address first and are fine. | `*.storage.spec.ts` → *known issue: storage … an English link (?lang=en) …* |
+| 8 | «Офлайн-субботы», «Слово дня» | Low | When the browser can't save, writes fail silently: the logbook or the favourite looks kept and is gone after a reload. «Год с собой» and «Итоги» warn in this case («Этот браузер не даёт сохранять. Скопируй ответ, чтобы не потерять»). | `*.storage.spec.ts` → *known issue: storage full: … says … can't be kept* |
+| 9 | «Год с собой», «Итоги года» | Low | ‹ › in a window link every window marked opened, without checking its date. A future window marked opened (a backup from another device, a clock that once ran ahead) can be read early through ‹ ›, although its door is locked. | `god.stand.window.spec.ts`, `itogi.nav.spec.ts` → *known issue: ‹ › never lead to a window that is still locked* |
 
 ## Observations (not defects, worth a decision)
 
+- **Switch position differs.** Since 7 Dec 2026 «Год с собой» and «Итоги года» show Она / Он and RU / EN
+  together on the left; «Офлайн-субботы» keeps the same pair at the right edge of its header. Tests follow
+  each calendar as it is (left pair in `god.stand.i18n`/`itogi.i18n`, right edge in `subboty.stand.i18n`).
 - **Language memory differs between calendars.** The hub, «Год с собой» and «Слово дня» share the
   `god-lang` choice; «Офлайн-субботы» keeps its own `subboty-lang`, so a language picked on the hub
   does not follow you there unless the link carries `?lang=`.

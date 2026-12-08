@@ -22,7 +22,7 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
     await expect(s.button('Take-off')).toBeVisible();
     await s.tab('Board').click();
     await expect(s.app).toContainText('Departures 2027');
-    await expect(s.app.getByRole('button', { name: /09\.01 OS 002 ON TIME/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /09\.01 Flight 02 ON TIME/i })).toBeVisible();
   });
 
   test('the language is remembered by this calendar', async ({ page }) => {

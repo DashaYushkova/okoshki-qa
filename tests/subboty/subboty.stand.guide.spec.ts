@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { readStorage } from '../../src/utils/storage';
 import { axeViolations } from '../../src/utils/a11y';
 import { horizontalOverflow, settle, smallTapTargets } from '../../src/utils/layout';
-import { landedFlights, openStand, T } from './helpers';
+import { landedFlights, openStand, openStarted, T } from './helpers';
 
 /**
  * «Как это работает»: a four-step guide (Взлёт, Багаж, Посадка, Табло). It opens by itself over the page on
@@ -109,25 +109,63 @@ test.describe('Офлайн-субботы · guide «Как это работа
     await expect(s.guideDialog).toBeFocused();
   });
 
-  test('known issue: Tab stays inside the guide while it is open', async ({ page, browserName }) => {
-    test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
-    test.fail(true, 'No focus trap: Tab moves to the covered page, where Escape no longer closes the guide — see docs/FINDINGS.md');
-    const s = await openStand(page, T.newYearsEve, { guide: true });
-    await expect(s.guideDialog).toBeFocused();
-    for (let i = 0; i < 5; i++) {
-      await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet.how')), `after Tab ×${i + 1}`).toBe(true);
-    }
-  });
+  // Fixed 8 Dec 2026: the page under the guide is inert, Tab and Shift+Tab go round inside, Escape closes
+  // it and focus returns to the button that opened it.
+  for (const key of ['Tab', 'Shift+Tab'] as const) {
+    test(`${key} goes round inside the guide while it is open`, async ({ page, browserName }) => {
+      test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
+      const s = await openStand(page, T.newYearsEve, { guide: true });
+      await expect(s.guideDialog).toBeFocused();
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press(key);
+        expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet.how')), `after ${key} ×${i + 1}`).toBe(true);
+      }
+    });
+  }
 
-  test('known issue: closing the guide returns focus to the button that opened it', async ({ page }) => {
-    test.fail(true, 'Focus falls back to <body> after closing — see docs/FINDINGS.md');
-    const s = await openStand(page, T.newYearsEve);
-    const link = s.app.getByRole('button', { name: 'Как это работает' });
-    await link.click();
+  test('the rest of the page is inert while the guide is open, and comes back after', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    await expect(s.guideDialog).toBeVisible();
+    const inert = () => page.evaluate(() => [...document.body.children].filter((c) => !c.contains(document.querySelector('.sheet.how'))).map((c) => (c as HTMLElement).inert));
+    expect((await inert()).every(Boolean)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(s.guide).toHaveCount(0);
-    await expect(link).toBeFocused();
+    expect((await inert()).some(Boolean)).toBe(false);
+  });
+
+  test('Escape still closes the guide after a few Tabs', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Safari does not move focus to buttons with Tab by default');
+    const s = await openStand(page, T.newYearsEve, { guide: true });
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(s.guide).toHaveCount(0);
+  });
+
+  for (const how of ['Escape', '×', '«Понятно»'] as const) {
+    test(`closing with ${how} returns focus to the button that opened it`, async ({ page }) => {
+      const s = await openStand(page, T.newYearsEve);
+      const link = s.app.locator('[data-act="how"]').first();
+      await link.click();
+      await expect(s.guideDialog).toBeVisible();
+      if (how === 'Escape') await page.keyboard.press('Escape');
+      else if (how === '×') await s.guideClose.click();
+      else {
+        for (let i = 0; i < 3; i++) await s.guideNext.click();
+        await s.guideNext.click();
+      }
+      await expect(s.guide).toHaveCount(0);
+      await expect(link).toBeFocused();
+    });
+  }
+
+  test('reopened from the Board, closing returns focus to the Board button', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    const btn = s.app.locator('[data-act="how"]').last();
+    await btn.click();
+    await expect(s.guideDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(btn).toBeFocused();
   });
 
   test('reopens on step 1 from the cover link', async ({ page }) => {

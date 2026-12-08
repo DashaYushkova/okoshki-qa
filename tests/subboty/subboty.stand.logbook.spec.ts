@@ -21,7 +21,7 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.app.locator('.pocket')).toBeVisible();
     await expect(s.app.locator('.pocket .tag')).toHaveCount(0);
     await s.button('Достать конверт').last().click();
-    await expect(s.app.locator('.letter small')).toHaveText('Бонусный вопрос из конверта · рейс 01');
+    await expect(s.app.locator('.letter small')).toHaveText('Бонусный вопрос из конверта · Рейс 01');
     await expect(s.app.locator('.pocket .tag')).toHaveCount(0);
   });
 
@@ -39,8 +39,14 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await s.button('Записать в журнал').click();
     await expect(s.app.getByRole('heading', { name: 'Рейс завершён' })).toBeVisible();
     for (const q of QUESTIONS) await expect(s.app.locator('.ans')).toContainText(`ответ: ${q}`);
-    await expect(s.app.locator('.ans')).toContainText('ответ на сюрприз');
-    await expect(s.app.locator('.ans')).toContainText('4 / 5');
+    // the bonus answer is no longer among the regular ones: it comes last, as a letter of its own
+    await expect(s.app.locator('.ans')).not.toContainText('ответ на сюрприз');
+    const bonus = s.app.locator('.letter.jbonus');
+    await expect(bonus).toHaveCount(1);
+    await expect(bonus.locator('small')).toHaveText('Бонусный вопрос из конверта · Рейс 01');
+    await expect(bonus.locator('p')).toHaveText('ответ на сюрприз');
+    expect((await bonus.locator('.bq').textContent())!.trim().length).toBeGreaterThan(5);
+    expect(await s.app.locator('.ans').evaluate((a) => !!(a.compareDocumentPosition(document.querySelector('.letter.jbonus')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     await expect(s.app.locator('.stamp').first()).toHaveText('ПРИБЫЛ');
   });
 
@@ -65,7 +71,7 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await flyAndLand(s);
     for (let i = 0; i < 6; i++) await s.button('Дальше').click();
     const chips = s.app.locator('.chips .chip');
-    await expect(chips).toHaveText(['хотелось поделиться с кем-то', 'было неспокойно', 'было любопытно', 'не хотелось что-то делать', 'было скучно', 'просто привычка']);
+    await expect(chips).toHaveText(['Хотелось поделиться с кем-то', 'Было неспокойно', 'Было любопытно', 'Не хотелось что-то делать', 'Было скучно', 'Просто привычка']);
     await chips.nth(1).click();
     await chips.nth(5).click();
     await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -85,8 +91,8 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await s.button('Дальше').click();
     const group = s.app.getByRole('group', { name: 'Какой была суббота?' });
     await expect(group.getByRole('button')).toHaveText(['1', '2', '3', '4', '5']);
-    await expect(s.app.locator('.rate-l')).toContainText('болтанка');
-    await expect(s.app.locator('.rate-l')).toContainText('мягкая посадка');
+    await expect(s.app.locator('.rate-l')).toContainText('Болтанка');
+    await expect(s.app.locator('.rate-l')).toContainText('Мягкая посадка');
     await group.getByRole('button', { name: '5' }).click();
     await expect(group.getByRole('button', { name: '5' })).toHaveAttribute('aria-pressed', 'true');
     await expect(s.button('Записать в журнал')).toBeVisible();
@@ -97,13 +103,13 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await flyAndLand(s);
     for (let i = 0; i < 8; i++) await s.button('Дальше').click();
     await expect(s.app).toContainText('В кармашке кресла — бонусный вопрос этой субботы');
-    await expect(s.app.locator('button.env')).toHaveAttribute('aria-label', 'Достать конверт');
-    await expect(s.app.locator('button.env')).toHaveText('рейс 01');
+    await expect(s.app.locator('button.env')).toHaveAttribute('aria-label', 'Достать конверт · Рейс 01');
+    await expect(s.app.locator('button.env')).toHaveText('Рейс 01');
     await s.button('Достать конверт').last().click();
     await expect(s.app.locator('#ta')).toBeVisible();
     // the envelope turns into a letter that carries the bonus question
     const letter = s.app.locator('.letter');
-    await expect(letter.locator('small')).toHaveText('Бонусный вопрос из конверта · рейс 01');
+    await expect(letter.locator('small')).toHaveText('Бонусный вопрос из конверта · Рейс 01');
     expect((await letter.locator('.q').textContent())!.trim().length).toBeGreaterThan(5);
     await expect(s.app.locator('button.env')).toHaveCount(0);
   });
@@ -126,7 +132,43 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await flyAndLand(s);
     for (let i = 0; i < 8; i++) await s.button('Next').click();
     await s.button('Take out the envelope').last().click();
-    await expect(s.app.locator('.letter small')).toHaveText('Bonus question from the envelope · flight 01');
+    await expect(s.app.locator('.letter small')).toHaveText('Bonus question from the envelope · Flight 01');
+  });
+
+  test('a log without a bonus answer shows no bonus letter', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    await s.button('Достать конверт').last().click();
+    await s.button('Дальше').click();
+    await s.button('Записать в журнал').click();
+    await expect(s.app.getByRole('heading', { name: 'Рейс завершён' })).toBeVisible();
+    await expect(s.app.locator('.letter.jbonus')).toHaveCount(0);
+  });
+
+  test('«Ко всем рейсам» under a finished flight opens the Board', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Дальше').click();
+    await s.button('Достать конверт').last().click();
+    await s.button('Дальше').click();
+    await s.button('Записать в журнал').click();
+    const toBoard = s.app.locator('button.toboard');
+    await expect(toBoard).toHaveText('Ко всем рейсам');
+    await expect(toBoard).toHaveAttribute('data-tab', 'year');
+    await toBoard.click();
+    await expect(s.tab('Табло')).toHaveAttribute('aria-selected', 'true');
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
+  });
+
+  test('«See all flights» in English', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday, { lang: 'en' });
+    await flyAndLand(s);
+    for (let i = 0; i < 8; i++) await s.button('Next').click();
+    await s.button('Take out the envelope').last().click();
+    await s.button('Next').click();
+    await s.button('Save to logbook').click();
+    await expect(s.app.locator('button.toboard')).toHaveText('See all flights');
   });
 
   test('«Изменить» reopens a finished log with its answers', async ({ page }) => {

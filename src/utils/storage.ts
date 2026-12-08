@@ -35,6 +35,31 @@ export async function readStorage<T = unknown>(page: Page, k: string, o?: Storag
   }
 }
 
+/**
+ * Make browser storage unusable before any page script runs (call it after any seedStorage):
+ *  - 'blocked': every access to localStorage / sessionStorage throws a SecurityError, as when the
+ *    visitor blocks site data or cookies (Chrome, Firefox) or in some in-app browsers;
+ *  - 'full': reads work, every write throws QuotaExceededError, as when the storage is full.
+ */
+export async function breakStorage(page: Page, how: 'blocked' | 'full') {
+  await page.addInitScript((h) => {
+    if (h === 'blocked') {
+      for (const k of ['localStorage', 'sessionStorage'] as const) {
+        Object.defineProperty(window, k, {
+          configurable: true,
+          get() {
+            throw new DOMException('The operation is insecure.', 'SecurityError');
+          },
+        });
+      }
+    } else {
+      Storage.prototype.setItem = function () {
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      };
+    }
+  }, how);
+}
+
 /** All raw key names currently stored for the page's origin. */
 export async function storageKeys(page: Page): Promise<string[]> {
   return page.evaluate(() => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) as string));

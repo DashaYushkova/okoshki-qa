@@ -185,4 +185,104 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 0.');
     });
   });
+
+  test.describe('opened «Итоги» windows piece together one star', () => {
+    /** What every cell of the «Итоги» preview shows, read from computed styles (no calendar content involved). */
+    const pieces = (hub: HubPage) =>
+      hub.picItogi.evaluate((pic) => {
+        const doors = pic.querySelector('.doors') as HTMLElement;
+        const varPic = getComputedStyle(doors).getPropertyValue('--pic').trim();
+        const cells = [...doors.querySelectorAll('i')].map((c) => {
+          const cs = getComputedStyle(c);
+          return {
+            on: c.classList.contains('on'),
+            image: cs.backgroundImage,
+            size: cs.backgroundSize,
+            position: cs.backgroundPosition,
+            left: (c as HTMLElement).offsetLeft,
+            top: (c as HTMLElement).offsetTop,
+          };
+        });
+        return { varPic, w: Math.round(pic.clientWidth), h: Math.round(pic.clientHeight), cells };
+      });
+
+    /** First layer of a computed background-image: the data-URL picture, decoded. */
+    const firstLayer = (image: string) => {
+      const m = image.match(/^url\("data:image\/svg\+xml;charset=utf-8,(.*?)"\)/);
+      return m ? decodeURIComponent(m[1]) : null;
+    };
+
+    const expectLinedUp = (p: Awaited<ReturnType<typeof pieces>>) => {
+      const on = p.cells.filter((c) => c.on);
+      for (const c of on) {
+        // one shared picture, the size of the whole preview, shifted by the cell's own offset
+        expect(c.image.startsWith(p.varPic.replace(/^url\(\s*/, 'url('))).toBe(true);
+        expect(c.size.startsWith(`${p.w}px ${p.h}px`)).toBe(true);
+        expect(c.position.startsWith(`${-c.left}px ${-c.top}px`)).toBe(true);
+      }
+      for (const c of p.cells.filter((x) => !x.on)) expect(firstLayer(c.image)).toBeNull();
+    };
+
+    for (const n of [1, 12, 31]) {
+      test(`${n} opened → ${n} pieces of the same picture, each in its own place`, async ({ page }) => {
+        await page.clock.setSystemTime(at(2026, 12, 31));
+        await seedStorage(page, { 'itogi-2026': itogiState(n) });
+        const hub = new HubPage(page);
+        await hub.open();
+        await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
+        const p = await pieces(hub);
+        expect(p.varPic).toMatch(/^url\(\s*"data:image\/svg\+xml/);
+        expectLinedUp(p);
+        // the pieces are all different parts of the picture
+        const where = new Set(p.cells.filter((c) => c.on).map((c) => c.position));
+        expect(where.size).toBe(n);
+      });
+    }
+
+    test('the picture is a star drawn to the size of the preview', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 31));
+      await seedStorage(page, { 'itogi-2026': itogiState(3) });
+      const hub = new HubPage(page);
+      await hub.open();
+      const p = await pieces(hub);
+      const svg = firstLayer(p.cells[0].image)!;
+      expect(svg).not.toBeNull();
+      expect(svg).toContain(`width='${p.w}'`);
+      expect(svg).toContain(`height='${p.h}'`);
+      // a five-pointed star is a polygon of ten points
+      const stars = [...svg.matchAll(/<polygon points='([^']+)'/g)].filter((m) => m[1].trim().split(/\s+/).length === 10);
+      expect(stars.length).toBeGreaterThan(0);
+    });
+
+    test('after a window resize the pieces still line up', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 31));
+      await seedStorage(page, { 'itogi-2026': itogiState(12) });
+      const hub = new HubPage(page);
+      await hub.open();
+      const before = await pieces(hub);
+      const vp = page.viewportSize()!;
+      // phones get wider (rotated), wide screens narrower, so the card really changes size
+      await page.setViewportSize({ width: vp.width < 600 ? vp.height : Math.round(vp.width * 0.6), height: vp.width < 600 ? vp.width : vp.height });
+      await expect.poll(async () => (await pieces(hub)).w).not.toBe(before.w);
+      await expect.poll(async () => { try { expectLinedUp(await pieces(hub)); return true; } catch { return false; } }).toBe(true);
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(12);
+    });
+
+    test('nothing opened → no pieces of the star', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 7));
+      const hub = new HubPage(page);
+      await hub.open();
+      const p = await pieces(hub);
+      expect(p.cells.every((c) => !c.on && firstLayer(c.image) === null)).toBe(true);
+    });
+
+    test('the English hub shows the same pieces', async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 31));
+      await seedStorage(page, { 'itogi-2026': itogiState(4) });
+      const hub = new HubPage(page);
+      await hub.open({ lang: 'en' });
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(4);
+      expectLinedUp(await pieces(hub));
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
-import { readStorage } from '../../src/utils/storage';
+import { readStorage, seedStorage } from '../../src/utils/storage';
 import { answerDoor, jan, openStand } from './helpers';
 
 /** A single window: opening, answering, saving, closing and moving between windows. */
@@ -175,5 +175,99 @@ test.describe('Год с собой · a window @e2e', () => {
       }
       await expect(god.answered).toHaveText('7');
     });
+  });
+});
+
+/** ‹ › in a window: moving between the windows already opened, back and forth. */
+test.describe('Год с собой · moving between windows @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const prev = (page: import('@playwright/test').Page) => page.locator('#sheet button.nav', { hasText: '‹' });
+  const next = (page: import('@playwright/test').Page) => page.locator('#sheet button.nav', { hasText: '›' });
+  const sheetDate = (page: import('@playwright/test').Page) => page.locator('#sheet .sh-top span').first();
+
+  test('a single opened window has neither ‹ nor ›', async ({ page }) => {
+    const god = await openStand(page, 5);
+    await god.openDoor(jan(5));
+    await expect(page.locator('#sheet button.nav')).toHaveCount(0);
+  });
+
+  test('the newest opened window has no ›, the oldest no ‹', async ({ page }) => {
+    const god = await openStand(page, 6);
+    for (const d of [2, 4, 6]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(6));
+    await expect(next(page)).toHaveCount(0);
+    await expect(prev(page)).toHaveText('‹ 4 января');
+    await god.closeSheet();
+    await god.openDoor(jan(2));
+    await expect(prev(page)).toHaveCount(0);
+    await expect(next(page)).toHaveText('4 января ›');
+  });
+
+  test('today is the end of the road: yesterday leads to today, today leads nowhere new', async ({ page }) => {
+    const god = await openStand(page, 4);
+    for (const d of [1, 2, 3, 4]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(3));
+    await expect(next(page)).toHaveText('4 января ›');
+    await next(page).click();
+    await expect(sheetDate(page)).toHaveText('Понедельник, 4 января');
+    await expect(next(page)).toHaveCount(0);
+  });
+
+  test('there and back: ‹ then › returns to the same window, answers stay in both', async ({ page }) => {
+    const god = await openStand(page, 6);
+    for (const d of [2, 4, 6]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(6));
+    await god.answer('ответ шестого');
+    await prev(page).click();
+    await expect(sheetDate(page)).toHaveText('Понедельник, 4 января');
+    await god.answer('ответ четвёртого');
+    await prev(page).click();
+    await expect(sheetDate(page)).toHaveText('Суббота, 2 января');
+    await next(page).click();
+    await next(page).click();
+    await expect(sheetDate(page)).toHaveText('Среда, 6 января');
+    await expect(god.page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first()).toHaveValue('ответ шестого');
+    await prev(page).click();
+    await expect(god.page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first()).toHaveValue('ответ четвёртого');
+    await god.closeSheet();
+    await expect(god.answered).toHaveText('2');
+    const st = await readStorage<{ ans?: Record<string, unknown> }>(page, 'god-2027', { stand: true });
+    expect(Object.keys(st?.ans ?? {}).sort()).toEqual([jan(4), jan(6)]);
+  });
+
+  test('windows that were never opened are skipped', async ({ page }) => {
+    const god = await openStand(page, 9);
+    for (const d of [1, 9]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(1));
+    await expect(next(page)).toHaveText('9 января ›');
+  });
+
+  test('moving focuses the new window’s heading, and the buttons work from the keyboard', async ({ page }) => {
+    const god = await openStand(page, 4);
+    for (const d of [3, 4]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(4));
+    await prev(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(sheetDate(page)).toHaveText('Воскресенье, 3 января');
+    await expect(page.locator('#sht')).toBeFocused();
+    await next(page).focus();
+    await page.keyboard.press('Space');
+    await expect(sheetDate(page)).toHaveText('Понедельник, 4 января');
+  });
+
+  test('in English the buttons carry English dates', async ({ page }) => {
+    const god = await openStand(page, 4, { lang: 'en' });
+    for (const d of [3, 4]) { await god.openDoor(jan(d)); await god.closeSheet(); }
+    await god.openDoor(jan(4));
+    await expect(prev(page)).toHaveText(/^‹ (January 3|3 January|Jan 3)$/);
+  });
+
+  test('known issue: ‹ › never lead to a window that is still locked', async ({ page }) => {
+    test.fail(true, '‹ › link every window marked opened, without checking the date, so a future window marked opened (a backup from another device, a clock that ran ahead) can be read early');
+    // an "opened" mark for a future day can arrive with a backup from another device or after a wrong clock
+    await seedStorage(page, { 'god-2027': { opened: { [jan(2)]: 1, [jan(4)]: 1, [jan(20)]: 1 }, ans: {}, t: {}, start: '2027-01-01', letters: {}, lt: {} } }, { stand: true });
+    const god = await openStand(page, 5);
+    await god.openDoor(jan(4));
+    await expect(page.locator(`#sheet button.nav[data-go="${jan(20)}"]`)).toHaveCount(0);
   });
 });

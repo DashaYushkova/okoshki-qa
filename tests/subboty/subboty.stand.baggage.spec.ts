@@ -1,4 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
+import { axeViolations } from '../../src/utils/a11y';
+import { horizontalOverflow } from '../../src/utils/layout';
 import { openStarted, standHours, T } from './helpers';
 
 /** «Багаж»: everything you wanted to look up online is checked in on Saturday and claimed on Sunday. */
@@ -52,11 +54,15 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
     await expect(s.app.getByRole('heading', { name: 'Багаж', exact: true, level: 2 })).toBeVisible();
   });
 
-  // Boarding opens at midnight since 7 Dec 2026 (the first flight on Friday 1 January), but the tab still
-  // switches to check-in only on Saturday from 4:00, so an open flight shows the Sunday claim screen.
-  for (const [when, hours] of [['on Friday 1 January (the first flight boards early)', standHours(1, 1, 10)], ['on Saturday at 1:00 (boarding opened at midnight)', standHours(1, 9, 1)]] as const) {
-    test(`known issue: ${when} the tab accepts items and offers no claim checkboxes`, async ({ page }) => {
-      test.fail(true, 'bagTab() uses "Saturday from 4:00" for check-in mode — see docs/FINDINGS.md');
+  // Check-in runs from the moment a flight opens (Friday 1 January for the first one, Saturday 00:00 for the
+  // rest) to the end of its Saturday; the claim screen comes only after that (fixed 8 Dec 2026).
+  for (const [when, hours] of [
+    ['on Friday 1 January (the first flight boards early)', standHours(1, 1, 10)],
+    ['on Saturday at 0:00 (boarding opens at midnight)', standHours(1, 9, 0)],
+    ['on Saturday at 1:00', standHours(1, 9, 1)],
+    ['on Saturday at 23:00', standHours(1, 9, 23)],
+  ] as const) {
+    test(`${when} the tab accepts items and offers no claim checkboxes (fixed 8 Dec 2026)`, async ({ page }) => {
       const s = await openStarted(page, hours);
       await s.tab(/Багаж/).click();
       await checkIn(s, 'рецепт');
@@ -65,6 +71,16 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
       await expect(s.app.getByRole('button', { name: 'Убрать полученное' })).toHaveCount(0);
     });
   }
+
+  test('at midnight after Saturday the tab turns into baggage claim', async ({ page }) => {
+    const s = await openStarted(page, standHours(1, 9, 23));
+    await s.tab(/Багаж/).click();
+    await checkIn(s, 'рецепт');
+    await s.pressStand(s.plus3h); // Sunday 2:00
+    await s.tab(/Багаж/).click();
+    await expect(s.app.getByRole('heading', { name: 'Выдача багажа', exact: true, level: 2 })).toBeVisible();
+    await expect(s.app.locator('.ltag input[type=checkbox]')).toHaveCount(1);
+  });
 
   test('on Friday 1 January items can already be checked in (the first flight is open)', async ({ page }) => {
     const s = await openStarted(page, standHours(1, 1, 10));
@@ -85,7 +101,7 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
     await checkIn(s, 'узнать погоду');
     await s.tab(/Багаж/).click();
     await expect(s.app.locator('.ltag')).toContainText('узнать погоду');
-    await expect(s.app.locator('.ltag small')).toHaveText('OS 001 · 2 янв');
+    await expect(s.app.locator('.ltag small')).toHaveText('Рейс 01 · 2 янв');
   });
 
   test('a single item can be removed with ×', async ({ page }) => {
@@ -159,5 +175,23 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
     await expect(s.app.locator('.ltag span').first()).toContainText('<b>жирный</b><img src=x onerror=alert(1)>');
     await expect(s.app.locator('.ltag b')).toHaveCount(0);
     await expect(s.app.locator('.ltag img')).toHaveCount(0);
+  });
+
+  test('a very long item wraps and does not widen the page', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab(/Багаж/).click();
+    await checkIn(s, 'найти-рецепт-хлеба-на-закваске-с-семечками-и-узнать-когда-открывается-рынок-'.repeat(3));
+    await expect(s.app.locator('.ltag')).toHaveCount(1);
+    expect(await horizontalOverflow(page)).toEqual([]);
+  });
+
+  test('check-in (Saturday) and claim (Sunday) screens have no serious WCAG violations @a11y', async ({ page }, testInfo) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab(/Багаж/).click();
+    await checkIn(s, 'рецепт');
+    expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' }), 'Saturday').toEqual([]);
+    await s.addHours(24);
+    await s.tab(/Багаж/).click();
+    expect(await axeViolations(page, testInfo, { known: 'subboty', include: '#app' }), 'Sunday').toEqual([]);
   });
 });

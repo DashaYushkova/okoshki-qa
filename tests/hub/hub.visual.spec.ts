@@ -61,4 +61,21 @@ test.describe('Hub · visual snapshots @visual', () => {
     await settle(page);
     await expect(hub.god).toHaveScreenshot('hub-god-card-progress.png');
   });
+
+  // opened «Итоги» windows each show a piece of one glowing star (hub only: no calendar content)
+  for (const n of [12, 31]) {
+    test(`«Итоги» preview with ${n} windows opened`, async ({ page }) => {
+      await page.clock.setSystemTime(at(2026, 12, 31));
+      await page.addInitScript((n) => {
+        const opened: Record<number, number> = {};
+        for (let d = 1; d <= n; d++) opened[d] = 1;
+        if (!localStorage.getItem('itogi-2026')) localStorage.setItem('itogi-2026', JSON.stringify({ opened, ans: {} }));
+      }, n);
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
+      await settle(page);
+      await expect(hub.picItogi).toHaveScreenshot(`hub-itogi-preview-${n}.png`);
+    });
+  }
 });

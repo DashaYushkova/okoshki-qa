@@ -8,18 +8,11 @@
  */
 export type KnownA11yIssue = { rule: string; target?: RegExp; why: string };
 
-/** WCAG 2.5.3 Label in Name: the envelope in the seat pocket is named «Достать конверт» but shows «рейс 01» (since 7 Dec 2026). */
-const ENVELOPE_NAME: KnownA11yIssue = {
-  rule: 'label-content-name-mismatch',
-  target: /\.env/,
-  why: 'button.env is named "Достать конверт" while it shows "рейс 01"',
-};
-
 export const KNOWN_A11Y: Record<string, KnownA11yIssue[]> = {
   hub: [],
   god: [],
   slovo: [],
-  subboty: [ENVELOPE_NAME],
+  subboty: [],
   itogi: [],
 };
 

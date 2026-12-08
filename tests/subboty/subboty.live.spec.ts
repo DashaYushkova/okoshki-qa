@@ -93,4 +93,20 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await settle(page);
     await expect(page).toHaveScreenshot('subboty-live-cover.png', { fullPage: true });
   });
+
+  test.describe('far from Tbilisi', () => {
+    test.use({ timezoneId: 'America/New_York' });
+    test('boarding follows the visitor’s own midnight (New York)', async ({ page }) => {
+      // 1 January 2027, 00:05 in New York = 09:05 in Tbilisi
+      const s = await openReal(page, new Date('2027-01-01T05:05:00Z'));
+      await s.start();
+      await expect(s.button('Взлёт')).toBeVisible();
+    });
+    test('…and not before it', async ({ page }) => {
+      // 31 December 2026, 23:50 in New York = already 1 January in Tbilisi
+      const s = await openReal(page, new Date('2027-01-01T04:50:00Z'));
+      await s.start();
+      await expect(s.button('Взлёт')).toHaveCount(0);
+    });
+  });
 });

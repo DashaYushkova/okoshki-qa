@@ -22,10 +22,10 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     expect((await readStorage<{ started: boolean; first: number }>(page, 'subboty-2027', { stand: true }))!.started).toBe(true);
   });
 
-  test('before boarding the pass shows flight OS 001 on 2 January and a countdown', async ({ page }) => {
+  test('before boarding the pass shows «Рейс 01» on 2 January and a countdown', async ({ page }) => {
     const s = await openStarted(page, T.newYearsEve);
     await expect(s.app).toContainText('Следующий рейс через 1 день');
-    await expect(s.app).toContainText('OS 001');
+    await expect(s.app).toContainText('Рейс 01');
     await expect(s.app).toContainText('2 янв');
     await expect(s.button('Взлёт')).toHaveCount(0);
   });
@@ -36,10 +36,10 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.button('Взлёт')).toBeVisible();
   });
 
-  test('the second Saturday is flight OS 002', async ({ page }) => {
+  test('the second Saturday is «Рейс 02»', async ({ page }) => {
     const s = await openStarted(page, T.secondSaturday);
     await expect(s.app).toContainText('Сегодня рейс без сети');
-    await expect(s.app).toContainText('OS 002');
+    await expect(s.app).toContainText('Рейс 02');
     await expect(s.app).toContainText('9 янв');
   });
 
@@ -113,7 +113,32 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     const s = await openStarted(page, T.firstSaturday);
     await s.addHours(42); // Saturday 10:00 → Monday 04:00, when the window closes
     await s.tab('Табло').click();
-    await expect(s.app.getByRole('button', { name: /02\.01 OS 001 ОТМЕНЁН/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ОТМЕНЁН/i })).toBeVisible();
+  });
+});
+
+/** The end of the year: flight 52 on 25 December 2027, then nothing left to board. */
+test.describe('Офлайн-субботы · the last flight of the year @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const DAY = 24;
+  const lastSaturday = standHours(1, 1, 10) + 358 * DAY; // Saturday 25 December 2027, 10:00
+  const afterLastClosed = standHours(1, 1, 6) + 360 * DAY; // Monday 27 December 2027, 6:00
+
+  test('on 25 December 2027 the open flight is «Рейс 52»', async ({ page }) => {
+    const s = await openStarted(page, lastSaturday);
+    await expect(s.app.locator('.ph .fl').first()).toContainText('Рейс 52');
+    await expect(s.button('Взлёт')).toBeVisible();
+  });
+
+  test('after the last flight closes the Saturday tab says all flights are behind you', async ({ page }) => {
+    const s = await openStarted(page, afterLastClosed);
+    await expect(s.app.getByRole('heading', { name: 'Все рейсы года позади' })).toBeVisible();
+    await expect(s.button('Взлёт')).toHaveCount(0);
+  });
+
+  test('…and in English', async ({ page }) => {
+    const s = await openStarted(page, afterLastClosed, { lang: 'en' });
+    await expect(s.app.getByRole('heading', { name: 'All flights of the year are behind you' })).toBeVisible();
   });
 });
 
@@ -139,12 +164,24 @@ test.describe('Офлайн-субботы · stand time panel @e2e', () => {
     });
   }
 
-  for (const [from, hours] of [['New Year’s Eve', T.newYearsEve], ['Friday 1 January, noon', standHours(1, 1, 12)]] as const) {
-    test(`known issue (stand): «Суббота →» from ${from} goes to 10:00 on Saturday 2 January`, async ({ page }) => {
-      test.fail(true, 'The jump targets the next flight that has not opened yet: from 31 Dec it lands on Friday 1 Jan, from Friday it skips to 9 Jan — see docs/FINDINGS.md');
-      const s = await openStand(page, hours);
+  // Fixed 8 Dec 2026: «Суббота →» walks the 10:00 of each boarding day: 31 Dec → Fri 1 Jan → Sat 2 Jan → Sat 9 Jan → …
+  test('«Суббота →» walks the boarding days: 31 Dec → Fri 1 Jan → Sat 2 Jan → Sat 9 Jan → Sat 16 Jan', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
+    for (const want of ['Пт, 1 января 2027 · 10:00', 'Сб, 2 января 2027 · 10:00', SAT_9_JAN, 'Сб, 16 января 2027 · 10:00']) {
       await s.pressStand(s.toSaturday);
-      await expect(s.standNow).toHaveText('Сб, 2 января 2027 · 10:00', { timeout: 2000 });
-    });
-  }
+      await expect(s.standNow).toHaveText(want);
+    }
+  });
+
+  test('«Суббота →» from Friday 1 January, noon goes to 10:00 on Saturday 2 January', async ({ page }) => {
+    const s = await openStand(page, standHours(1, 1, 12));
+    await s.pressStand(s.toSaturday);
+    await expect(s.standNow).toHaveText('Сб, 2 января 2027 · 10:00');
+  });
+
+  test('«Суббота →» from Saturday 9 January at 8:00 goes to 10:00 the same day', async ({ page }) => {
+    const s = await openStand(page, standHours(1, 9, 8));
+    await s.pressStand(s.toSaturday);
+    await expect(s.standNow).toHaveText(SAT_9_JAN);
+  });
 });

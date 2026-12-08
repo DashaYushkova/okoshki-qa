@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import type { Lang } from '../../src/pages/BasePage';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
-import { seedStorage } from '../../src/utils/storage';
+import { breakStorage, seedStorage } from '../../src/utils/storage';
 
 /**
  * The «Офлайн-субботы» stand has its own clock: it starts on 31 December 2026, 20:00 and moves only
@@ -25,10 +25,11 @@ export const T = {
  * Open the stand at a moment. The «Как это работает» guide opens by itself on a first visit and covers
  * the page, so it is closed here unless a test is about the guide ({ guide: true }).
  */
-export async function openStand(page: Page, hours: number, o: { lang?: Lang; state?: unknown; guide?: boolean } = {}) {
+export async function openStand(page: Page, hours: number, o: { lang?: Lang; state?: unknown; guide?: boolean; storage?: 'blocked' | 'full' } = {}) {
   const seed: Record<string, unknown> = { 'subboty-stand-off': String(hours) };
   if (o.state) seed['subboty-2027'] = o.state;
   await seedStorage(page, seed, { stand: true });
+  if (o.storage) await breakStorage(page, o.storage);
   const s = new SubbotyPage(page, ROUTES.standSubboty);
   await s.open({ lang: o.lang });
   if (!o.guide) await s.closeGuide();
@@ -36,7 +37,7 @@ export async function openStand(page: Page, hours: number, o: { lang?: Lang; sta
 }
 
 /** Started calendar on a given moment, ready on the Flight tab. */
-export async function openStarted(page: Page, hours: number, o: { lang?: Lang } = {}) {
+export async function openStarted(page: Page, hours: number, o: { lang?: Lang; storage?: 'blocked' | 'full' } = {}) {
   const s = await openStand(page, hours, o);
   await s.start();
   return s;

@@ -12,8 +12,8 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     await expect(s.app).toContainText('Вылеты 2027');
     const rows = s.app.locator('.br');
     await expect(rows.first()).toContainText('02.01');
-    await expect(rows.first()).toContainText('OS 001');
-    await expect(s.app.getByRole('button', { name: /09\.01 OS 002 ПО РАСПИСАНИЮ/ })).toBeVisible();
+    await expect(rows.first()).toContainText('Рейс 01');
+    await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПО РАСПИСАНИЮ/i })).toBeVisible();
   });
 
   test('«Все 52 рейса» expands the board to the whole year and folds back', async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     await s.button('Все 52 рейса').click();
     await expect(s.app.locator('.br')).toHaveCount(52);
     await expect(s.app.locator('.br').last()).toContainText('25.12');
-    await expect(s.app.locator('.br').last()).toContainText('OS 052');
+    await expect(s.app.locator('.br').last()).toContainText('Рейс 52');
     await s.button('Свернуть').click();
     await expect(s.app.locator('.br')).not.toHaveCount(52);
   });
@@ -42,8 +42,8 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
   test('a row opens a flight card that can be closed', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.tab('Табло').click();
-    await s.app.getByRole('button', { name: /09\.01 OS 002/ }).click();
-    const dialog = page.getByRole('dialog', { name: 'OS 002' });
+    await s.app.getByRole('button', { name: /09\.01 Рейс 02/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Рейс 02' });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Рейс по расписанию.');
     await dialog.getByRole('button', { name: 'Закрыть' }).click();
@@ -54,7 +54,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     const s = await openStand(page, T.secondSaturday + 48, { state: landedFlights(2, { rate: 4, pulls: ['habit', 'bored'] }) });
     await s.tab('Табло').click();
     await expect(s.app.locator('.figs')).toContainText('12 ч');
-    await expect(s.app.locator('.figs')).toContainText('налёт без сети');
+    await expect(s.app.locator('.figs')).toContainText('Налёт без сети');
     await expect(s.app.locator('.figs')).toContainText('2 из 2');
     await expect(s.app.locator('.figs')).toContainText('4,0');
     await expect(s.app.locator('.hb')).toContainText('Просто привычка');
@@ -67,7 +67,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     await expect(s.app.locator('button.deck')).toHaveAttribute('aria-expanded', 'false');
     await s.button('Разложить').click();
     await expect(s.app.locator('button.deck')).toHaveCount(0);
-    await expect(s.app.locator('.mini, .pass').filter({ hasText: 'OS 002' }).first()).toBeVisible();
+    await expect(s.app.locator('.mini, .pass').filter({ hasText: 'Рейс 02' }).first()).toBeVisible();
     await s.button('Собрать в стопку').click();
     await expect(s.app.locator('button.deck')).toHaveCount(1);
   });
@@ -85,7 +85,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     await s.demo.click();
     await expect(s.tab('Табло')).toHaveAttribute('aria-selected', 'true');
     await expect(s.app.locator('.br', { hasText: 'ПРИБЫЛ' }).first()).toBeVisible();
-    await expect(s.app.locator('.figs')).toContainText('налёт без сети');
+    await expect(s.app.locator('.figs')).toContainText('Налёт без сети');
   });
 
   test('«Сначала» on the stand resets everything', async ({ page }) => {
@@ -113,7 +113,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       const backup = { app: 'subboty', v: 1, saved: '2027-01-10', data: { ...landedFlights(1), tab: 'year' } }; // saved from the Board tab, where the button is
       await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
       await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
-      await expect(s.app.getByRole('button', { name: /02\.01 OS 001 ПРИБЫЛ/ })).toBeVisible();
+      await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ПРИБЫЛ/i })).toBeVisible();
     });
 
     for (const [what, data] of [['garbage', 'xyz'], ['another calendar', { app: 'god-s-soboy', data: {} }], ['no data', { app: 'subboty' }]] as const) {
