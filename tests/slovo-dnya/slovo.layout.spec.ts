@@ -95,9 +95,6 @@ test.describe('Слово дня · every sheet fits (stand) @ui', () => {
 
 test.describe('Слово дня · every real sheet fits @spoiler-guarded', () => {
   test.skip(!RUN_SPOILER_GUARDED, 'decodes secret content: runs only in CI or with SPOILER_GUARDED=1');
-  // Б-19 is fixed on the stand only (site a00ebe6); the real calendar still cuts long neon dates on narrow phones.
-  // Turn this on (with strictDate) when the fix reaches production.
-  test.skip(true, 'waits for Б-19 in production');
   for (const theme of THEMES)
     for (const lang of ['ru', 'en'] as const)
       test(`${theme}, ${lang.toUpperCase()}: all 365 sheets of 2027 fit (dates only, nothing printed)`, async ({ page }) => {
@@ -106,9 +103,9 @@ test.describe('Слово дня · every real sheet fits @spoiler-guarded', () 
         const slovo = new SlovoPage(page, ROUTES.slovo);
         await slovo.open({ lang });
         await slovo.ready();
-        const r = await measure(page);
+        const r = await measure(page, undefined, { strictDate: true }); // Б-19 in production since site 590047f
         expect(r.checked).toBe(365);
-        expect(r.problems, 'sheets that do not fit (date and what spills over, no words)').toEqual([]); // Б-19 (neon dates on 320–360 px) shows here too until it is fixed
+        expect(r.problems, 'sheets that do not fit (date and what spills over, no words)').toEqual([]);
       });
 });
 

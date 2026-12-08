@@ -41,7 +41,7 @@ test.describe('Год с собой · when the browser can’t save @e2e', () =
     test(`storage ${how}: an English link (?lang=en) still opens the English calendar (fixed 8 Dec 2026)`, async ({ page }) => {
       const god = await openStand(page, 5, { storage: how, lang: 'en' });
       await expect(god.langButton('en')).toHaveAttribute('aria-pressed', 'true');
-      await expect(god.h1).toHaveText(/^A Year With Yourself$/i);
+      await expect(god.h1).toHaveText(/^A\sYear\sWith\sYourself$/i);
     });
   }
 
@@ -51,7 +51,7 @@ test.describe('Год с собой · when the browser can’t save @e2e', () =
     await expect(god.gender('m')).toHaveAttribute('aria-pressed', 'true');
     await god.langButton('en').click();
     await expect(god.langButton('en')).toHaveAttribute('aria-pressed', 'true');
-    await expect(god.h1).toHaveText(/^A Year With Yourself$/i);
+    await expect(god.h1).toHaveText(/^A\sYear\sWith\sYourself$/i);
   });
 });
 

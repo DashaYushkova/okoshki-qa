@@ -74,7 +74,8 @@ test.describe('Год с собой · month grid @e2e', () => {
     const seen = new Set<string>();
     for (const d of [6, 7, 8, 9]) {
       await god.door(jan(d)).click();
-      seen.add((await god.toast.textContent())!.replace(/^Окно откроется \d+ января\. /, ''));
+      // short words and numbers are glued with no-break spaces (Б-20): compare with ordinary spaces
+      seen.add((await god.toast.textContent())!.replace(/\s+/g, ' ').replace(/^Окно откроется \d+ января\. /, ''));
     }
     expect([...seen].sort()).toEqual(['Всему своё время.', 'Заперто. Но очень ждёт тебя.', 'Пока подглядывать нельзя.', 'Терпение, это окно ещё спит.'].sort());
   });

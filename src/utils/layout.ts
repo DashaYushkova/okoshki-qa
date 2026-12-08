@@ -118,3 +118,16 @@ export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}):
     return out;
   }, o.shortWords ?? true);
 }
+
+/** Run hangingWords() on `root` at each width; findings are prefixed with the width. */
+export async function hangingAtWidths(page: Page, root: string, widths: number[], o: { shortWords?: boolean } = {}): Promise<string[]> {
+  const found: string[] = [];
+  const h = page.viewportSize()?.height ?? 900;
+  for (const w of widths) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    for (const x of await hangingWords(page.locator(root).first(), o)) found.push(`${w}px: ${x}`);
+  }
+  return found;
+}
+export const TYPO_WIDTHS = [320, 375, 390, 430, 768, 1280, 1440];

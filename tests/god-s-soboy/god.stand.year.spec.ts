@@ -80,7 +80,7 @@ test.describe('Год с собой · new months @e2e', () => {
     let loads = 0;
     page.on('load', () => loads++);
     await page.clock.runFor(3 * 60_000);
-    await expect(page.locator('#gNow')).toHaveText(/^Чт, 1 апреля 2027 · 00:0\d$/, { timeout: 10_000 });
+    await expect(page.locator('#gNow')).toHaveText(/^Чт,\s1\sапреля\s2027\s·\s00:0\d$/, { timeout: 10_000 });
     await expect(god.monthTab(4)).not.toHaveAttribute('aria-disabled', 'true');
     await expect(god.door(day(4, 1))).toHaveClass(/\btoday\b/);
     expect(loads).toBe(1); // the calendar's own midnight reload, once
@@ -133,7 +133,7 @@ test.describe('Год с собой · moving between windows over a month borde
     await god.openDoor(day(1, 31));
     await expect(nav(page, '›')).toHaveText('1 февраля ›');
     await nav(page, '›').click();
-    await expect(page.locator('#sheet .sh-top span').first()).toHaveText(/1 февраля$/);
+    await expect(page.locator('#sheet .sh-top span').first()).toHaveText(/1\sфевраля$/);
     await god.closeSheet();
     await expect(god.monthName).toHaveText('Февраль');
   });

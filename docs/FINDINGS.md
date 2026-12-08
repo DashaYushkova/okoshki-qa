@@ -6,17 +6,12 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-21 (stand, Б-20 follow-up) — «Год с собой»: a counter number is not glued to the next word.** The no-break-space
+  script works inside one text node, so in «Windows opened: <b>0</b> of 365» the space after the counter stays
+  breakable and «0 ⏎ of» breaks at 320 px in English. Test: `god.stand.typography.spec.ts` › "EN: the calendar page".
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
-- **Б-18 — hub progress lines wrap badly.** «с ⏎ ответами» on phones, «из ⏎ 31,» on a computer, «31 ⏎ windows» in
-  English (Dasha reported it to the code chat, 8 Dec 2026). Test: `hub.progress` › "known issue: no word hangs at a
-  line end". The same hanging short words appear in the other texts of the hub; whether to fix them everywhere is
-  Dasha's call (П-3).
-- **Б-19 — «Слово дня», Neon style: the date line is cut by the sheet edge on narrow phones.** Fixed on the stand
-  (site a00ebe6: real width measured, at least 12 px from both edges, the weekday wraps to its own line on 320 px,
-  the dot is never squeezed); production still has it. The stand check is regular now (`slovo.layout.spec.ts`, with
-  the 12 px rule); the CI-only check of the 365 real sheets is parked until the fix reaches production.
 ## Observations (not defects, worth a decision)
 
 - **Language memory differs between calendars.** The hub, «Год с собой» and «Слово дня» share the
@@ -29,6 +24,10 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Resolved
 
+- **8 Dec 2026 — Б-18, Б-19 in production (site 590047f):** the hub keeps short words and numbers with their
+  neighbours in every text (progress lines balanced); the date line of «Слово дня» keeps 12 px margins and wraps the
+  weekday only on 320 px Neon. The hub wrapping test covers all texts now; the CI-only check of the 365 real sheets
+  runs with the strict date rules.
 - **8 Dec 2026 — Б-14, Б-15, Б-16, Б-17 (site e684836):** a half-typed baggage item survives a save in another tab;
   the copy button keeps its place, tick and focus (its class is now `ok`); the stands' strip keeps the language;
   the dialogs of «Год с собой» and «Слово дня» keep the focus inside (inert page, Tab and Shift+Tab wrap) and give

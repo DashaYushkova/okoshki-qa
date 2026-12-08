@@ -301,8 +301,7 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
     await seedStorage(page, { 'itogi-2026': { opened: o, ans: a }, 'god-2027': godState(12, 3), 'slovo-2027-fav': [1, 2, 3] });
   };
   for (const lang of ['ru', 'en'] as const) {
-    test(`known issue: no word hangs at a line end, ${lang.toUpperCase()}, 320–1440 px`, async ({ page }) => {
-      test.fail(true, 'Б-18: «с ⏎ ответами» on phones and «из ⏎ 31,» on a computer; in English «31 ⏎ windows» (reported by Dasha to the code chat, 8 Dec 2026)');
+    test(`no word hangs at a line end, progress lines and all texts, ${lang.toUpperCase()}, 320–1440 px (fixed 8 Dec 2026, Б-18/Б-20)`, async ({ page }) => {
       await seedAll(page);
       await page.clock.install({ time: at(2026, 12, 8) });
       const hub = new HubPage(page);
@@ -311,7 +310,9 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
       for (const w of WIDTHS) {
         await page.setViewportSize({ width: w, height: 900 });
         await page.waitForTimeout(100);
-        for (const [name, l] of [['Итоги', hub.mineItogi], ['Год с собой', hub.mineGod], ['Слово дня', hub.mineSlovo]] as const) {
+        const texts = ['.lead', 'section.live', 'section.soon', 'section.about', 'footer'].map((sel) => [sel, page.locator(sel).first()] as const);
+        for (const [name, l] of [['Итоги', hub.mineItogi], ['Год с собой', hub.mineGod], ['Слово дня', hub.mineSlovo], ...texts] as const) {
+          if (!(await l.count()) || !(await l.isVisible())) continue;
           if (!(await l.textContent())?.trim()) continue;
           for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${name}: ${h}`);
         }
