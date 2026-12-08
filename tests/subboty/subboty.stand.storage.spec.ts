@@ -29,6 +29,18 @@ async function checkIn(s: Awaited<ReturnType<typeof openStand>>, item: string) {
   await expect(s.app.locator('.ltag', { hasText: item })).toHaveCount(1);
 }
 
+/** Count the saves this tab hears from other tabs (storage events). */
+const listen = (p: import('@playwright/test').Page) =>
+  p.evaluate(() => { const w = window as unknown as { __heard: number }; w.__heard = 0; addEventListener('storage', () => { w.__heard++; }); });
+/** Wait until this tab has heard the other tab's saves and nothing new has come for a moment, so the next
+ *  thing typed here is not caught by a late update (see Б-14). */
+async function quiet(p: import('@playwright/test').Page) {
+  const heard = () => p.evaluate(() => (window as unknown as { __heard: number }).__heard);
+  await expect.poll(heard).toBeGreaterThan(0);
+  let last = -1;
+  await expect.poll(async () => { const n = await heard(); const same = n === last; last = n; return same; }, { intervals: [400] }).toBe(true);
+}
+
 test.describe('Офлайн-субботы · when the browser can’t save @e2e', () => {
   test.use({ reducedMotion: 'reduce' });
 
@@ -123,7 +135,9 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
   test('baggage checked in from two open tabs is all kept (fixed 8 Dec 2026)', async ({ page, context }) => {
     const a = await openStarted(page, T.firstSaturday);
     const b = await openStand(await context.newPage(), T.firstSaturday);
+    await listen(b.page);
     await checkIn(a, 'зонт');
+    await quiet(b.page);
     await checkIn(b, 'книга');
     const st = await readStorage<{ list?: { text: string }[] }>(page, 'subboty-2027', { stand: true });
     expect((st?.list ?? []).map((x) => x.text).sort()).toEqual(['зонт', 'книга']);
@@ -132,9 +146,11 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
   test('a logbook answer is not wiped by baggage checked in from another tab (fixed 8 Dec 2026)', async ({ page, context }) => {
     const a = await openStarted(page, T.firstSaturday);
     const b = await openStand(await context.newPage(), T.firstSaturday);
+    await listen(b.page);
     await flyAndLand(a);
     await a.app.locator('#ta').fill('ответ из первой вкладки');
     await a.button('Дальше').click();
+    await quiet(b.page);
     await checkIn(b, 'книга');
     const st = await readStorage<{ e?: Record<string, { t2?: number; a?: Record<string, string> }>; list?: { text: string }[] }>(page, 'subboty-2027', { stand: true });
     expect(Object.values(st?.e?.['0']?.a ?? {})).toContain('ответ из первой вкладки');
@@ -160,15 +176,35 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
   test('typing in the logbook is not interrupted when the other tab saves', async ({ page, context }) => {
     const a = await openStarted(page, T.firstSaturday);
     const b = await openStand(await context.newPage(), T.firstSaturday);
+    await listen(b.page);
     await flyAndLand(a);
     const ta = a.app.locator('#ta');
     await ta.click();
     await page.keyboard.type('пишу ');
+    await quiet(b.page);
     await checkIn(b, 'книга');
     await page.waitForTimeout(500);
     await expect(ta).toBeFocused();
     await page.keyboard.type('дальше');
     await expect(ta).toHaveValue('пишу дальше');
+  });
+
+  test('known issue: a half-typed baggage item is kept when the other tab saves', async ({ page, context }) => {
+    test.fail(true, 'Б-14: an update from the other tab redraws the Baggage tab, empties the field and takes the focus away');
+    const a = await openStarted(page, T.firstSaturday);
+    const b = await openStand(await context.newPage(), T.firstSaturday);
+    await b.tab('Багаж').click();
+    const field = b.app.locator('form[data-form] input');
+    await field.click();
+    await b.page.keyboard.type('кни');
+    await listen(b.page);
+    await a.button('Взлёт').click();
+    await quiet(b.page);
+    await expect(field).toHaveValue('кни');
+    await expect(field).toBeFocused();
+    await b.page.keyboard.type('га');
+    await b.page.keyboard.press('Enter');
+    await expect(b.app.locator('.ltag', { hasText: 'книга' })).toHaveCount(1);
   });
 
   test('each tab keeps its own open tab: the Board in one does not switch the other', async ({ page, context }) => {

@@ -6,6 +6,13 @@ Each defect has a `test.fail()` test: it is an *expected failure* today and will
 
 ## Open
 
+- **Б-14 — «Офлайн-субботы»: a half-typed baggage item is wiped when the calendar saves in another tab.**
+  The calendar is open in two tabs; in one of them the Baggage field holds a few letters. Any save in the other
+  tab (a take-off, a logbook answer, a checked-in item) redraws this tab: the field is emptied and loses the
+  focus, so Enter adds nothing. The logbook keeps its text in the same situation (fixed 8 Dec 2026), and so do
+  the answers of «Год с собой». Test: `subboty.stand.storage.spec.ts` › "known issue: a half-typed baggage
+  item is kept when the other tab saves". It also made the two-tab tests flaky in CI; they now wait for
+  the other tab's saves before typing.
 - **Б-13 (stand only) — «Год с собой»: a day set in the stand panel never reaches midnight.** At midnight the
   calendar reloads the page; the stand key `test:god-stand-day` still holds the day that was set
   (e.g. 31 March, 23:58), so the reloaded page starts from it again and the new day never comes.
