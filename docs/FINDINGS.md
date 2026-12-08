@@ -8,9 +8,6 @@ No open defects. The next one goes here, with its `test.fail()` test.
 
 ## Observations (not defects, worth a decision)
 
-- **Switch position differs.** Since 7 Dec 2026 «Год с собой» and «Итоги года» show Она / Он and RU / EN
-  together on the left; «Офлайн-субботы» keeps the same pair at the right edge of its header. Tests follow
-  each calendar as it is (left pair in `god.stand.i18n`/`itogi.i18n`, right edge in `subboty.stand.i18n`).
 - **Language memory differs between calendars.** The hub, «Год с собой» and «Слово дня» share the
   `god-lang` choice; «Офлайн-субботы» keeps its own `subboty-lang`, so a language picked on the hub
   does not follow you there unless the link carries `?lang=`.

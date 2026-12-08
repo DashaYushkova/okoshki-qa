@@ -124,33 +124,35 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
       await expect(god.whoRow).toHaveText('ОнаОн');
     });
 
-    test('in the header Она / Он comes first and RU / EN right after it, both on the left', async ({ page }) => {
+    // Since 8 Dec 2026 (fe6f241) every calendar puts RU / EN first and Она / Он after it
+    test('in the header RU / EN comes first and Она / Он right after it, both on the left', async ({ page }) => {
       await openStand(page, 2);
       const who = page.getByRole('group', { name: 'Обращаться ко мне' });
       const lang = page.getByRole('group', { name: /^(Язык|Language)$/ });
       const w = (await who.boundingBox())!, l = (await lang.boundingBox())!;
-      expect(w.x + w.width).toBeLessThanOrEqual(l.x);
-      expect(l.x - (w.x + w.width), 'the two switches sit next to each other').toBeLessThanOrEqual(24);
-      expect(w.x).toBeLessThan(page.viewportSize()!.width / 2);
+      expect(l.x + l.width).toBeLessThanOrEqual(w.x);
+      expect(w.x - (l.x + l.width), 'the two switches sit next to each other').toBeLessThanOrEqual(24);
+      expect(l.x).toBeLessThan(page.viewportSize()!.width / 2);
       // screen readers and Tab meet them in the same order
-      expect(await who.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await lang.elementHandle())).toBe(true);
+      expect(await lang.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await who.elementHandle())).toBe(true);
     });
 
-    test('Tab goes through Она, Он, then RU, EN', async ({ page }) => {
+    test('Tab goes through RU, EN, then Она, Он', async ({ page }) => {
       const god = await openStand(page, 2);
-      await god.gender('f').focus();
+      await god.langButton('ru').focus();
       const order: string[] = [];
       for (let i = 0; i < 3; i++) {
         await page.keyboard.press('Tab');
         order.push(await page.evaluate(() => { const b = document.activeElement as HTMLElement; return b.dataset.g ?? b.dataset.l ?? b.id ?? b.tagName; }));
       }
-      expect(order).toEqual(['m', 'ru', 'en']);
+      expect(order).toEqual(['en', 'f', 'm']);
     });
 
-    test('in English RU / EN takes the place of the hidden Она / Он', async ({ page }) => {
+    test('in English RU / EN stays where it was, Она / Он is hidden', async ({ page }) => {
       const god = await openStand(page, 2);
-      const x = (await page.getByRole('group', { name: 'Обращаться ко мне' }).boundingBox())!.x;
+      const x = (await page.getByRole('group', { name: /^(Язык|Language)$/ }).boundingBox())!.x;
       await god.langButton('en').click();
+      await expect(god.whoRow).toBeHidden();
       const l = (await page.getByRole('group', { name: /^(Язык|Language)$/ }).boundingBox())!;
       expect(Math.abs(l.x - x)).toBeLessThanOrEqual(2);
     });

@@ -50,16 +50,26 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
     await expect(s.app.getByRole('group', { name: 'Обращение' })).toHaveCount(0);
   });
 
-  test('in the header Она / Он sits on the left and RU / EN on the right', async ({ page }) => {
+  // Since 8 Dec 2026 (fe6f241) every calendar puts RU / EN first and Она / Он after it; here both sit on the right
+  // of the top row, next to «Все календари».
+  test('in the header RU / EN comes first and Она / Он after it, both on the right', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve);
-    const g = (await s.app.getByRole('group', { name: 'Обращение' }).boundingBox())!;
-    const l = (await s.app.getByRole('group', { name: /Язык|Language/ }).boundingBox())!;
-    expect(g.x + g.width).toBeLessThanOrEqual(l.x + 1);
+    const gl = s.app.getByRole('group', { name: 'Обращение' }), ll = s.app.getByRole('group', { name: /Язык|Language/ });
+    const g = (await gl.boundingBox())!, l = (await ll.boundingBox())!;
+    expect(l.x + l.width).toBeLessThanOrEqual(g.x + 1);
+    expect(g.x - (l.x + l.width), 'the two switches sit next to each other').toBeLessThanOrEqual(24);
     const bar = (await s.app.locator('.top .bar').boundingBox())!;
-    expect(Math.abs(l.x + l.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+    expect(Math.abs(g.x + g.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+    expect(await ll.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await gl.elementHandle())).toBe(true);
+  });
+
+  test('in English RU / EN is alone at the right end of the top row', async ({ page }) => {
+    const s = await openStand(page, T.newYearsEve);
     await s.langButton('en').click();
-    const l2 = (await s.app.getByRole('group', { name: /Язык|Language/ }).boundingBox())!;
-    expect(Math.abs(l2.x + l2.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+    await expect(s.app.getByRole('group', { name: 'Обращение' })).toHaveCount(0);
+    const bar = (await s.app.locator('.top .bar').boundingBox())!;
+    const l = (await s.app.getByRole('group', { name: /Язык|Language/ }).boundingBox())!;
+    expect(Math.abs(l.x + l.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
   });
 
   test('«Он» is remembered', async ({ page }) => {
