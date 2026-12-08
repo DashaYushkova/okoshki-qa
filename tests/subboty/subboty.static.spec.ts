@@ -112,3 +112,15 @@ test('Офлайн-субботы: production carries nothing from the stand (li
   }
 });
 
+test('Офлайн-субботы: a new service worker takes over at once and cleans only its own old caches @pwa', async ({ request }) => {
+  for (const [path, prefix] of [['/subboty/sw.js', 'subboty-'], ['/test/subboty/sw.js', 'test-subboty-']] as const) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    const js = await res.text();
+    expect(js, `${path}: skipWaiting on install`).toMatch(/skipWaiting\(\)/);
+    expect(js, `${path}: clients.claim on activate`).toMatch(/clients\.claim\(\)/);
+    expect(js, `${path}: old caches of its own prefix are deleted`).toContain(`startsWith('${prefix}')`);
+    expect(js, `${path}: a cache name of its own prefix`).toMatch(new RegExp(`const CACHE ?= ?'${prefix}v\\d+'`));
+  }
+});
+

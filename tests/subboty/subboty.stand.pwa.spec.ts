@@ -1,4 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
+import { BASE_URL } from '../../src/config/env';
+import { expectReleaseReachesReturningVisitor } from '../../src/utils/pwa';
 import { openStand, openStarted, T } from './helpers';
 
 test.describe('Офлайн-субботы · offline (the whole point of the calendar) @pwa', () => {
@@ -24,3 +26,9 @@ test.describe('Офлайн-субботы · offline (the whole point of the ca
     await context.setOffline(false);
   });
 });
+
+test('Офлайн-субботы: a release reaches someone who already has the calendar: new page on the next visit, offline too @pwa', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'routing the service worker script needs Chromium');
+  await expectReleaseReachesReturningVisitor(browser, BASE_URL, '/test/subboty/', 'test-subboty-');
+});
+

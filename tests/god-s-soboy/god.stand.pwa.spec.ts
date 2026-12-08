@@ -1,4 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
+import { BASE_URL } from '../../src/config/env';
+import { expectReleaseReachesReturningVisitor } from '../../src/utils/pwa';
 import { openStand } from './helpers';
 
 /**
@@ -63,3 +65,9 @@ test.describe('Год с собой · offline (service worker) @pwa', () => {
     expect(keys).not.toContain('test-god-v0'); // its own old version is cleaned up
   });
 });
+
+test('Год с собой: a release reaches someone who already has the calendar: new page on the next visit, offline too @pwa', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'routing the service worker script needs Chromium');
+  await expectReleaseReachesReturningVisitor(browser, BASE_URL, '/test/god-s-soboy/', 'test-god-');
+});
+

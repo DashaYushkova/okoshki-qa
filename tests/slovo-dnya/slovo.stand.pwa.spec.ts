@@ -1,4 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
+import { BASE_URL } from '../../src/config/env';
+import { expectReleaseReachesReturningVisitor } from '../../src/utils/pwa';
 import { openStand } from './helpers';
 
 test.describe('Слово дня · offline (service worker) @pwa', () => {
@@ -26,3 +28,9 @@ test.describe('Слово дня · offline (service worker) @pwa', () => {
     await context.setOffline(false);
   });
 });
+
+test('Слово дня: a release reaches someone who already has the calendar: new page on the next visit, offline too @pwa', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'routing the service worker script needs Chromium');
+  await expectReleaseReachesReturningVisitor(browser, BASE_URL, '/test/slovo-dnya/', 'test-slovo-');
+});
+
