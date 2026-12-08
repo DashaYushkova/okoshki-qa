@@ -120,5 +120,31 @@
       ],
       "knownBugsNotApproved": []
     }
+  },
+  "00ef1fcb4c4b": {
+    "waitsForRelease": [
+      "Год с собой: closeBook, renderBookView, renderLetter",
+      "Слово дня: fitKey"
+    ],
+    "site": "00ef1fcb4c4b",
+    "scope": "affected: tests/god-s-soboy tests/slovo-dnya ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48157995138",
+    "at": "2026-12-08T21:24:24.358Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 5,
+      "flaky": 9,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [
+        "Б-33"
+      ]
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": []
+    }
   }
 }
