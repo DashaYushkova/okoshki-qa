@@ -11,6 +11,10 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
   only). Found 8 Dec 2026 in the full interaction audit. Dasha, 8 Dec 2026 23:05: fix it before the release. Tests: "known issue: Escape closes …" in
   `slovo.stand.interactions.spec.ts`.
+- **Б-33 («Слово дня», production and stand) — the date can shrink under its 10 px floor.** The fitting loop of
+  Б-19 steps the font down by 2 % while it is above 10 px, so the last step lands at about 9.8 px (Neon, 25 January,
+  320×568). Found 8 Dec 2026 while checking a CI failure on iPhone 15. Test: "known issue: the date is never smaller
+  than 10 px" in `slovo.layout.spec.ts`.
 - **Б-30 («Год с собой», production and stand) — the focus falls to <body> when the last answer is erased in
   another tab while the book is open.** The book closes as designed and gives the focus to «Открыть книгу», but that
   button is disabled by then (no answers left), so the focus lands nowhere. Keyboard only, rare. Found 8 Dec 2026
@@ -29,6 +33,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
 ## Observations (not defects, worth a decision)
+
+- **«Слово дня» on a short screen:** the sheet follows the screen's height, so on iPhone 15 in Safari (393×659) it is
+  only 176 px wide and long Neon dates («25 ЯНВАРЯ · ПОНЕДЕЛЬНИК») go to two lines, by the Б-19 rule. The old test
+  assumed «360 px and wider: one line»; it now checks the rule itself (two lines only when one line can't fit at
+  10 px) and one line on a tall 393×852 phone.
 
 - **Language memory differs between calendars.** The hub, «Год с собой» and «Слово дня» share the
   `god-lang` choice; «Офлайн-субботы» keeps its own `subboty-lang`, so a language picked on the hub

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { ROUTES } from '../../src/data/routes';
 import { SlovoPage } from '../../src/pages/SlovoPage';
@@ -150,8 +150,43 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
     expect(r).toEqual({ lines: 2, dot: 'none' });
   });
 
-  test('on wider phones the date stays on one line with its dot', async ({ page }) => {
-    test.skip(page.viewportSize()!.width < 360, 'the 320 px phones wrap');
+  // The sheet size follows the screen's height too: on a short screen (iPhone 15 in Safari, 393×659) the sheet is
+  // 176 px wide and the Neon date wraps by design. So the rule is: two lines only when one line cannot fit at 10 px.
+  test('the date wraps only when one line cannot fit at 10 px with 12 px margins, and keeps its dot on one line', async ({ page }) => {
+    const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('neon') } });
+    const r = await slovo.date.evaluate((d) => {
+      const kids = [...d.children] as HTMLElement[];
+      const lines = kids.at(-1)!.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom - 2 ? 2 : 1;
+      const cs = getComputedStyle(d), fs = parseFloat(cs.fontSize), gap = parseFloat(cs.columnGap) || 0;
+      const sep = d.querySelector('.sep') as HTMLElement;
+      const visible = kids.filter((k) => k !== sep);
+      const oneLine = visible.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + 5 + gap * kids.length; // with the 5 px dot
+      const page = d.closest('.page')!.getBoundingClientRect().width;
+      return { lines, dot: Math.round(sep.getBoundingClientRect().width), fs, needAt10: (oneLine * 10) / fs, room: page - 24 };
+    });
+    if (r.lines === 1) expect(r.dot).toBe(5);
+    else {
+      expect(r.dot, 'the dot is hidden when the weekday has its own line').toBe(0);
+      expect(r.needAt10, 'two lines although one line would fit at 10 px').toBeGreaterThan(r.room - 1);
+    }
+  });
+
+  // Б-33 (8 Dec 2026): the shrinking loop steps by 2 % and stops only below 10 px, so the date can end up at
+  // about 9.8 px on a 320×568 phone, under the 10 px floor of Б-19. Same code in production.
+  test('known issue: the date is never smaller than 10 px (Б-33)', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('neon') } });
+    const r = await slovo.date.evaluate((d) => {
+      const kids = [...d.children] as HTMLElement[];
+      const lines = kids.at(-1)!.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom - 2 ? 2 : 1;
+      return { lines, fs: parseFloat(getComputedStyle(d).fontSize) };
+    });
+    expect(r.lines).toBe(2); // ordinary check: the weekday has its own line here
+    await expectKnownBug('Б-33', () => expect(r.fs).toBeGreaterThanOrEqual(10 - 0.01));
+  });
+
+  test('on a tall phone (393×852) the Neon date stays on one line with its dot', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
     const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('neon') } });
     const r = await slovo.date.evaluate((d) => {
       const kids = [...d.children] as HTMLElement[];

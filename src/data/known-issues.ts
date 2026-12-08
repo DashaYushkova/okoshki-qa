@@ -86,6 +86,10 @@ export const KNOWN_BUGS = {
     title: '«Год с собой»: the focus falls to <body> when another tab erases the last answer while the book is open',
     where: 'stand+prod',
   },
+  'Б-33': {
+    title: '«Слово дня»: the date can shrink to about 9.8 px, under the 10 px floor',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;
