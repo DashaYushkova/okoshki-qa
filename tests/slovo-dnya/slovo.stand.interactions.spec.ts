@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { openStand } from './helpers';
 
 /**
@@ -38,20 +38,55 @@ test.describe('Слово дня · closing the sheets every way @e2e', () => {
     await expect(slovo.date.locator('.n')).toHaveText('4');
   });
 
-  for (const [name, open, sheet] of [
-    ['the favourites', async (s: Awaited<ReturnType<typeof openStand>>) => { await s.press(s.favs); }, '#sheet'],
-    ['a sheet opened from the favourites', async (s: Awaited<ReturnType<typeof openStand>>) => { await s.press(s.favs); await s.press(s.favMinis.first()); }, '#view'],
-    ['the style sheet', async (s: Awaited<ReturnType<typeof openStand>>) => { await s.press(s.style); }, '#tsheet'],
+  // Б-28 (fixed on the stand 8–9 Dec 2026, site 00ef1fc): Escape presses the close button of the topmost open layer
+  for (const [name, open, sheet, back] of [
+    ['the favourites', async (s: Awaited<ReturnType<typeof openStand>>) => { await s.press(s.favs); }, '#sheet', '#favs'],
+    ['the style sheet', async (s: Awaited<ReturnType<typeof openStand>>) => { await s.press(s.style); }, '#tsheet', '#thm'],
   ] as const) {
-    test(`known issue: Escape closes ${name} (Б-28)`, async ({ page }) => {
+    test(`Escape closes ${name} and gives the focus back to the button that opened it (Б-28)`, async ({ page }) => {
       const slovo = await openStand(page, 5, { seed: { 'slovo-2027-fav': [1] } });
       await open(slovo);
       await expect(page.locator(sheet)).toHaveClass(/\bon\b/);
       await page.keyboard.press('Escape');
-      // Б-28: in «Год с собой» Escape closes a window; here the dialogs ignore it
-      await expectKnownBug('Б-28', () => expect(page.locator(sheet)).not.toHaveClass(/\bon\b/, { timeout: 1000 }));
+      await expect(page.locator(sheet)).not.toHaveClass(/\bon\b/);
+      await expect(page.locator(back)).toBeFocused();
+      await expect(page.locator('[inert]')).toHaveCount(0);
     });
   }
+
+  test('Escape on a sheet opened from the favourites goes back to the favourites, a second Escape closes them (Б-28)', async ({ page }) => {
+    const slovo = await openStand(page, 5, { seed: { 'slovo-2027-fav': [1, 3] } });
+    await slovo.press(slovo.favs);
+    await slovo.press(slovo.favMinis.first());
+    await expect(page.locator('#view')).toHaveClass(/\bon\b/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#view')).not.toHaveClass(/\bon\b/);
+    await expect(slovo.favSheet).toHaveClass(/\bon\b/);
+    await expect(slovo.favMinis.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(slovo.favSheet).not.toHaveClass(/\bon\b/);
+    await expect(slovo.favs).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
+  });
+
+  test('Escape with nothing open changes nothing: the sheet stays, no favourite, no sheet opens (Б-28)', async ({ page }) => {
+    const slovo = await openStand(page, 5, { idx: 2 });
+    await page.locator('body').click({ position: { x: 2, y: 2 } });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(slovo.date.locator('.n')).toHaveText('3');
+    await expect(page.locator('#sheet.on, #view.on, #tsheet.on')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('test:slovo-2027-fav'))).toBeNull();
+  });
+
+  test('after Escape the pad tears again with the keyboard (Б-28)', async ({ page }) => {
+    const slovo = await openStand(page, 5, { idx: 2 });
+    await slovo.press(slovo.style);
+    await page.keyboard.press('Escape');
+    await page.locator('body').click({ position: { x: 2, y: 2 } });
+    await slovo.tearByKey();
+    await expect(slovo.date.locator('.n')).toHaveText('4');
+  });
 });
 
 test.describe('Слово дня · a drag the browser cancels @e2e', () => {

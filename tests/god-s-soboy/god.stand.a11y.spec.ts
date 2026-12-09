@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { horizontalOverflow, smallTapTargets } from '../../src/utils/layout';
 import { answerDoor, jan, openStand, openStandAt } from './helpers';
@@ -211,21 +211,31 @@ test.describe('Год с собой · keyboard focus in dialogs (fixed 8 Dec 20
     await expect(page.locator('#bChips button[data-m="1"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  // Б-30 (8 Dec 2026): when another tab erases the last answer, the open book closes as designed, but the focus
-  // goes to «Открыть книгу», which is disabled by then, so it falls to <body>.
-  test('known issue: the focus stays on the page when the last answer is erased in another tab (Б-30)', async ({ page, context }) => {
+  // Б-30 (fixed on the stand 9 Dec 2026, site 00ef1fc): when another tab erases the last answer, the open book closes
+  // as designed and the focus goes to the note under the disabled «Открыть книгу», not to <body>.
+  test('the focus stays on the page when the last answer is erased in another tab (fixed 9 Dec 2026, Б-30)', async ({ page, context }) => {
     const god = await openStandAt(page, '2027-01-10T12:00', { answers: { '2027-01-05': 'январь' } });
     await god.bookOpen.click();
     await page.locator('#bveil.on').waitFor();
     await page.locator('#bChips button[data-m="1"]').focus();
     await answerDoor(await openStandAt(await context.newPage(), '2027-01-10T12:00'), '2027-01-05', '');
     await page.bringToFront();
-    // the book closes and nothing behind it stays inert: ordinary checks
     await expect(page.locator('#bveil.on')).toHaveCount(0);
     await expect(god.bookOpen).toBeDisabled();
     await expect(page.locator('[inert]')).toHaveCount(0);
-    await expectKnownBug('Б-30', async () => {
-      expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement === null)).toBe(false);
-    });
+    await expect(page.locator('#bNote')).toBeFocused();
+    await expect(page.locator('#bNote')).toHaveAttribute('tabindex', '-1');
+    // the next Tab moves on through the page, never from <body>
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement !== document.body && document.activeElement?.tagName)).toMatch(/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/);
+  });
+
+  test('with answers left, closing the book gives the focus back to «Открыть книгу» (Б-30)', async ({ page }) => {
+    const god = await openStandAt(page, '2027-01-10T12:00', { answers: { '2027-01-05': 'январь' } });
+    await god.bookOpen.click();
+    await page.locator('#bveil.on').waitFor();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#bveil.on')).toHaveCount(0);
+    await expect(god.bookOpen).toBeFocused();
   });
 });

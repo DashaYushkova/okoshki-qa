@@ -168,7 +168,9 @@ test.describe('Год с собой · month grid @e2e', () => {
     const january = await scene();
     await god.monthTabs.nth(2).click();
     await expect.poll(scene).toBe(march); // cached: the same scene again
-    await page.setViewportSize({ width: 360, height: 780 });
+    // a clearly different screen: a phone turns into a laptop and the other way round
+    const wide = page.viewportSize()!.width >= 700;
+    await page.setViewportSize(wide ? { width: 360, height: 780 } : { width: 1280, height: 900 });
     await expect.poll(scene).not.toBe(march);
     expect(january).not.toBe(march);
   });

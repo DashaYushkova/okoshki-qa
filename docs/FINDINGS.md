@@ -7,19 +7,10 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-28 («Слово дня», production and stand) — Escape does not close the favourites, a sheet opened from them or
-  the style sheet.** «Год с собой» closes its window with Escape; the tear-off calendar's dialogs ignore it (keyboard
-  only). Found 8 Dec 2026 in the full interaction audit. Dasha, 8 Dec 2026 23:05: fix it before the release. Tests: "known issue: Escape closes …" in
-  `slovo.stand.interactions.spec.ts`.
 - **Б-33 («Слово дня», production and stand) — the date can shrink under its 10 px floor.** The fitting loop of
   Б-19 steps the font down by 2 % while it is above 10 px, so the last step lands at about 9.8 px (Neon, 25 January,
   320×568). Found 8 Dec 2026 while checking a CI failure on iPhone 15. Test: "known issue: the date is never smaller
   than 10 px" in `slovo.layout.spec.ts`.
-- **Б-30 («Год с собой», production and stand) — the focus falls to <body> when the last answer is erased in
-  another tab while the book is open.** The book closes as designed and gives the focus to «Открыть книгу», but that
-  button is disabled by then (no answers left), so the focus lands nowhere. Keyboard only, rare. Found 8 Dec 2026
-  while covering the Б-26 fix. Test: "known issue: the focus stays on the page when the last answer is erased in
-  another tab" in `god.stand.a11y.spec.ts`. Dasha, 8 Dec 2026 23:06: fix it before the release.
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
@@ -49,6 +40,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **9 Dec 2026 — Б-28 and Б-30 on the stand (site 00ef1fc), production after the release:** Escape in «Слово дня»
+  closes the topmost layer (a sheet from the favourites goes back to the favourites, then they close; the style
+  sheet closes) and gives the focus back to the button that opened it, and does nothing with nothing open; in «Год с
+  собой», when the last answer is erased in another tab, the closed book leaves the focus on the note under the
+  disabled «Открыть книгу». Regular checks now in `slovo.stand.interactions.spec.ts` and `god.stand.a11y.spec.ts`.
 - **8 Dec 2026 — Б-31 and Б-32 on the stands (site fcc304e):** the «Слово дня» stand panel leaves room for the
   catch-up button and the hint (Paper and Neon, 1280×720 to 320×568; a mouse click works again, the catch-up steps
   click again); flight 01's placeholder surprise carries the note mark, so «Записка из прошлой субботы» is covered
