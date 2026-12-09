@@ -647,5 +647,36 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "0ffbbb3a10d4": {
+    "waitsForRelease": [
+      "Офлайн-субботы: stats, status, firstFlown (new)"
+    ],
+    "site": "0ffbbb3a10d4",
+    "scope": "affected: tests/subboty ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48311735991",
+    "at": "2026-12-09T13:31:36.634Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 1,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "subboty": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
