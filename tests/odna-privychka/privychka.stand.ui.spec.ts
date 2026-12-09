@@ -242,8 +242,9 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
 /**
  * Fonts (site 77f8c6e, Dasha's decisions of 9 Dec 2026, 21:25–21:30; replaces Montserrat in 8296980 and Manrope in c5e3c61):
  * the start screen, the camellia and the crystal are all Cormorant Garamond — headings 300, text 400, labels, buttons, the
- * morning line and the habit 600, picture captions 400 italic, lining numbers. The tamagotchi: headings, the morning line
- * and the status in Pixelify Sans, the rest in Nunito (Dasha is still choosing, so only the families are checked).
+ * morning line and the habit 600, picture captions 400 italic, lining numbers. The tamagotchi (site 9ab1584, Dasha, 21:57):
+ * Pixelify Sans everywhere — text 400, the message, the morning line and buttons 500, headings 600 — with the Cyrillic
+ * letters it lacked (О, П) added to the font.
  */
 test.describe('Одна привычка · fonts @ui', () => {
   const font = (page: import('@playwright/test').Page, sel: string) =>
@@ -266,23 +267,44 @@ test.describe('Одна привычка · fonts @ui', () => {
       expect(await page.locator('.k').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('lining-nums');
     });
 
-  test('tamagotchi window: headings and the morning line in Pixelify Sans, the text and buttons in Nunito', async ({ page }) => {
+  test('tamagotchi window: all Pixelify Sans — text 400, the message, the morning line and buttons 500, headings 600 (9ab1584)', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
-    for (const sel of ['h1', '.k', '#stage .note']) expect((await font(page, sel)).startsWith('Pixelify Sans'), sel).toBe(true);
-    for (const sel of ['.msg', '.task', '.habit b', '.marks button']) expect((await font(page, sel)).startsWith('Nunito'), sel).toBe(true);
+    for (const sel of ['.task', '.habit', 'input']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
+    for (const sel of ['.msg', '.k', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
+    for (const sel of ['h1', 'h2', '.habit b', '#stage .note']) expect(await font(page, sel), sel).toBe('Pixelify Sans 600');
+  });
+
+  // Pixelify Sans has no Cyrillic О and П: they fell back to another font until 9ab1584 drew them in. A letter the font
+  // lacks is drawn by the fallback, so its width changes with the fallback; a letter it has does not.
+  test('tamagotchi: every Russian letter is drawn by Pixelify Sans itself, in all three weights (9ab1584)', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    const missing = await page.evaluate(async () => {
+      const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№';
+      const probe = '↙'; // not in Pixelify Sans: proves that the check can see a missing letter
+      await document.fonts.load('400 40px "Cormorant Garamond"', letters);
+      const c = document.createElement('canvas').getContext('2d')!;
+      const out: Record<string, string[]> = {};
+      for (const w of [400, 500, 600]) {
+        await document.fonts.load(`${w} 40px "Pixelify Sans"`, letters);
+        const width = (ch: string, fallback: string) => { c.font = `${w} 40px "Pixelify Sans", ${fallback}`; return c.measureText(ch).width; };
+        out[w] = [...letters + probe].filter((ch) => Math.abs(width(ch, 'monospace') - width(ch, '"Cormorant Garamond"')) > 0.01);
+      }
+      return out;
+    });
+    expect(missing).toEqual({ 400: ['↙'], 500: ['↙'], 600: ['↙'] });
   });
 
   test('the font files really load (no fallback), and the old ones are gone', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
     const loaded = await page.evaluate(async () => {
       const out: Record<string, number> = {};
-      for (const f of ['300 16px "Cormorant Garamond"', '400 16px "Cormorant Garamond"', 'italic 400 16px "Cormorant Garamond"', '600 16px "Cormorant Garamond"', '400 16px Nunito', '700 16px Nunito', '600 16px "Pixelify Sans"'])
+      for (const f of ['300 16px "Cormorant Garamond"', '400 16px "Cormorant Garamond"', 'italic 400 16px "Cormorant Garamond"', '600 16px "Cormorant Garamond"', '400 16px "Pixelify Sans"', '500 16px "Pixelify Sans"', '600 16px "Pixelify Sans"'])
         out[f] = (await document.fonts.load(f, 'Ая')).length;
       return out;
     });
     for (const [f, n] of Object.entries(loaded)) expect(n, f).toBeGreaterThan(0);
     const families = await page.evaluate(() => [...new Set([...document.fonts].map((f) => f.family.replace(/["']/g, '')))].sort());
-    expect(families).toEqual(['Cormorant Garamond', 'Nunito', 'Pixelify Sans']);
+    expect(families).toEqual(['Cormorant Garamond', 'Pixelify Sans']); // Nunito is gone since 9ab1584
   });
 });
 

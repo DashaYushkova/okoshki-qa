@@ -31,15 +31,19 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     expect(external).toEqual([]);
   });
 
-  // site 77f8c6e: one font for the start, the camellia and the crystal; Manrope, Montserrat and Zen are gone
-  test('only Cormorant Garamond, Nunito and Pixelify Sans are declared and precached', async ({ request }) => {
+  // site 77f8c6e: one font for the start, the camellia and the crystal; Manrope, Montserrat and Zen are gone.
+  // site 9ab1584: the tamagotchi is all Pixelify Sans (Cyrillic from the patched pixelify-sans-fix-cyrillic-*), Nunito is gone
+  test('only Cormorant Garamond and Pixelify Sans are declared and precached', async ({ request }) => {
     const html = await get(request, BASE);
     const families = [...new Set([...html.matchAll(/@font-face\s*\{[^}]*font-family:\s*['"]?([^;'"]+)/g)].map((m) => m[1].trim()))].sort();
-    expect(families).toEqual(['Cormorant Garamond', 'Nunito', 'Pixelify Sans']);
+    expect(families).toEqual(['Cormorant Garamond', 'Pixelify Sans']);
     const sw = await get(request, `${BASE}sw.js`);
     const fontFiles = swFiles(sw).filter((f) => f.includes('fonts/'));
     expect(fontFiles.length).toBeGreaterThan(0);
-    for (const f of fontFiles) expect(f).toMatch(/fonts\/(cormorant-garamond|nunito|pixelify-sans)-/);
+    for (const f of fontFiles) expect(f).toMatch(/fonts\/(cormorant-garamond|pixelify-sans)-/);
+    // the Cyrillic Pixelify Sans is the patched one, in every weight the page uses
+    for (const w of [400, 500, 600]) expect(html).toContain(`fonts/pixelify-sans-fix-cyrillic-${w}-normal.woff2`);
+    expect(html).not.toMatch(/fonts\/pixelify-sans-cyrillic-/);
   });
 
   test('the stand’s service worker has its own cache and every file it precaches exists', async ({ request }) => {
