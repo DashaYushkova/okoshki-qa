@@ -624,16 +624,20 @@
   "bf34fcdc49a1": {
     "waitsForRelease": [],
     "site": "bf34fcdc49a1",
-    "scope": "full",
-    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48303586475",
-    "at": "2026-12-09T13:19:15.235Z",
+    "scope": "full (night)",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48306534807",
+    "at": "2026-12-09T13:38:33.387Z",
     "stand": {
-      "verdict": "green",
-      "failed": 0,
-      "flaky": 0,
+      "verdict": "red",
+      "failed": 1,
+      "flaky": 1,
       "knownBugsApproved": [],
       "knownBugsNotApproved": [],
-      "redSuites": {},
+      "redSuites": {
+        "subboty": [
+          "failed"
+        ]
+      },
       "carried": []
     },
     "prod": {

@@ -1,15 +1,13 @@
 {
-  "waitsForRelease": [
-    "Офлайн-субботы: stats, status, firstFlown (new)"
-  ],
-  "site": "0ffbbb3a10d4",
-  "scope": "affected: tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48311735991",
-  "at": "2026-12-09T13:31:36.634Z",
+  "waitsForRelease": [],
+  "site": "bf34fcdc49a1",
+  "scope": "full (night)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48306534807",
+  "at": "2026-12-09T13:38:33.387Z",
   "stand": {
     "verdict": "red",
     "failed": 1,
-    "flaky": 0,
+    "flaky": 1,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [],
     "redSuites": {
@@ -23,7 +21,9 @@
     "verdict": "green",
     "failed": 0,
     "flaky": 0,
-    "knownBugsApproved": [],
+    "knownBugsApproved": [
+      "П-2"
+    ],
     "knownBugsNotApproved": [],
     "redSuites": {},
     "carried": []
