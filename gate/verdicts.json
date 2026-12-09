@@ -230,5 +230,42 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "c2be3803946b": {
+    "waitsForRelease": [
+      "Главная: applyLang, statusText, prog (new)",
+      "Слово дня: fitKey"
+    ],
+    "site": "c2be3803946b",
+    "scope": "affected: tests/hub tests/slovo-dnya ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48255803601",
+    "at": "2026-12-09T08:20:50.034Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 12,
+      "flaky": 1,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-22"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
