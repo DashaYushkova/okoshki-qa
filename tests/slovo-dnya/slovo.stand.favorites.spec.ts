@@ -170,6 +170,8 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.press(slovo.fav);
     const hub = new HubPage(page);
     await page.goto(ROUTES.hub);
-    await expect(hub.mineSlovo).toBeEmpty();
+    // since the release of 9 Dec 2026 (site 75e1982) the card shows a hint when the real favourites are empty
+    await expect(hub.mineSlovo).toHaveClass(/\bhint\b/);
+    await expect(hub.mineSlovo).not.toContainText(/В избранном|in your favorites/);
   });
 });
