@@ -105,6 +105,49 @@ test.describe('Одна привычка · the start form @e2e', () => {
     await expect(page.locator('body')).toHaveAttribute('data-c', 'violet');
   });
 
+  // site ca1581a (Dasha, 9 Dec 2026, 21:55): on the start screen every design keeps its own colour
+  test('each design keeps its own colour on the start screen; choosing one does not repaint the others (ca1581a)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await p.design('pet').click();
+    await p.color('peach').click();
+    await p.design('crystal').click();
+    await expect(p.color('aqua')).toHaveAttribute('aria-pressed', 'true');
+    await p.color('silver').click();
+    await p.design('camellia').click();
+    await expect(p.color('cream')).toHaveAttribute('aria-pressed', 'true');
+    await p.color('sage').click();
+    await p.design('pet').click();
+    await expect(p.color('peach')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('body')).toHaveAttribute('data-c', 'peach');
+    await p.design('crystal').click();
+    await expect(p.color('silver')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(p.color('silver')).toHaveAttribute('aria-pressed', 'true'); // kept in the draft
+    await p.design('camellia').click();
+    await expect(p.color('sage')).toHaveAttribute('aria-pressed', 'true');
+    await p.name.fill('читать');
+    await p.start.click();
+    await expect(page.locator('body')).toHaveAttribute('data-c', 'sage');
+    expect((await p.state())?.h).toEqual(expect.objectContaining({ design: 'camellia', color: 'sage' }));
+  });
+
+  test('…and the colours are still there for the next habit (ca1581a)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await p.design('pet').click();
+    await p.color('violet').click();
+    await p.design('crystal').click();
+    await p.color('pink').click();
+    await startHabit(p, { design: 'crystal' });
+    await page.locator('#pEnd').click();
+    await page.waitForLoadState('load');
+    await p.mark('d').click();
+    await p.act('next').click();
+    await p.design('pet').click();
+    await expect(p.color('violet')).toHaveAttribute('aria-pressed', 'true');
+    await p.design('crystal').click();
+    await expect(p.color('pink')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   for (const [design, colour] of [['pet', 'violet'], ['crystal', 'silver']] as const)
     test(`the new ${design === 'pet' ? 'tamagotchi' : 'crystal'} colour ${colour} is kept after the start and shown in the window (77f8c6e)`, async ({ page }) => {
       const p = await openAt(page, noonOf(day(1, 5)));

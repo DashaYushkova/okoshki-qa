@@ -14,7 +14,7 @@ export type Mark = 'd' | 'm' | 'x';
 export type Design = 'pet' | 'crystal' | 'camellia';
 export type Win = { d: string; m: Mark | null; at?: number; md?: string; a?: string };
 export type Habit = { id: string; name: string; mini: string; design: Design; color: string; w: Win[] };
-export type State = { v: 1; h: Habit | null; later: { id: string; t: string }[]; past: Habit[]; draft: { name: string; mini: string; design: Design | null; color: string }; rem?: string };
+export type State = { v: 1; h: Habit | null; later: { id: string; t: string }[]; past: Habit[]; draft: { name: string; mini: string; design: Design | null; color?: string; cols?: Partial<Record<Design, string>> }; rem?: string };
 
 export const KEY = 'privychka';
 export const DAY_KEY = 'privychka-stand-day';
@@ -27,7 +27,7 @@ const addDays = (k: string, n: number) => {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 };
 
-export const fresh = (): State => ({ v: 1, h: null, later: [], past: [], draft: { name: '', mini: '', design: null, color: 'aqua' } });
+export const fresh = (): State => ({ v: 1, h: null, later: [], past: [], draft: { name: '', mini: '', design: null, cols: {} } });
 
 /**
  * A habit started on `start` with the given check-ins, one window per day; `open` adds the next window, not checked in
