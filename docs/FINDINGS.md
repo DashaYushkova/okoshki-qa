@@ -40,6 +40,13 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   in spoiler-free states (before the launch), Б-23 and Б-28 on the real pages, the «Итоги» window scrollbars on
   /itogi/ (itogi-v21). The 365 real «Слово дня» sheets are laid out with the production script now, so the
   «before Б-20 in production» check is gone. Tests that compared text with plain spaces now allow U+00A0.
+- **9 Dec 2026 — «Одна привычка» stand, sites 8296980, c5e3c61, 9ee65c8 (stand only):** Dasha re-decided Б-41: a late
+  check-in now opens today's window right away (no day is lost); a check-in on the window's own day opens the next one
+  tomorrow from 4:00. The Б-41 checks were rewritten for that, the old «4:00 of the day after the check-in» test is gone.
+  New coverage: camellia colours cream / terracotta / sage / blush, the answer field in placeholder windows 3, 10, 17
+  (saved while typing, kept after a reload, a check-in, a backup and its restore), the camellia caption (December to
+  February, window 19 and the final screen, camellia only), an empty tiny version («по минимуму» still counts), the new
+  miss and waiting texts, guide steps 1 and 4, the guide in the middle on wide screens, Manrope 500 / 600 bold text.
 - **9 Dec 2026 — Б-37…Б-41 on the «Одна привычка» stand (site 31a2b68):** the typography script glues with U+00A0;
   the picture is the image (`#stage > svg` has `role="img"` and the name, `#stage` none), so the title, the habit,
   the home link and RU / EN are reachable; contrast at least 4.5:1 in every theme; the design cards are named

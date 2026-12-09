@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
-import { day, fresh, habit, noonOf, openAt, startHabit } from './helpers';
+import { addDays, day, fresh, habit, noonOf, openAt, startHabit, type Design } from './helpers';
 
 /**
  * «Одна привычка» (One Habit) on its stand (site 40caa4a and later, placeholder windows): the screen before the start,
@@ -74,22 +74,48 @@ test.describe('Одна привычка · the start form @e2e', () => {
     }
   });
 
-  test('colours: Tamagotchi aqua / pink / peach, Crystal aqua / violet / pink, Camellia none', async ({ page }) => {
+  test('colours: Tamagotchi aqua / pink / peach, Crystal aqua / violet / pink, Camellia cream / terracotta / sage / blush (c5e3c61)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
+    const colours = () => page.locator('button[data-color]').evaluateAll((b) => b.map((x) => x.getAttribute('data-color')));
     await p.design('pet').click();
     await expect(page.locator('button[data-color]')).toHaveCount(3);
-    expect(await page.locator('button[data-color]').evaluateAll((b) => b.map((x) => x.getAttribute('data-color')))).toEqual(['aqua', 'pink', 'peach']);
+    expect(await colours()).toEqual(['aqua', 'pink', 'peach']);
     await expect(p.color('pink')).toHaveAccessibleName('розовый');
     await p.color('peach').click();
     await expect(p.color('peach')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('body')).toHaveAttribute('data-c', 'peach');
     await p.design('crystal').click();
-    expect(await page.locator('button[data-color]').evaluateAll((b) => b.map((x) => x.getAttribute('data-color')))).toEqual(['aqua', 'violet', 'pink']);
+    expect(await colours()).toEqual(['aqua', 'violet', 'pink']);
     await expect(page.locator('body')).toHaveAttribute('data-c', 'aqua'); // peach is not a crystal colour
     await p.color('violet').click();
     await expect(page.locator('body')).toHaveAttribute('data-c', 'violet');
     await p.design('camellia').click();
-    await expect(page.locator('button[data-color]')).toHaveCount(0);
+    expect(await colours()).toEqual(['cream', 'terra', 'sage', 'powder']);
+    await expect(p.color('cream')).toHaveAttribute('aria-pressed', 'true'); // cream by default
+    for (const [c, name] of [['cream', 'кремовый'], ['terra', 'терракота'], ['sage', 'шалфей'], ['powder', 'пудровый']] as const)
+      await expect(p.color(c)).toHaveAccessibleName(name);
+    await p.lang('en').click();
+    for (const [c, name] of [['cream', 'cream'], ['terra', 'terracotta'], ['sage', 'sage'], ['powder', 'blush']] as const)
+      await expect(p.color(c)).toHaveAccessibleName(name);
+  });
+
+  test('a camellia colour paints the page and stays after the start (c5e3c61)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    const bg = () => page.locator('body').evaluate((b) => getComputedStyle(b).backgroundColor);
+    await p.design('camellia').click();
+    const cream = await bg();
+    const seen = new Set([cream]);
+    for (const c of ['terra', 'sage', 'powder']) {
+      await p.color(c).click();
+      await expect(page.locator('body')).toHaveAttribute('data-c', c);
+      seen.add(await bg());
+    }
+    expect(seen.size).toBe(4); // four different page backgrounds
+    await p.color('terra').click();
+    await startHabit(p, { design: 'camellia', color: 'terra' });
+    await expect(page.locator('body')).toHaveAttribute('data-t', 'camellia');
+    await expect(page.locator('body')).toHaveAttribute('data-c', 'terra');
+    expect((await p.state())?.h?.color).toBe('terra');
   });
 
   test('what is typed survives a reload', async ({ page }) => {
@@ -173,42 +199,57 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await startHabit(p);
     await p.goTo(noonOf(day(1, 7)));
     await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
-    await expect(p.miss).toHaveText('Это окно открылось 5 января. Отметь, как прошёл тот день, и на следующий день откроется новое окно.');
+    await expect(p.miss).toHaveText('Это окно открылось 5 января. Отметь, как прошёл тот день, и сразу откроется окно на сегодня.');
     await p.goTo(noonOf(day(1, 9)));
     await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
     expect((await p.state())?.h?.w).toHaveLength(1);
   });
 
-  // Б-41 was fixed in 31a2b68: the check-in day is kept (field md), and the next window opens from 4:00 of the day
-  // after the check-in, as the waiting window says.
-  test('a late check-in keeps the window until the next day, and it can still be changed (Б-41)', async ({ page }) => {
+  // Dasha's decision (9 Dec 2026, 21:07; site 9ee65c8, replaces the Б-41 fix of 31a2b68): checking in a window whose day
+  // has passed opens today's window right away, so no day is lost. A window checked in on its own day opens the next
+  // one tomorrow from 4:00 (see «the next window opens only on a new day…»).
+  test('a late check-in opens today’s window right away, and no day is lost (9ee65c8)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await startHabit(p);
-    await p.goTo(noonOf(day(1, 7)));
+    await p.goTo(`${day(1, 6)}T09:00`); // not checked in last night: the same window waits
+    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await expect(p.miss).toHaveText('Это окно открылось 5 января. Отметь, как прошёл тот день, и сразу откроется окно на сегодня.');
     await p.mark('m').click();
-    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
-    await expect(p.mark('m')).toHaveAttribute('aria-pressed', 'true');
-    expect((await p.state())?.h?.w).toEqual([expect.objectContaining({ d: day(1, 5), m: 'm', md: day(1, 7) })]);
-    await p.goTo(`${day(1, 7)}T23:30`);
-    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
+    await expect(p.message).toHaveText('Послание 2');
+    await expect(p.cells.nth(0)).toHaveClass(/\bm\b/);
+    await expect(p.cells.nth(1)).toHaveClass(/\bt\b/);
+    const w = (await p.state())?.h?.w;
+    expect(w).toEqual([expect.objectContaining({ d: day(1, 5), m: 'm', md: day(1, 6) }), expect.objectContaining({ d: day(1, 6), m: null })]);
+    // today's window then works as usual: checked in today, the next one opens tomorrow from 4:00
     await p.mark('d').click();
-    await expect(p.mark('d')).toHaveAttribute('aria-pressed', 'true');
-    await p.goTo(`${day(1, 8)}T03:59`);
+    await p.goTo(`${day(1, 7)}T03:59`);
+    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
+    await p.goTo(`${day(1, 7)}T04:00`);
+    await expect(p.kicker).toHaveText('Утро · окно 3 из 25');
+  });
+
+  test('…also after several missed days: one check-in, then today’s window (9ee65c8)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await startHabit(p);
+    await p.goTo(noonOf(day(1, 9)));
     await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
-    await p.goTo(`${day(1, 8)}T04:00`);
+    await p.mark('x').click();
     await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
-    await expect(p.cells.nth(0)).toHaveClass(/\bd\b/);
+    expect((await p.state())?.h?.w.map((x) => x.d)).toEqual([day(1, 5), day(1, 9)]);
   });
 
-  test('a check-in saved before Б-41 (without its day) still opens the next window by the window’s own day', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 7)), { state: { h: habit(['m'], { start: day(1, 5), open: false }) } });
-    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
+  test('in English the waiting window says today’s window opens right away (9ee65c8)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)), { lang: 'en' });
+    await startHabit(p);
+    await p.goTo(noonOf(day(1, 7)));
+    await expect(p.miss).toHaveText('This window opened on January 5. Check in on how that day went, and today’s window will open right away.');
   });
 
-  test('after «не вышло» the next window says not to miss twice', async ({ page }) => {
+  test('after «не вышло» the next window says to just try again (9ee65c8)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 2)), { state: { h: habit(['x'], { start: day(1, 1) }) } });
     await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
-    await expect(p.miss).toHaveText('Вчера не вышло. Бывает. Главное — не пропустить второй раз.');
+    await expect(p.miss).toHaveText('Вчера не вышло. Бывает. Сегодня просто попробуй снова.');
   });
 
   test('after «по минимуму» or «сделано» it does not', async ({ page }) => {
@@ -348,5 +389,160 @@ test.describe('Одна привычка · backup and reminder @e2e', () => {
     expect(text).toContain('RRULE:FREQ=DAILY;COUNT=30');
     expect(text).toContain('SUMMARY:Одна привычка: окно этого утра');
     expect(text).toMatch(/URL:https?:\/\/[^\r\n]+\/test\/odna-privychka\//);
+  });
+});
+
+/** The tiny version is optional (site 9ee65c8, Dasha's request of 9 Dec 2026, 20:59). */
+test.describe('Одна привычка · the tiny version @e2e', () => {
+  test('the field reads «Крошечная версия (необязательно)» with its example; EN «Tiny version (optional)»', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await expect(page.locator('label[for=q2]')).toHaveText('Крошечная версия (необязательно)');
+    await expect(p.mini).toHaveAttribute('placeholder', 'например, одна страница или 5 отжиманий');
+    const opt = page.locator('label[for=q2] .opt');
+    await expect(opt).toHaveText('(необязательно)');
+    const [optW, labelW] = await opt.evaluate((e) => [getComputedStyle(e).fontWeight, getComputedStyle(e.parentElement!).fontWeight]);
+    expect(Number(optW)).toBeLessThan(Number(labelW)); // «(необязательно)» in plain weight
+    await p.lang('en').click();
+    await expect(page.locator('label[for=q2]')).toHaveText('Tiny version (optional)');
+    await expect(p.mini).toHaveAttribute('placeholder', 'e.g., one page or 5 push-ups');
+  });
+
+  test('with no tiny version the window has no «Минимум» line, and «по минимуму» still works and counts', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await startHabit(p, { mini: '', design: 'pet' });
+    await expect(page.locator('.mini')).toHaveCount(0);
+    await expect(p.mark('m')).toBeVisible();
+    await p.mark('m').click();
+    await expect(p.mark('m')).toHaveAttribute('aria-pressed', 'true');
+    await expect(p.after).toContainText('Отмечено: по минимуму.');
+    await expect(p.cells.first()).toHaveClass(/\bm\b/);
+    expect((await p.state())?.h?.w[0].m).toBe('m');
+    await p.goTo(`${day(1, 6)}T04:00`);
+    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
+    await expect(page.locator('.mini')).toHaveCount(0);
+  });
+
+  test('…and the final screen counts the minimum days of a habit with no tiny version', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 26)), { state: { h: habit([...Array(10).fill('d'), ...Array(10).fill('m'), ...Array(5).fill('x')], { start: day(1, 1), mini: '' }) } });
+    await expect(page.locator('.stats')).toHaveText(/10\s*сделано\s*10\s*по\s+минимуму\s*5\s*не\s+вышло/);
+  });
+});
+
+/** An answer field under a task that asks a question (site c5e3c61; on the stand: placeholder windows 3, 10 and 17). */
+test.describe('Одна привычка · the answer field @e2e', () => {
+  const at = (n: number) => ({ state: { h: habit(Array(n - 1).fill('d'), { start: day(1, 1) }) } });
+
+  for (const n of [3, 10, 17])
+    test(`window ${n} asks a question and has a field for the answer`, async ({ page }) => {
+      const p = await openAt(page, noonOf(day(1, n)), at(n));
+      await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
+      await expect(p.task).toHaveText(`Задание ${n} с вопросом: где и во сколько?`);
+      const ans = page.locator('textarea#ans');
+      await expect(ans).toBeVisible();
+      await expect(ans).toHaveAttribute('placeholder', 'Твой ответ');
+      await expect(ans).toHaveAccessibleName('Ответ на задание');
+    });
+
+  for (const n of [1, 2, 4, 9, 11, 18, 25])
+    test(`window ${n} has no answer field`, async ({ page }) => {
+      const p = await openAt(page, noonOf(day(1, n)), at(n));
+      await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
+      await expect(page.locator('#ans')).toHaveCount(0);
+    });
+
+  test('the answer is saved as it is typed and stays after a reload and a check-in', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 3)), at(3));
+    const ans = page.locator('textarea#ans');
+    await ans.fill('в 22:00 в кровати');
+    await expect.poll(async () => (await p.state())?.h?.w[2].a).toBe('в 22:00 в кровати');
+    await page.reload();
+    await expect(ans).toHaveValue('в 22:00 в кровати');
+    await p.mark('m').click();
+    await expect(ans).toHaveValue('в 22:00 в кровати');
+    expect((await p.state())?.h?.w[2]).toEqual(expect.objectContaining({ a: 'в 22:00 в кровати', m: 'm' }));
+  });
+
+  test('…and it goes into the backup with its window', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 3)), at(3));
+    await page.locator('textarea#ans').fill('дома после ужина');
+    await expect.poll(async () => (await p.state())?.h?.w[2].a).toBe('дома после ужина');
+    const { text } = await captureDownload(page, () => p.act('bak').click());
+    const backup = JSON.parse(text) as { data: { h: { w: { a?: string }[] } } };
+    expect(backup.data.h.w[2].a).toBe('дома после ужина');
+  });
+
+  test('…and «Загрузить копию» brings it back on another device', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 3)), at(3));
+    await expect(page.locator('textarea#ans')).toHaveValue('');
+    const saved = habit(['d', 'd'], { start: day(1, 1) });
+    saved.w[2].a = 'на балконе в 7 утра';
+    saved.w[2].at = Date.parse(`${day(1, 3)}T13:00:00`);
+    const backup = { app: 'privychka', v: 1, data: { ...fresh(), h: saved } };
+    await page.locator('#impF').setInputFiles({ name: 'odna-privychka-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await expect(page.locator('#setMsg')).toHaveText('Копия загружена.');
+    await expect(page.locator('textarea#ans')).toHaveValue('на балконе в 7 утра');
+  });
+
+  test('in English: «Your answer»', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 10)), { ...at(10), lang: 'en' });
+    await expect(page.locator('textarea#ans')).toHaveAttribute('placeholder', 'Your answer');
+    await expect(page.locator('textarea#ans')).toHaveAccessibleName('Your answer to the task');
+  });
+});
+
+/**
+ * The camellia caption «Цветёт зимой, когда почти всё вокруг спит.» (site c5e3c61, Dasha's request of 9 Dec 2026, 21:07):
+ * camellia only, December to February only (the stand's month), on window 19 (the first flower) and on the final screen.
+ */
+test.describe('Одна привычка · the camellia winter caption @e2e', () => {
+  const RU = 'Цветёт зимой, когда почти всё вокруг спит.';
+  const EN = 'It blooms in winter, when almost everything else is asleep.';
+  const opened = (start: string, n: number, design: Design = 'camellia') => ({ state: { h: habit(Array(n - 1).fill('d'), { start, design }) } });
+  const finished = (start: string, design: Design = 'camellia') => ({ state: { h: habit(Array(25).fill('d'), { start, design }) } });
+
+  for (const [month, start] of [['January', '2027-01-01'], ['February', '2027-02-01'], ['December', '2027-12-01']] as const) {
+    test(`${month}: on window 19 and on the final screen`, async ({ page }) => {
+      const p = await openAt(page, noonOf(addDays(start, 18)), opened(start, 19));
+      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
+      await expect(page.locator('p.camnote')).toHaveText(RU);
+    });
+    test(`${month}: on the final screen`, async ({ page }) => {
+      await openAt(page, noonOf(addDays(start, 25)), finished(start));
+      await expect(page.locator('p.camnote')).toHaveText(RU);
+    });
+  }
+
+  for (const [month, start] of [['March', '2027-03-01'], ['June', '2027-06-01'], ['November', '2027-11-01']] as const) {
+    test(`${month}: not on window 19, not on the final screen`, async ({ page }) => {
+      const p = await openAt(page, noonOf(addDays(start, 18)), opened(start, 19));
+      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
+      await expect(page.locator('.camnote')).toHaveCount(0);
+    });
+    test(`${month}: not on the final screen`, async ({ page }) => {
+      await openAt(page, noonOf(addDays(start, 25)), finished(start));
+      await expect(page.locator('.stats')).toBeVisible();
+      await expect(page.locator('.camnote')).toHaveCount(0);
+    });
+  }
+
+  for (const n of [1, 18, 20, 25])
+    test(`January: not on window ${n}`, async ({ page }) => {
+      const p = await openAt(page, noonOf(addDays('2027-01-01', n - 1)), opened('2027-01-01', n));
+      await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
+      await expect(page.locator('.camnote')).toHaveCount(0);
+    });
+
+  for (const d of ['crystal', 'pet'] as const)
+    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'}, on window 19 or the final screen`, async ({ page }) => {
+      const p = await openAt(page, noonOf('2027-01-19'), opened('2027-01-01', 19, d));
+      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
+      await expect(page.locator('.camnote')).toHaveCount(0);
+      await p.goTo(noonOf('2027-01-20'));
+      await expect(page.locator('.camnote')).toHaveCount(0);
+    });
+
+  test('in English', async ({ page }) => {
+    await openAt(page, noonOf('2027-01-19'), { ...opened('2027-01-01', 19), lang: 'en' });
+    await expect(page.locator('p.camnote')).toHaveText(EN);
   });
 });

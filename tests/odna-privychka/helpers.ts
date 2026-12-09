@@ -12,7 +12,7 @@ import { settle } from '../../src/utils/layout';
  */
 export type Mark = 'd' | 'm' | 'x';
 export type Design = 'pet' | 'crystal' | 'camellia';
-export type Win = { d: string; m: Mark | null; at?: number };
+export type Win = { d: string; m: Mark | null; at?: number; md?: string; a?: string };
 export type Habit = { id: string; name: string; mini: string; design: Design; color: string; w: Win[] };
 export type State = { v: 1; h: Habit | null; later: { id: string; t: string }[]; past: Habit[]; draft: { name: string; mini: string; design: Design | null; color: string }; rem?: string };
 

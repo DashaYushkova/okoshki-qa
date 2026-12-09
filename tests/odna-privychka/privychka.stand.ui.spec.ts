@@ -22,7 +22,7 @@ test.describe('Одна привычка · languages @i18n', () => {
     await expect(p.task).toHaveText('Task 4');
     await expect(page.locator('.habit')).toHaveText('My habit: читать перед сном');
     await expect(page.locator('button[data-mark]')).toHaveText(['done', 'the minimum', 'didn’t happen']);
-    await expect(p.miss).toHaveText('Yesterday didn’t happen. That’s okay. The main thing is not to miss twice.');
+    await expect(p.miss).toHaveText('Yesterday didn’t happen. That’s okay. Just try again today.');
   });
 
   test('the switch changes the language at once and is remembered; ?lang wins', async ({ page }) => {
@@ -111,6 +111,36 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
     await expect(how).toBeFocused();
   });
 
+  // site 9ee65c8: new steps 1 and 4 (Dasha, 9 Dec 2026, 21:08)
+  test('the guide explains the tiny version and that a missed day is okay, RU and EN (9ee65c8)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    await page.locator('button[data-act=how]').click();
+    const steps = page.getByRole('dialog').locator('li');
+    await expect(steps.nth(0)).toHaveText('Выбери одну привычку. Если хочешь, добавь её крошечную версию: так привычка выглядит в самый трудный день.');
+    await expect(steps.nth(3)).toHaveText('Следующее окно открывается на следующий день, когда это отмечено. Пропуск не страшен: просто попробуй снова.');
+    await page.keyboard.press('Escape');
+    await p.lang('en').click();
+    await page.locator('button[data-act=how]').click();
+    await expect(steps.nth(0)).toHaveText('Choose one habit. If you like, add its tiny version too: that’s the habit on your hardest day.');
+    await expect(steps.nth(3)).toHaveText('The next window opens the next day, once this one is checked in. Missing a day is okay: just try again.');
+  });
+
+  // site 9ee65c8: on a computer (600 px and wider) the guide sits in the middle of the screen; on a phone at the bottom
+  test('the guide sits in the middle on a wide screen and at the bottom on a phone (9ee65c8)', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    const vp = page.viewportSize()!;
+    await page.locator('button[data-act=how]').click();
+    const box = (await page.getByRole('dialog').boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
+    if (vp.width >= 600) {
+      expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThanOrEqual(2);
+      expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThanOrEqual(2);
+    } else {
+      expect(Math.abs(box.y + box.height - vp.height)).toBeLessThanOrEqual(2);
+    }
+  });
+
   for (const how of ['blocked', 'full'] as const)
     test(`storage ${how}: the page still works and says that check-ins may be lost`, async ({ page }) => {
       const p = await openAt(page, noonOf(day(1, 5)), { storage: how });
@@ -194,6 +224,35 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
       await expect(page.getByText(/^Моя привычка: /)).toBeVisible();
     });
   }
+});
+
+/** Bold text (sites 8296980 and c5e3c61, Dasha's choice): Manrope 500, the morning line Manrope 600; the tamagotchi keeps Pixelify Sans. */
+test.describe('Одна привычка · bold text @ui', () => {
+  const font = (page: import('@playwright/test').Page, sel: string) =>
+    page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return `${c.fontFamily.split(',')[0].replace(/["']/g, '').trim()} ${c.fontWeight}`; });
+
+  test('start form: labels, design cards and «Начать» in Manrope 500', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 5)));
+    for (const sel of ['label.f', '.dz', 'form[data-form=setup] .btn']) expect(await font(page, sel), sel).toBe('Manrope 500');
+  });
+
+  for (const design of ['crystal', 'camellia'] as const)
+    test(`${design} window: check-in buttons and the habit in Manrope 500, the morning line in Manrope 600`, async ({ page }) => {
+      await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      expect(await font(page, '.marks button')).toBe('Manrope 500');
+      expect(await font(page, '.habit b')).toBe('Manrope 500');
+      expect(await font(page, '.k')).toBe('Manrope 600');
+    });
+
+  test('tamagotchi window: everything in Pixelify Sans', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    for (const sel of ['.marks button', '.habit b', '.k']) expect((await font(page, sel)).startsWith('Pixelify Sans'), sel).toBe(true);
+  });
+
+  test('the bold font file really loads (no fallback)', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 5)));
+    expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('500 16px Manrope'); })).toBe(true);
+  });
 });
 
 // Б-37 was fixed in 31a2b68: short words and numbers are glued with U+00A0, as in the other calendars.

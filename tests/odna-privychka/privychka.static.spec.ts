@@ -45,11 +45,19 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     const html = await get(request, BASE);
     const c = /const C = (\[[\s\S]*?\]);/.exec(html)?.[1];
     expect(c, 'the content array').toBeTruthy();
-    const arr = JSON.parse(c!) as { ru: { m: string; t: string }; en: { m: string; t: string } }[];
+    const arr = JSON.parse(c!) as { ru: { m: string; t: string; q?: boolean }; en: { m: string; t: string; q?: boolean } }[];
     expect(arr).toHaveLength(25);
+    // site c5e3c61: placeholder windows 3, 10 and 17 ask a question (q), so they get an answer field
+    const asks = [3, 10, 17];
     arr.forEach((x, i) => {
-      expect(x.ru).toEqual({ m: `Послание ${i + 1}`, t: `Задание ${i + 1}` });
-      expect(x.en).toEqual({ m: `Message ${i + 1}`, t: `Task ${i + 1}` });
+      const n = i + 1;
+      if (asks.includes(n)) {
+        expect(x.ru).toEqual({ m: `Послание ${n}`, t: `Задание ${n} с вопросом: где и во сколько?`, q: true });
+        expect(x.en).toEqual({ m: `Message ${n}`, t: `Task ${n} with a question: where and when?`, q: true });
+      } else {
+        expect(x.ru).toEqual({ m: `Послание ${n}`, t: `Задание ${n}` });
+        expect(x.en).toEqual({ m: `Message ${n}`, t: `Task ${n}` });
+      }
     });
   });
 });
