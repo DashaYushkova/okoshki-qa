@@ -1,56 +1,27 @@
 {
   "waitsForRelease": [],
   "site": "bf34fcdc49a1",
-  "scope": "affected: tests/odna-privychka ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48301449900",
-  "at": "2026-12-09T12:32:03.388Z",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48303586475",
+  "at": "2026-12-09T13:19:15.235Z",
   "stand": {
-    "verdict": "red",
-    "failed": 1,
-    "flaky": 1,
-    "knownBugsApproved": [],
-    "knownBugsNotApproved": [],
-    "redSuites": {
-      "odna-privychka": [
-        "failed"
-      ],
-      "slovo-dnya": [
-        "failed"
-      ]
-    },
-    "carried": [
-      "Слово дня (75e1982): упавшие тесты"
-    ]
-  },
-  "prod": {
-    "verdict": "red",
+    "verdict": "green",
     "failed": 0,
     "flaky": 0,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [],
-    "redSuites": {
-      "god-s-soboy": [
-        "failed"
-      ],
-      "hub": [
-        "failed"
-      ],
-      "itogi": [
-        "failed"
-      ],
-      "slovo-dnya": [
-        "failed"
-      ],
-      "subboty": [
-        "failed"
-      ]
-    },
-    "carried": [
-      "Год с собой (75e1982): упавшие тесты",
-      "Главная (75e1982): упавшие тесты",
-      "Итоги года (75e1982): упавшие тесты",
-      "Слово дня (75e1982): упавшие тесты",
-      "Офлайн-субботы (75e1982): упавшие тесты"
-    ]
+    "redSuites": {},
+    "carried": []
+  },
+  "prod": {
+    "verdict": "green",
+    "failed": 0,
+    "flaky": 0,
+    "knownBugsApproved": [
+      "П-2"
+    ],
+    "knownBugsNotApproved": [],
+    "redSuites": {},
+    "carried": []
   }
 }
