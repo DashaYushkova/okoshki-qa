@@ -12,6 +12,8 @@ export const ROUTES = {
   standGod: '/test/god-s-soboy/',
   standSlovo: '/test/slovo-dnya/',
   standSubboty: '/test/subboty/',
+  /** «Одна привычка» (One Habit, site 40caa4a): stand only for now, placeholder windows «Послание N» / «Задание N». */
+  standPrivychka: '/test/odna-privychka/',
   /** The stands' own hub (site 38ce5eb): cards lead to the stands next to it. */
   standHub: '/test/',
   /** «Итоги» stand: real questions and real time, answers under test: keys. Spoiler rules of «Итоги» apply. */

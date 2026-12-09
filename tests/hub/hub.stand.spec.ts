@@ -56,8 +56,8 @@ test.describe('Stands hub /test/ @e2e', () => {
     const strip = page.getByRole('navigation', { name: 'Тестовые стенды' });
     await expect(strip).toBeVisible();
     await expect(strip.locator('b')).toHaveText('Тестовый стенд');
-    await expect(strip.getByRole('link')).toHaveText(['Год с собой', 'Слово дня', 'Офлайн-субботы', 'Итоги года']);
-    expect(await hrefs(page, '#tStand a')).toEqual(['/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/itogi/'].map((p) => abs(`${p}?lang=ru`)));
+    await expect(strip.getByRole('link')).toHaveText(['Год с собой', 'Слово дня', 'Офлайн-субботы', 'Одна привычка', 'Итоги года']);
+    expect(await hrefs(page, '#tStand a')).toEqual(['/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/odna-privychka/', '/test/itogi/'].map((p) => abs(`${p}?lang=ru`)));
     const box = (await strip.boundingBox())!;
     expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
     const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
@@ -68,7 +68,7 @@ test.describe('Stands hub /test/ @e2e', () => {
     await openStandHub(page, 'en');
     const strip = page.getByRole('navigation', { name: 'Test stands' });
     await expect(strip.locator('b')).toHaveText('Test stand');
-    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'Year in Review']);
+    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit', 'Year in Review']);
   });
 
   test('the English strip keeps the language when it leads to a stand (fixed 8 Dec 2026, Б-16)', async ({ page }) => {
@@ -80,10 +80,10 @@ test.describe('Stands hub /test/ @e2e', () => {
     const hub = await openStandHub(page);
     await hub.langButton('en').click();
     const strip = page.getByRole('navigation', { name: 'Test stands' });
-    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'Year in Review']);
-    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['en', 'en', 'en', 'en']);
+    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit', 'Year in Review']);
+    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['en', 'en', 'en', 'en', 'en']);
     await hub.langButton('ru').click();
-    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['ru', 'ru', 'ru', 'ru']);
+    await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['ru', 'ru', 'ru', 'ru', 'ru']);
   });
 
   test('progress lines count the stands’ data, never the real calendars’', async ({ page }) => {

@@ -160,6 +160,7 @@ jobs:
                     slovo-dnya/*) dirs="$dirs tests/slovo-dnya" ;;
                     subboty/*) dirs="$dirs tests/subboty" ;;
                     itogi/*) dirs="$dirs tests/itogi" ;;
+                    odna-privychka/*) dirs="$dirs tests/odna-privychka" ;;
                     index.html) dirs="$dirs tests/hub" ;;
                     *.md|.github/*) ;;
                     *) other=1 ;;

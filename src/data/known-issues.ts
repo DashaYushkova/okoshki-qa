@@ -76,6 +76,26 @@ export const KNOWN_BUGS = {
     where: 'prod',
     approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
   },
+  'Б-37': {
+    title: '«Одна привычка»: the typography script glues nothing (a plain space instead of U+00A0), short words hang',
+    where: 'stand',
+  },
+  'Б-38': {
+    title: '«Одна привычка»: #stage is role=img around the title, the habit, «Все календари» and RU / EN',
+    where: 'stand',
+  },
+  'Б-39': {
+    title: '«Одна привычка»: text contrast below 4.5:1 in the start, camellia and tamagotchi themes',
+    where: 'stand',
+  },
+  'Б-40': {
+    title: '«Одна привычка»: the tamagotchi card is named «Ур.0 Тамагочи» (SVG text in the name)',
+    where: 'stand',
+  },
+  'Б-41': {
+    title: '«Одна привычка»: a late check-in opens the next window at once, the page says «the next day»',
+    where: 'stand',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

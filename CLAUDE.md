@@ -26,7 +26,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 
 ## Conventions
 
-- One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`.
+- One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
+  `tests/odna-privychka` (One Habit, stand only for now).
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.

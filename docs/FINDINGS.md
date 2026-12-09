@@ -7,6 +7,20 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-37 («Одна привычка», stand) — the typography script glues nothing.** It is the same script as in the other
+  calendars, but its replacement is a plain space instead of U+00A0, so short words and numbers still end lines
+  («с ⏎ посланием», «по ⏎ минимуму», «25 ⏎ windows»). Tests: `privychka.stand.ui.spec.ts` › line wrapping.
+- **Б-38 («Одна привычка», stand) — `#stage` is `role="img"` around interactive content.** The picture box also
+  holds the title, the habit name, «‹ Все календари» and RU / EN, so a screen reader announces one image and skips
+  them (axe: nested-interactive). Test: «no serious WCAG violations» on every window and the final screen.
+- **Б-39 («Одна привычка», stand) — contrast below 4.5:1.** Start theme: «Как это работает» 2.96, the pressed RU / EN
+  3.32, the footer 4.43; camellia: muted text 4.1, footer 3.7; tamagotchi: «Утро · окно N» 3.53, links 3.91, footer and
+  the final counts 3.97–3.99. Crystal passes. Tests: the same a11y tests.
+- **Б-40 («Одна привычка», stand) — the tamagotchi card is named «Ур.0 Тамагочи».** The preview draws «Ур.0» / «Lv.0»
+  as SVG text inside the button. Test: «known issue: the design cards are named by their label only».
+- **Б-41 («Одна привычка», stand) — a late check-in opens the next window at once.** A waiting window says «на
+  следующий день откроется новое окно», but once it is checked in on a later day the next window opens immediately,
+  and the check-in can no longer be changed. Test: «known issue: a late check-in opens the next window the next day».
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
