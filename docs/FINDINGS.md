@@ -10,6 +10,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
+- **Б-43 — the site's «Deploy» sometimes does not publish a commit** (`actions/deploy-pages`: «No artifacts named
+  "github-pages"»): c5e3c61 and ca1581a on 9 Dec 2026, 2 of the last 26 runs. The commit stays unpublished until the
+  next push. Not a test assertion: the regression workflow's "Should we test?" job already fails with «GitHub Pages
+  failed to publish <sha>» when it happens. Filed for the code chat (re-run, and a retry in `deploy.yml`).
+
 ## Observations (not defects, worth a decision)
 
 - **«Слово дня» on a short screen:** the sheet follows the screen's height, so on iPhone 15 in Safari (393×659) it is
