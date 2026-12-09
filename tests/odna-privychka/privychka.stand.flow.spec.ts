@@ -478,15 +478,18 @@ test.describe('Одна привычка · backup and reminder @e2e', () => {
 test.describe('Одна привычка · the tiny version @e2e', () => {
   test('the field reads «Крошечная версия (необязательно)» with its example; EN «Tiny version (optional)»', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
+    // site c506dcb: a habit can also be something to quit, said in the hint under «Какая привычка?»
+    await expect(page.locator('#q1 + .hint')).toHaveText('Одна, своими словами. Можно что-то начать, например бегать, а можно бросить, например бездумно скроллить соцсети.');
     await expect(page.locator('label[for=q2]')).toHaveText('Крошечная версия (необязательно)');
-    await expect(p.mini).toHaveAttribute('placeholder', 'например, одна страница или 5 отжиманий');
+    await expect(p.mini).toHaveAttribute('placeholder', 'например, одна страница или без соцсетей до завтрака');
     const opt = page.locator('label[for=q2] .opt');
     await expect(opt).toHaveText('(необязательно)');
     const [optW, labelW] = await opt.evaluate((e) => [getComputedStyle(e).fontWeight, getComputedStyle(e.parentElement!).fontWeight]);
     expect(Number(optW)).toBeLessThan(Number(labelW)); // «(необязательно)» in plain weight
     await p.lang('en').click();
+    await expect(page.locator('#q1 + .hint')).toHaveText('Just one, in your own words. You can start something, like running, or quit something, like mindless scrolling.');
     await expect(page.locator('label[for=q2]')).toHaveText('Tiny version (optional)');
-    await expect(p.mini).toHaveAttribute('placeholder', 'e.g., one page or 5 push-ups');
+    await expect(p.mini).toHaveAttribute('placeholder', 'e.g., one page, or no social media before breakfast');
   });
 
   test('with no tiny version there is no «Крошечная версия» line, and «по минимуму» still works and counts', async ({ page }) => {
@@ -646,7 +649,7 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
     await expect(page.locator('#e2')).toHaveValue('страница');
     await expect(page.locator('label[for=e1]')).toHaveText('Какая привычка?');
     await expect(page.locator('label[for=e2]')).toHaveText('Крошечная версия (необязательно)');
-    await expect(page.locator('#e2')).toHaveAttribute('placeholder', 'например, одна страница или 5 отжиманий');
+    await expect(page.locator('#e2')).toHaveAttribute('placeholder', 'например, одна страница или без соцсетей до завтрака');
     await expect(sheet(page).getByRole('button')).toHaveText(['Сохранить', 'Отмена']);
   });
 
