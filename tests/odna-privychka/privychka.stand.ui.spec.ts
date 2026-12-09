@@ -294,6 +294,32 @@ test.describe('Одна привычка · fonts @ui', () => {
     expect(missing).toEqual({ 400: ['↙'], 500: ['↙'], 600: ['↙'] });
   });
 
+  // Dasha's request (9ab1584): nothing on the tamagotchi screens is drawn by a fallback font, RU and EN
+  const PET_SCREENS = [
+    ['the start form with the tamagotchi chosen', noonOf(day(1, 5)), { draft: { name: 'читать', mini: '', design: 'pet', cols: {} } }],
+    ['a window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
+    ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }],
+  ] as const;
+  for (const [name, iso, state] of PET_SCREENS)
+    for (const lang of ['ru', 'en'] as const)
+      test(`tamagotchi, ${name}, ${lang.toUpperCase()}: every letter on the page is drawn by Pixelify Sans (9ab1584)`, async ({ page }) => {
+        await openAt(page, iso, { lang, state: state as never });
+        await expect(page.locator('body')).toHaveAttribute('data-t', 'pet');
+        const missing = await page.evaluate(async () => {
+          const text = [...new Set((document.getElementById('app') as HTMLElement).innerText.replace(/\s/g, ''))].join('');
+          await document.fonts.load('400 40px "Cormorant Garamond"', text);
+          const c = document.createElement('canvas').getContext('2d')!;
+          const out: string[] = [];
+          for (const w of [400, 500, 600]) {
+            await document.fonts.load(`${w} 40px "Pixelify Sans"`, text);
+            const width = (ch: string, fallback: string) => { c.font = `${w} 40px "Pixelify Sans", ${fallback}`; return c.measureText(ch).width; };
+            for (const ch of text) if (Math.abs(width(ch, 'monospace') - width(ch, '"Cormorant Garamond"')) > 0.01) out.push(`${w}:${ch}`);
+          }
+          return out;
+        });
+        expect(missing).toEqual([]);
+      });
+
   test('the font files really load (no fallback), and the old ones are gone', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
     const loaded = await page.evaluate(async () => {
@@ -320,6 +346,14 @@ test.describe('Одна привычка · check-in buttons @ui', () => {
         await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['d'], { start: day(1, 1) }) } });
         expect(await lines(page)).toEqual([1, 1, 1]);
       });
+
+  // site 9ab1584: the pixel tamagotchi keeps RU on one line; EN «didn’t happen» may take two
+  for (const w of [320, 360, 390])
+    test(`tamagotchi, RU at ${w} px: every check-in button on one line (9ab1584)`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 800 });
+      await openAt(page, noonOf(day(1, 2)), { state: { h: habit(['d'], { start: day(1, 1), design: 'pet' }) } });
+      expect(await lines(page)).toEqual([1, 1, 1]);
+    });
 });
 
 // Б-37 was fixed in 31a2b68: short words and numbers are glued with U+00A0, as in the other calendars.

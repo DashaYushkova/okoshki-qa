@@ -131,6 +131,19 @@ test.describe('Одна привычка · the start form @e2e', () => {
     expect((await p.state())?.h).toEqual(expect.objectContaining({ design: 'camellia', color: 'sage' }));
   });
 
+  test('an old draft with one colour for all designs still opens, with each design on its first colour (ca1581a)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)), { state: { draft: { name: 'читать', mini: '', design: 'pet', color: 'peach' } } });
+    await expect(p.name).toHaveValue('читать');
+    await expect(p.design('pet')).toHaveAttribute('aria-pressed', 'true');
+    await expect(p.color('aqua')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('body')).toHaveAttribute('data-c', 'aqua');
+    await p.design('camellia').click();
+    await expect(p.color('cream')).toHaveAttribute('aria-pressed', 'true');
+    await p.start.click();
+    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    expect((await p.state())?.h?.color).toBe('cream');
+  });
+
   test('…and the colours are still there for the next habit (ca1581a)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await p.design('pet').click();
