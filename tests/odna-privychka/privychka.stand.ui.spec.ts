@@ -357,6 +357,28 @@ test.describe('Одна привычка · fonts @ui', () => {
         expect(missing).toEqual([]);
       });
 
+  // site 2791384: Pixelify Sans drew 5 like an S («15 минут» read as «1S»); its Latin files are patched with a square 5.
+  // The pixels of «5» and «S» must differ clearly; the visual snapshot «15 25 S» catches the shape itself.
+  test('tamagotchi: the pixel 5 is not an S (2791384)', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    const differ = await page.evaluate(async () => {
+      const out: number[] = [];
+      for (const w of [400, 500, 600]) {
+        await document.fonts.load(`${w} 40px "Pixelify Sans"`, '5S');
+        const cv = document.createElement('canvas');
+        cv.width = 60; cv.height = 60;
+        const x = cv.getContext('2d')!;
+        const ink = (ch: string) => { x.clearRect(0, 0, 60, 60); x.font = `${w} 40px "Pixelify Sans"`; x.fillText(ch, 5, 45); return x.getImageData(0, 0, 60, 60).data; };
+        const five = ink('5'), s = ink('S');
+        let d = 0;
+        for (let i = 3; i < five.length; i += 4) if ((five[i] > 127) !== (s[i] > 127)) d++;
+        out.push(d);
+      }
+      return out;
+    });
+    for (const d of differ) expect(d).toBeGreaterThan(30);
+  });
+
   test('the font files really load (no fallback), and the old ones are gone', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
     const loaded = await page.evaluate(async () => {

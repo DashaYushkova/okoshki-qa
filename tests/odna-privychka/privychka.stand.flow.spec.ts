@@ -144,6 +144,27 @@ test.describe('Одна привычка · the start form @e2e', () => {
     expect((await p.state())?.h?.color).toBe('cream');
   });
 
+  // Dasha's request (ca1581a): a colour chosen for one design does not repaint the other cards nor change their colour.
+  // A card's colours are the set of fill / stop-color values of its SVG (positions of the sparkles are random, colours not).
+  const DESIGNS = ['pet', 'crystal', 'camellia'] as const;
+  const NOT_FIRST = { pet: 'violet', crystal: 'silver', camellia: 'sage' } as const;
+  for (const d of DESIGNS)
+    test(`a ${d} colour repaints only the ${d} card; the other cards keep their colours and pressed colour (ca1581a)`, async ({ page }) => {
+      const p = await openAt(page, noonOf(day(1, 5)));
+      const paint = (x: Design) => page.locator(`[data-prev="${x}"] svg`).evaluate((svg) =>
+        [...new Set([...svg.querySelectorAll('*')].flatMap((e) => ['fill', 'stop-color', 'stroke'].map((a) => e.getAttribute(a)).filter((v): v is string => !!v && !v.startsWith('url') && v !== 'none')))].sort().join(' '));
+      const before = Object.fromEntries(await Promise.all(DESIGNS.map(async (x) => [x, await paint(x)] as const)));
+      await p.design(d).click();
+      await p.color(NOT_FIRST[d]).click();
+      expect(await paint(d), `${d} card`).not.toBe(before[d]);
+      for (const other of DESIGNS.filter((x) => x !== d)) {
+        expect(await paint(other), `${other} card`).toBe(before[other]);
+        await p.design(other).click();
+        await expect(p.color(other === 'camellia' ? 'cream' : 'aqua')).toHaveAttribute('aria-pressed', 'true');
+        await p.design(d).click();
+      }
+    });
+
   test('…and the colours are still there for the next habit (ca1581a)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await p.design('pet').click();
@@ -811,4 +832,23 @@ test.describe('Одна привычка · picture captions @i18n', () => {
       else expect(align, `window ${n}`).not.toBe('right');
     }
   });
+});
+
+/** The habit block opens the window card, under the picture (site 2791384, Dasha's screenshot of 9 Dec 2026, 22:48). */
+test.describe('Одна привычка · the habit block under the picture @ui', () => {
+  const LONG = { ru: { name: 'Медитировать перед сном 15 минут, а потом читать бумажную книгу', mini: '5 минут тишины' }, en: { name: 'Meditate for 15 minutes before bed, then read a paper book', mini: '5 quiet minutes' } };
+  for (const design of ['pet', 'crystal', 'camellia'] as const)
+    for (const lang of ['ru', 'en'] as const)
+      for (const w of [320, 430])
+        test(`${design}, ${lang.toUpperCase()}, ${w} px: a long habit sits in the card and runs into nothing`, async ({ page }) => {
+          await page.setViewportSize({ width: w, height: 900 });
+          await openAt(page, noonOf(day(1, 4)), { lang, state: { h: habit(['d', 'm', 'x'], { start: day(1, 1), design, ...LONG[lang] }) } });
+          await expect(page.locator('#stage .habit, #stage [data-act=edit]')).toHaveCount(0); // nothing of the habit over the picture
+          const hb = page.locator('section.card > .hb:first-child');
+          await expect(hb.locator('.habit')).toHaveCount(2);
+          const [box, picture, kicker] = await Promise.all([hb.boundingBox(), page.locator('#stage svg').boundingBox(), page.locator('#wK').boundingBox()]);
+          expect(box!.y, 'below the picture').toBeGreaterThanOrEqual(picture!.y + picture!.height - 1);
+          expect(box!.y + box!.height, 'above «Утро · окно …»').toBeLessThanOrEqual(kicker!.y + 1);
+          for (const r of await hb.locator('.habit').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))) expect(r).toBeLessThanOrEqual(w);
+        });
 });
