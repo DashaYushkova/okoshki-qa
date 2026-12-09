@@ -65,6 +65,10 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
+  'Б-44': {
+    title: '«Одна привычка» (stand): on a 320 px screen the tamagotchi «Начать следующую привычку» runs past the screen edge',
+    where: 'stand',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

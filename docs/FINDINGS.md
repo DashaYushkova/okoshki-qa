@@ -10,6 +10,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
+- **Б-44 — «Одна привычка» stand (site 9ab1584): on a 320 px screen the tamagotchi final screen's «Начать следующую
+  привычку» runs 7 px past the right edge** (Pixelify Sans is larger now, the button does not wrap), so the page scrolls
+  sideways. iPhone SE and Galaxy S9+ in CI; the crystal and the camellia fit, EN fits. Test: «Б-44: on a 320 px
+  screen …» in `privychka.stand.ui` (the general overflow check leaves out only the lines that end at that button).
+  Not approved: keeps the stand verdict red, so it blocks releasing «Одна привычка».
 - **Б-43 — the site's «Deploy» sometimes does not publish a commit** (`actions/deploy-pages`: «No artifacts named
   "github-pages"»): c5e3c61 and ca1581a on 9 Dec 2026, 2 of the last 26 runs. The commit stays unpublished until the
   next push. Not a test assertion: the regression workflow's "Should we test?" job already fails with «GitHub Pages

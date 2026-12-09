@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
@@ -194,9 +194,34 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
 
     test(`${name}: nothing sticks out sideways`, async ({ page }) => {
       await openAt(page, iso, { state: state as never });
-      expect(await horizontalOverflow(page)).toEqual([]);
+      let lines = await horizontalOverflow(page);
+      // Б-44 (site 9ab1584): on the tamagotchi final screen «Начать следующую привычку» runs past a 320 px screen. Only the
+      // lines that end at that button's right edge are left out here; the bug has its own test below.
+      const next = page.locator('button[data-act=next]');
+      if ((await next.count()) && (await page.locator('body').getAttribute('data-t')) === 'pet') {
+        const right = await next.evaluate((b) => Math.round(b.getBoundingClientRect().right));
+        lines = lines.filter((l) => !l.includes(`..${right}]`) && !l.startsWith(`document scrollWidth ${right} `));
+      }
+      expect(lines).toEqual([]);
     });
   }
+
+  test('Б-44: on a 320 px screen the tamagotchi «Начать следующую привычку» stays inside the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openAt(page, noonOf(day(1, 26)), { state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) } });
+    const next = page.locator('button[data-act=next]');
+    await expect(next).toHaveText('Начать следующую привычку');
+    const right = await next.evaluate((b) => b.getBoundingClientRect().right);
+    await expectKnownBug('Б-44', () => expect(right).toBeLessThanOrEqual(320));
+  });
+
+  for (const design of ['crystal', 'camellia'] as const)
+    test(`${design}: on a 320 px screen «Начать следующую привычку» stays inside the screen`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openAt(page, noonOf(day(1, 26)), { state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design }) } });
+      expect(await page.locator('button[data-act=next]').evaluate((b) => b.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
+      expect(await horizontalOverflow(page)).toEqual([]);
+    });
 
   test('the design cards are named by their label, RU and EN, and show no other text (Б-40, Б-42)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
@@ -306,14 +331,24 @@ test.describe('Одна привычка · fonts @ui', () => {
         await openAt(page, iso, { lang, state: state as never });
         await expect(page.locator('body')).toHaveAttribute('data-t', 'pet');
         const missing = await page.evaluate(async () => {
-          const text = [...new Set((document.getElementById('app') as HTMLElement).innerText.replace(/\s/g, ''))].join('');
-          await document.fonts.load('400 40px "Cormorant Garamond"', text);
+          // every character of the page with the weight it is drawn in (a face the page does not use is not loaded
+          // for a canvas in WebKit, so only the weights in use are measured)
+          const used = new Map<string, Set<string>>();
+          const walk = document.createTreeWalker(document.getElementById('app')!, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const el = n.parentElement!;
+            if (!el.getClientRects().length) continue;
+            const w = getComputedStyle(el).fontWeight;
+            for (const ch of (n.textContent ?? '').replace(/\s/g, '')) (used.get(w) ?? used.set(w, new Set()).get(w)!).add(ch);
+          }
+          const all = [...new Set([...used.values()].flatMap((x) => [...x]))].join('');
+          await document.fonts.load('400 40px "Cormorant Garamond"', all);
           const c = document.createElement('canvas').getContext('2d')!;
           const out: string[] = [];
-          for (const w of [400, 500, 600]) {
-            await document.fonts.load(`${w} 40px "Pixelify Sans"`, text);
+          for (const [w, chars] of used) {
+            await document.fonts.load(`${w} 40px "Pixelify Sans"`, [...chars].join(''));
             const width = (ch: string, fallback: string) => { c.font = `${w} 40px "Pixelify Sans", ${fallback}`; return c.measureText(ch).width; };
-            for (const ch of text) if (Math.abs(width(ch, 'monospace') - width(ch, '"Cormorant Garamond"')) > 0.01) out.push(`${w}:${ch}`);
+            for (const ch of chars) if (Math.abs(width(ch, 'monospace') - width(ch, '"Cormorant Garamond"')) > 0.01) out.push(`${w}:${ch}`);
           }
           return out;
         });
