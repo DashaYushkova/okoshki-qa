@@ -68,7 +68,9 @@ jobs:
         run: |
           if ! [[ "$WANT" =~ ^[0-9a-f]{7,40}$ ]]; then echo "No commit sha in the dispatch; testing what is live"; exit 0; fi
           echo "### Site commit [\`${WANT:0:7}\`](https://github.com/okoshki/okoshki.github.io/commit/$WANT)" >> "$GITHUB_STEP_SUMMARY"
+          failed=""
           for i in $(seq 1 60); do
+            # the newest deployment of this commit: re-running a failed «Deploy» (Б-43) makes a new one
             id=$(gh api "repos/okoshki/okoshki.github.io/deployments?environment=github-pages&sha=$WANT&per_page=1" --jq '.[0].id // empty' 2>/dev/null || true)
             if [ -n "$id" ]; then
               # all states of this deployment, newest first: a later deployment turns a published one «inactive»,
@@ -77,13 +79,16 @@ jobs:
               echo "deployment $id of ${WANT:0:7}: ${states:-queued}"
               case ",$states," in
                 *,success,*) exit 0 ;;
-                ,failure,*|,error,*) echo "::error::GitHub Pages failed to publish ${WANT:0:7}"; exit 1 ;;
+                ,failure,*|,error,*)
+                  # «Deploy» sometimes fails to publish (Б-43) and is re-run: wait for that instead of giving up
+                  if [ "$failed" != "$id" ]; then echo "::notice::GitHub Pages failed to publish ${WANT:0:7} (deployment $id); waiting for a re-run"; failed=$id; fi ;;
               esac
             else
               echo "waiting for GitHub Pages to start deploying ${WANT:0:7}…"
             fi
             sleep 20
           done
+          if [ -n "$failed" ]; then echo "::error::GitHub Pages failed to publish ${WANT:0:7} and no re-run published it within 20 minutes"; exit 1; fi
           echo "::warning::GitHub Pages did not publish ${WANT:0:7} within 20 minutes; testing what is live"
       - name: Latest successful GitHub Pages deployments
         id: latest
