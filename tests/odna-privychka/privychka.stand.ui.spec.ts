@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
@@ -195,34 +195,22 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
 
     test(`${name}: nothing sticks out sideways`, async ({ page }) => {
       await openAt(page, iso, { state: state as never });
-      let lines = await horizontalOverflow(page);
-      // Б-44 (site 9ab1584): on the tamagotchi final screen «Начать следующую привычку» runs past a 320 px screen. Only the
-      // lines that end at that button's right edge are left out here; the bug has its own test below.
-      const next = page.locator('button[data-act=next]');
-      if ((await next.count()) && (await page.locator('body').getAttribute('data-t')) === 'pet') {
-        const right = await next.evaluate((b) => Math.round(b.getBoundingClientRect().right));
-        lines = lines.filter((l) => !l.includes(`..${right}]`) && !l.startsWith(`document scrollWidth ${right} `));
-      }
-      expect(lines).toEqual([]);
+      expect(await horizontalOverflow(page)).toEqual([]);
     });
   }
 
-  test('Б-44: on a 320 px screen the tamagotchi «Начать следующую привычку» stays inside the screen', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await openAt(page, noonOf(day(1, 26)), { state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) } });
-    const next = page.locator('button[data-act=next]');
-    await expect(next).toHaveText('Начать следующую привычку');
-    const right = await next.evaluate((b) => b.getBoundingClientRect().right);
-    await expectKnownBug('Б-44', () => expect(right).toBeLessThanOrEqual(320));
-  });
-
-  for (const design of ['crystal', 'camellia'] as const)
-    test(`${design}: on a 320 px screen «Начать следующую привычку» stays inside the screen`, async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 640 });
-      await openAt(page, noonOf(day(1, 26)), { state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design }) } });
-      expect(await page.locator('button[data-act=next]').evaluate((b) => b.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
-      expect(await horizontalOverflow(page)).toEqual([]);
-    });
+  // Б-44 was fixed in 1458c5a: a button in a row wraps its label instead of running past a 320 px screen
+  for (const design of ['pet', 'crystal', 'camellia'] as const)
+    for (const lang of ['ru', 'en'] as const)
+      test(`${design}, ${lang.toUpperCase()}: on a 320 px screen the final screen fits, «Начать следующую привычку» included (Б-44)`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openAt(page, noonOf(day(1, 26)), { lang, state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design }) } });
+        const next = page.locator('button[data-act=next]');
+        await expect(next).toHaveText(lang === 'ru' ? 'Начать следующую привычку' : /\S/);
+        expect(await next.evaluate((b) => b.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
+        for (const r of await page.locator('.stats > div').evaluateAll((d) => d.map((x) => x.scrollWidth - x.clientWidth))) expect(r, 'a count runs out of its box').toBeLessThanOrEqual(0);
+        expect(await horizontalOverflow(page)).toEqual([]);
+      });
 
   test('the design cards are named by their label, RU and EN, and show no other text (Б-40, Б-42)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));

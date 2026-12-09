@@ -10,11 +10,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
-- **Б-44 — «Одна привычка» stand (site 9ab1584): on a 320 px screen the tamagotchi final screen's «Начать следующую
-  привычку» runs 7 px past the right edge** (Pixelify Sans is larger now, the button does not wrap), so the page scrolls
-  sideways. iPhone SE and Galaxy S9+ in CI; the crystal and the camellia fit, EN fits. Test: «Б-44: on a 320 px
-  screen …» in `privychka.stand.ui` (the general overflow check leaves out only the lines that end at that button).
-  Not approved: keeps the stand verdict red, so it blocks releasing «Одна привычка».
 ## Observations (not defects, worth a decision)
 
 - **«Слово дня» on a short screen:** the sheet follows the screen's height, so on iPhone 15 in Safari (393×659) it is
@@ -32,6 +27,9 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **9 Dec 2026 — Б-44 on the «Одна привычка» stand (found in 9ab1584, fixed in 1458c5a):** on a 320 px screen the
+  tamagotchi final screen's «Начать следующую привычку» ran 7 px past the edge. Buttons in a row now wrap their label;
+  a regular check for all three designs, RU and EN, at 320 px (the button, the three counts, no sideways scroll).
 - **9 Dec 2026 — Б-43, the site's «Deploy» did not always publish (site 0c894a0, service change):** publishing is tried up
   to three times, the third with a freshly uploaded artifact. okoshki-qa 2fdf754 makes a site run wait up to 20 minutes
   for a re-run instead of failing at the first failed deployment.
