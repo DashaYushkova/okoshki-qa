@@ -241,11 +241,49 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 В ПОЛЁТЕ/i })).toBeVisible();
   });
 
-  test('a cancelled flight is shown after Monday 4:00 if the Saturday was skipped', async ({ page }) => {
+  // site 0ffbbb3 (stand only, Dasha 9 Dec 2026): the count starts with the first flight that really took off, not with
+  // the boarding pass. Saturdays before it show «—» on the Board and are left out of «N из M» and «Рейсов, отменено».
+  test('a Saturday skipped before any take-off shows «—» and is not counted (0ffbbb3)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.addHours(42); // Saturday 10:00 → Monday 04:00, when the window closes
     await s.tab('Табло').click();
-    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ОТМЕНЁН/i })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 ОТМЕНЁН/i })).toHaveCount(0);
+    await expect(s.app.locator('.figs')).toContainText('0 из 0');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
+  });
+
+  test('…its flight card says it was before the calendar started (0ffbbb3)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.addHours(42);
+    await s.tab('Табло').click();
+    await s.app.getByRole('button', { name: /^02\.01\s*Рейс 01/ }).click();
+    await expect(page.getByRole('dialog')).toContainText(/Этот\s+рейс\s+был\s+до\s+начала\s+календаря\./);
+  });
+
+  test('from the first take-off on, a skipped Saturday is cancelled and counted; earlier ones stay «—» (0ffbbb3)', async ({ page }) => {
+    const s = await openStarted(page, T.secondSaturday); // flight 01 skipped
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.addHours(7 * 24 + 42); // flight 03 (16 January) skipped too → Monday 18 January, 07:00
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /16\.01 Рейс 03 ОТМЕНЁН/i })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('1 из 2');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 1');
+  });
+
+  test('«Отменить взлёт» on the first flight moves the start back: no take-off left, nothing counted (0ffbbb3)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.button('Отменить взлёт').click();
+    await s.addHours(42); // Monday 04:00
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('0 из 0');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
   });
 });
 
