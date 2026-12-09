@@ -45,6 +45,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   in spoiler-free states (before the launch), Б-23 and Б-28 on the real pages, the «Итоги» window scrollbars on
   /itogi/ (itogi-v21). The 365 real «Слово дня» sheets are laid out with the production script now, so the
   «before Б-20 in production» check is gone. Tests that compared text with plain spaces now allow U+00A0.
+- **9 Dec 2026 — «Одна привычка» stand, sites ca1581a and 9ab1584 (stand only):** every design keeps its own colour on
+  the start screen (also for the next habit; an old one-colour draft opens on the first colours); the tamagotchi is all
+  Pixelify Sans again, with О, П and К drawn into its Cyrillic file: a check measures every character on the tamagotchi
+  screens (RU and EN) with two different fallbacks and fails if any of them is not drawn by Pixelify Sans itself. Visual
+  snapshots of the tamagotchi heading and window card. ca1581a was not published by its own «Deploy» (Б-43).
 - **9 Dec 2026 — «Одна привычка» stand, site 77f8c6e (stand only):** one font (Cormorant Garamond; the tamagotchi
   Pixelify Sans + Nunito for now), four colours per design (violet tamagotchi, silver crystal), the tiny version on top
   instead of the «Минимум» line, «Изменить привычку» in a modal sheet (save, empty name, Escape / «Отмена» / shade,
