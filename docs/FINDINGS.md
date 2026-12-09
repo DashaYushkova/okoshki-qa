@@ -7,6 +7,10 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-36 (formerly П-4; «Слово дня», production and stand) — Glass dates on short phones stay at 8.5–8.8 px.** The
+  Glass date is sized with the sheet and only fitted when it does not fit, so on 375×667 (iPhone SE 3) and 393×659
+  (iPhone 15 in Safari) it keeps its style size, while a 320 px phone gets 10 px from the fitting. Dasha (9 Dec 2026):
+  the code chat decides; our advice is a 10 px floor in every style. No test yet: a regular check comes with the fix.
 - **Б-34 (stands' hub, card endings of 81aa107/c2be380) — the last day of a leap year is not counted.** The hub
   caps the days of «Год с собой» at 365, while the calendar itself has 366 windows in 2028 (`daysInYear`). On
   31 December 2028 with no answers the card says «ждут ответа: 365». Found 9 Dec 2026 while checking 2028 for Dasha.
@@ -30,11 +34,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
 ## Observations (not defects, worth a decision)
 
-- **П-4 «Слово дня», Glass on short phones (production and stand):** the Glass date is sized with the sheet and is
-  only fitted when it does not fit, so on 375×667 (iPhone SE 3) and 393×659 (iPhone 15 in Safari) it stays at its
-  style size, 8.5 and 8.8 px, while on a 320 px phone the fitting lifts it to 10 px. Not against the Б-19 rule (that
-  floor is for fitting); a question for Dasha whether the floor should hold for every date. Measured on the stand,
-  25 January, site c2be380.
 - **«Слово дня» on a short screen:** the sheet follows the screen's height, so on iPhone 15 in Safari (393×659) it is
   only 176 px wide and long Neon dates («25 ЯНВАРЯ · ПОНЕДЕЛЬНИК») go to two lines, by the Б-19 rule. The old test
   assumed «360 px and wider: one line»; it now checks the rule itself (two lines only when one line can't fit at
