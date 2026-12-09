@@ -1,39 +1,41 @@
 {
-  "waitsForRelease": [],
-  "site": "31a2b689eb3e",
-  "scope": "affected: tests/odna-privychka ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48289474783",
-  "at": "2026-12-09T11:22:00.545Z",
+  "waitsForRelease": [
+    "Год с собой: closeBook, renderBookView, renderLetter",
+    "Главная: applyLang, statusText, prog (new)",
+    "Слово дня: fitKey",
+    "Офлайн-субботы: flowView"
+  ],
+  "site": "1174a187a0ff",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48280407440",
+  "at": "2026-12-09T11:26:58.968Z",
   "stand": {
     "verdict": "red",
-    "failed": 12,
-    "flaky": 1,
+    "failed": 3,
+    "flaky": 0,
     "knownBugsApproved": [],
-    "knownBugsNotApproved": [
-      "Б-41",
-      "Б-40"
-    ],
+    "knownBugsNotApproved": [],
     "redSuites": {
-      "odna-privychka": [
-        "failed",
-        "Б-41",
-        "Б-40"
-      ],
       "hub": [
         "failed"
       ]
     },
-    "carried": [
-      "Главная (99908b0): упавшие тесты"
-    ]
+    "carried": []
   },
   "prod": {
-    "verdict": "green",
-    "failed": 0,
+    "verdict": "red",
+    "failed": 3,
     "flaky": 0,
-    "knownBugsApproved": [],
+    "knownBugsApproved": [
+      "Б-22",
+      "П-2"
+    ],
     "knownBugsNotApproved": [],
-    "redSuites": {},
+    "redSuites": {
+      "subboty": [
+        "failed"
+      ]
+    },
     "carried": []
   }
 }
