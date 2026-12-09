@@ -22,7 +22,7 @@ test.describe('Одна привычка · languages @i18n', () => {
     await expect(p.task).toHaveText(sample.en.t(4));
     await expect(page.locator('.habit')).toHaveText(['My habit: читать перед сном', 'Tiny version: одна страница']);
     await expect(page.locator('[data-act=edit]')).toHaveText('Edit habit');
-    await expect(page.locator('button[data-mark]')).toHaveText(['done', 'the minimum', 'didn’t happen']);
+    await expect(page.locator('button[data-mark]')).toHaveText(['Done', 'The minimum', 'Didn’t happen']);
     await expect(p.miss).toHaveText('Yesterday didn’t happen. That’s okay. Just try again today.');
   });
 
@@ -119,12 +119,12 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
     await page.locator('button[data-act=how]').click();
     const steps = page.getByRole('dialog').locator('li');
     await expect(steps.nth(0)).toHaveText('Выбери одну привычку. Если хочешь, добавь её крошечную версию: так привычка выглядит в самый трудный день.');
-    await expect(steps.nth(3)).toHaveText('Следующее окно открывается на следующий день, когда это отмечено. Пропуск не страшен: просто попробуй снова.');
+    await expect(steps.nth(3)).toHaveText('Новое окно открывается на следующий день, когда предыдущее отмечено. Пропуск не страшен: просто попробуй снова.'); // cc6adc9
     await page.keyboard.press('Escape');
     await p.lang('en').click();
     await page.locator('button[data-act=how]').click();
     await expect(steps.nth(0)).toHaveText('Choose one habit. If you like, add its tiny version too: that’s the habit on your hardest day.');
-    await expect(steps.nth(3)).toHaveText('The next window opens the next day, once this one is checked in. Missing a day is okay: just try again.');
+    await expect(steps.nth(3)).toHaveText('A new window opens the next day, once the previous one is checked in. Missing a day is okay: just try again.');
   });
 
   // site 9ee65c8: on a computer (600 px and wider) the guide sits in the middle of the screen; on a phone at the bottom
@@ -202,12 +202,11 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
   // Б-44 was fixed in 1458c5a: a button in a row wraps its label instead of running past a 320 px screen
   for (const design of ['pet', 'crystal', 'camellia'] as const)
     for (const lang of ['ru', 'en'] as const)
-      test(`${design}, ${lang.toUpperCase()}: on a 320 px screen the final screen fits, «Начать следующую привычку» included (Б-44)`, async ({ page }) => {
+      test(`${design}, ${lang.toUpperCase()}: on a 320 px screen the final screen fits, the «Что дальше?» buttons included (Б-44)`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
-        await openAt(page, noonOf(day(1, 26)), { lang, state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design }) } });
-        const next = page.locator('button[data-act=next]');
-        await expect(next).toHaveText(lang === 'ru' ? 'Начать следующую привычку' : /\S/);
-        expect(await next.evaluate((b) => b.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
+        await openAt(page, noonOf(day(1, 26)), { lang, state: { h: habit(Array(25).fill('d'), { start: day(1, 1), design }), later: [{ id: 'l1', t: 'учить испанский по вечерам' }] } });
+        for (const b of await page.locator('[data-act=again], [data-act=next], button[data-next]').all())
+          expect(await b.evaluate((x) => x.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
         for (const r of await page.locator('.stats > div').evaluateAll((d) => d.map((x) => x.scrollWidth - x.clientWidth))) expect(r, 'a count runs out of its box').toBeLessThanOrEqual(0);
         expect(await horizontalOverflow(page)).toEqual([]);
       });
@@ -277,15 +276,15 @@ test.describe('Одна привычка · fonts @ui', () => {
       expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
       expect(await font(page, '.task')).toBe('Cormorant Garamond 400');
       for (const sel of ['.k', '.habit b', '.marks button']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
-      expect(await font(page, '[data-act=edit]')).toBe('Cormorant Garamond 400'); // a quiet link since a44876a
+      expect(await font(page, '[data-act=edit]')).toBe('Cormorant Garamond 600'); // a footer chip since cd53649
       expect(await font(page, '#stage .note')).toBe('Cormorant Garamond 400 italic');
       expect(await page.locator('.k').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('lining-nums');
     });
 
   test('tamagotchi window: all Pixelify Sans — text 400, the message, the morning line and buttons 500, headings 600 (9ab1584)', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
-    for (const sel of ['.task', '.habit', 'input', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
-    for (const sel of ['.msg', '.k', '.marks button']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
+    for (const sel of ['.task', '.habit', 'input']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
+    for (const sel of ['.msg', '.k', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
     for (const sel of ['h1', 'h2', '.habit b', '#stage .note']) expect(await font(page, sel), sel).toBe('Pixelify Sans 600');
   });
 
