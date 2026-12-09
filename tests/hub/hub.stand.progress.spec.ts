@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { ROUTES } from '../../src/data/routes';
@@ -309,23 +309,38 @@ test.describe('Stands hub /test/ · 2028 (c2be380) @ui', () => {
     await expect(hub.mineSlovo).not.toHaveClass(/\bhint\b/);
   });
 
-  // Б-34 (9 Dec 2026): the hub caps the days of «Год с собой» at 365, so the last day of a leap year is not counted
-  test('known issue: on 31 December 2028 all 366 days of the year count (Б-34)', async ({ page }) => {
+  // Б-34, fixed on the stand (site 73d92e5): the last day of a leap year counts too (366 windows in 2028)
+  test('on 31 December 2028 all 366 days of the year count, on 31 December 2027 all 365 (Б-34)', async ({ page }) => {
     const hub = await openLate(page, late('2028-12-06'), {});
-    await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2028:'); // ordinary check
-    const waiting = await hub.mineGod.locator('ul.ml > li').nth(1).textContent();
-    await expectKnownBug('Б-34', () => expect(waiting).toBe('ждут ответа: 366'));
+    await expectProgress(hub.mineGod, 'Твой 2028:', ['открыто 0 окон', 'ждут ответа: 366']);
+    await page.clock.setSystemTime(late('2027-12-06'));
+    await page.reload();
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 365']);
   });
 
-  // Б-35 (9 Dec 2026): after 2027 «Слово дня» has no pages any more (a farewell screen), yet the hint says to tap the heart on one
-  test('known issue: in 2028 «Слово дня» does not ask to tap the heart on a page (Б-35)', async ({ page }) => {
-    const hub = await openLate(page, late('2027-12-07'), {});
-    await expect(hub.chipSlovo).toHaveText('2027'); // ordinary check
-    const ru = (await hub.mineSlovo.textContent()) ?? '';
+  // Б-35, fixed on the stand (site 73d92e5): after 2027 «Слово дня» has no pages, so no hint at all with no favourites
+  test('in 2028 «Слово дня» shows nothing with no favourites, and the link sits at the bottom (Б-35)', async ({ page }) => {
+    const hub = await openLate(page, late('2028-05-07'), {}); // 1 June 2028
+    await expect(hub.chipSlovo).toHaveText('2027');
+    await expect(hub.mineSlovo).toBeEmpty();
+    await expect(hub.mineSlovo).toBeHidden();
+    await expect(hub.mineSlovo).not.toHaveClass(/\bhint\b/);
     await page.locator('#lang button[data-l="en"]').click();
     await expect(hub.chipSlovo).toHaveText('2027');
-    const en = (await hub.mineSlovo.textContent()) ?? '';
-    await expectKnownBug('Б-35', () => expect([ru, en].join(' | ').replace(/\s+/g, ' ')).not.toMatch(/Сердечко на листке|Tap the heart on a page/));
+    await expect(hub.mineSlovo).toBeEmpty();
+  });
+
+  test('…and the heart hint stays for the whole of 2027 (Б-35)', async ({ page }) => {
+    const hub = await openLate(page, late('2027-12-06'), {}); // 31 December 2027
+    await expect(hub.mineSlovo).toHaveText('Сердечко на листке сохраняет его в избранное');
+    await expect(hub.mineSlovo).toHaveClass(/\bhint\b/);
+  });
+
+  test('in 2028 with no favourites the card links still line up at the bottom on a wide screen (Б-35)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await openLate(page, late('2028-05-07'), {});
+    const bottoms = await page.locator('section.live a.cal .go').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
   });
 });
 

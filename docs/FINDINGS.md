@@ -7,19 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-36 (formerly П-4; «Слово дня», production and stand) — Glass dates on short phones stay at 8.5–8.8 px.** The
-  Glass date is sized with the sheet and only fitted when it does not fit, so on 375×667 (iPhone SE 3) and 393×659
-  (iPhone 15 in Safari) it keeps its style size, while a 320 px phone gets 10 px from the fitting. Dasha (9 Dec 2026):
-  the code chat decides; our advice is a 10 px floor in every style. No test yet: a regular check comes with the fix.
-- **Б-34 (stands' hub, card endings of 81aa107/c2be380) — the last day of a leap year is not counted.** The hub
-  caps the days of «Год с собой» at 365, while the calendar itself has 366 windows in 2028 (`daysInYear`). On
-  31 December 2028 with no answers the card says «ждут ответа: 365». Found 9 Dec 2026 while checking 2028 for Dasha.
-  Test: "known issue: on 31 December 2028 all 366 days of the year count" in `hub.stand.progress.spec.ts` (the stand
-  hub's own clock stops in January 2027, so the 2028 tests lift that stop in the page they receive).
-- **Б-35 (stands' hub, hint of b77e0bd/c2be380) — after 2027 «Слово дня» still says to tap the heart on a page.**
-  From 2028 the calendar shows its farewell screen and has no pages, but with no favourites the card hint reads
-  «Сердечко на листке сохраняет его в избранное» / «Tap the heart on a page …». Test: "known issue: in 2028 «Слово
-  дня» does not ask to tap the heart on a page" in `hub.stand.progress.spec.ts`.
 - **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
   «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
   English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
@@ -49,6 +36,12 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **9 Dec 2026 — Б-34, Б-35, Б-36 on the stand (site 73d92e5), production after the release:** the stands hub counts
+  all 366 days on 31 December 2028; after 2027 «Слово дня» shows nothing with no favourites (the heart hint stays for
+  2027 only, the card link sits at the bottom); the «Слово дня» date is never below 10 px in any style (Glass on
+  375×667 and 393×659 is raised to 10 px and wraps). Regular checks in `hub.stand.progress.spec.ts` and
+  `slovo.layout.spec.ts`. The first two were found while checking 2028 for Dasha; the stand hub tests lift the
+  stand's clock stop in the test page only.
 - **9 Dec 2026 — Б-33 on the stand (site c2be380), production after the release:** once the date is being fitted it
   never goes below 10 px. The cause was double: the last 2 % step could pass 10 px, and in Neon at 320×568 the date
   already started at 9.81 px. Now regular checks in `slovo.layout.spec.ts`: on every device and style a fitted date

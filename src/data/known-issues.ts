@@ -76,14 +76,6 @@ export const KNOWN_BUGS = {
     where: 'prod',
     approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
   },
-  'Б-34': {
-    title: 'Stands hub: on 31 December of a leap year «Год с собой» counts 365 days, not 366',
-    where: 'stand',
-  },
-  'Б-35': {
-    title: 'Stands hub: after 2027 «Слово дня» still says to tap the heart on a page',
-    where: 'stand',
-  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

@@ -171,9 +171,9 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
     }
   });
 
-  // Б-33, fixed on the stand (site c2be380): once the date is being fitted it never goes below 10 px, on one line or
-  // two. A date that fits at its style size is left alone (in Glass that is 8–8.8 px on 360–393 px phones, by design).
-  // Production keeps the 2 % step that could pass 10 px until the release (KNOWN_BUGS has no prod test for it).
+  // Б-33 and Б-36, fixed on the stand (sites c2be380, 73d92e5): the date is never below 10 px in any style, fitted or
+  // not: a style size under 10 px (Glass on short phones, 8.5–8.8 px before) is raised to 10 px, then the usual fitting
+  // (two lines if one does not fit). Production keeps the old behaviour until the release (no prod test for it).
   const fitOf = (slovo: SlovoPage) => slovo.date.evaluate((d) => {
     const kids = [...d.children] as HTMLElement[];
     return {
@@ -183,10 +183,10 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
     };
   });
   for (const theme of THEMES)
-    test(`${theme}, on this screen: a fitted date is never smaller than 10 px (Б-33)`, async ({ page }) => {
+    test(`${theme}, on this screen: the date is never smaller than 10 px (Б-33, Б-36)`, async ({ page }) => {
       const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify(theme) } });
       const r = await fitOf(slovo);
-      if (r.fitted) expect(r.fs).toBeGreaterThanOrEqual(10 - 0.01);
+      expect(r.fs).toBeGreaterThanOrEqual(10 - 0.01);
     });
   for (const theme of ['neon', 'glass'] as const)
     test(`${theme} on 320×568: the date is fitted to the 10 px floor and the weekday has its own line (Б-33)`, async ({ page }) => {
@@ -197,6 +197,23 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
       expect(r.lines).toBe(2);
       expect(r.fs).toBeCloseTo(10, 1);
     });
+
+  for (const [w, h] of [[375, 667], [393, 659]] as const)
+    test(`glass on a short ${w}×${h} phone: the date is raised to 10 px and wraps (Б-36)`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('glass') } });
+      const r = await fitOf(slovo);
+      expect(r.fs).toBeCloseTo(10, 1);
+      expect(r.lines).toBe(2);
+    });
+
+  test('glass on a tall phone (390×844) keeps its own size, above 10 px (Б-36)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('glass') } });
+    const r = await fitOf(slovo);
+    expect(r.fitted).toBe(false);
+    expect(r.fs).toBeGreaterThan(12);
+  });
 
   test('on a tall phone (393×852) the Neon date stays on one line with its dot', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
