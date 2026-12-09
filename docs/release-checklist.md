@@ -1,5 +1,8 @@
 # Release day checklist (stand → production)
 
+First release: 9 Dec 2026, site 75e1982 «(stand 7e448fd)». Every item below is done; for the next release, copy the
+list that still applies (the hub and calendar checks now run on production by themselves).
+
 What this repo switches on the day a stand change reaches production (a site commit with «(stand <sha>)» that
 touches real pages). The hourly sync reads this file; when an item is done, tick it here in the same commit and
 tell Dasha in one message what moved to production checks (she asked for that on 9 Dec 2026).
@@ -25,7 +28,9 @@ tell Dasha in one message what moved to production checks (she asked for that on
       and update the expectation (never weaken it). Done: it reads as «nothing yet» (zero progress, the countdowns).
 - [x] Б-34 and Б-35: if still open, add their known-issue tests to the real hub too. (Fixed: regular checks on both hubs.)
 - [x] Б-22: make the real-hub test a regular check; remove Б-22 from `KNOWN_BUGS` and `KNOWN_HANGING`.
-- [ ] Visual baselines of the hub (and «Год с собой» before launch): run the "Update visual baselines" workflow.
+- [x] Visual baselines of the hub (and «Год с собой» before launch): run the "Update visual baselines" workflow.
+      (9 Dec 2026: run 48298302339, the hub, the «Год с собой» page before launch, the «Слово дня» and Субботы covers;
+      commit 4b4a554.)
 
 ## Calendars: Б-20, Б-21, Б-23, Б-24, Б-26, Б-28, Б-30, Б-33 (and Б-36 if fixed)
 
