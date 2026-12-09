@@ -7,11 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-42 («Одна привычка», stand) — the tamagotchi card shows «Ур.0» inside the button, but is named «Тамагочи».**
-  The fix of Б-40 (31a2b68) gave the design buttons `aria-label` = their label. The preview still draws «Ур.0» /
-  «Lv.0» as SVG text inside the button (the SVG is `aria-hidden`, yet its text is visible), so the visible text is
-  «Ур.0 Тамагочи» and the name «Тамагочи»: axe label-content-name-mismatch (WCAG 2.5.3, label in name; serious) on
-  the start form. Removing the SVG text clears it. Test: «start form: no serious WCAG violations (Б-42)».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -31,6 +26,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   month tabs do the same job at full size, which satisfies WCAG 2.5.8's "equivalent" exception.
 
 ## Resolved
+
+- **9 Dec 2026 — Б-42 on the «Одна привычка» stand (site bf34fcd):** the design cards draw their previews without SVG
+  text, so each card shows exactly its label («Тамагочи», «Кристалл», «Камелия») and is named by it; the level text
+  «Ур.N» stays in the windows. Regular checks in `privychka.stand.ui.spec.ts` (axe on every screen with no exception,
+  card texts and names RU / EN, no text in the previews before the start, «Ур.N» in a tamagotchi window).
 
 - **9 Dec 2026 — the release to production (site 75e1982, «(stand 7e448fd)»; the first one through the Deploy «QA
   gate», Б-27):** Б-20…Б-26, Б-28, Б-30, Б-33…Б-36 and the stand hub are on okoshki.space. The hub card checks

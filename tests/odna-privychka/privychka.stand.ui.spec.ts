@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
@@ -131,26 +131,22 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
   });
 });
 
-// Б-38 (nested-interactive) and Б-39 (color-contrast) were fixed in 31a2b68: every rule is a regular check. Б-42 (9 Dec 2026): on the start form the
-// tamagotchi card shows «Ур.0» inside the button, but its name is «Тамагочи» (WCAG 2.5.3, label in name).
+// Б-38 (nested-interactive) and Б-39 (color-contrast) were fixed in 31a2b68, Б-42 (label-content-name-mismatch on
+// the tamagotchi card) in bf34fcd: every rule is a regular check.
 test.describe('Одна привычка · accessibility and layout @a11y', () => {
   const screens = [
-    ['before the start', '2026-12-15T12:00', undefined, false],
-    ['start form', noonOf(day(1, 5)), undefined, true],
-    ['a crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal' }) }, false],
-    ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }, false],
-    ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }, false],
-    ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }, false],
+    ['before the start', '2026-12-15T12:00', undefined],
+    ['start form', noonOf(day(1, 5)), undefined],
+    ['a crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal' }) }],
+    ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
+    ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }],
+    ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }],
   ] as const;
 
-  for (const [name, iso, state, petCard] of screens) {
-    test(`${name}: no serious WCAG violations${petCard ? ' (Б-42)' : ''}`, async ({ page }, testInfo) => {
+  for (const [name, iso, state] of screens) {
+    test(`${name}: no serious WCAG violations`, async ({ page }, testInfo) => {
       await openAt(page, iso, { state: state as never });
-      const all = await axeViolations(page, testInfo, { exclude: ['#pStand'] });
-      const isB42 = (v: string) => v.startsWith('label-content-name-mismatch ') && v.endsWith('button[data-prev="pet"]');
-      expect(all.filter((v) => !isB42(v))).toEqual([]);
-      if (petCard) await expectKnownBug('Б-42', () => expect(all.filter(isB42)).toEqual([]));
-      else expect(all.filter(isB42)).toEqual([]);
+      expect(await axeViolations(page, testInfo, { exclude: ['#pStand'] })).toEqual([]);
     });
 
     test(`${name}: nothing sticks out sideways`, async ({ page }) => {
@@ -159,8 +155,10 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
     });
   }
 
-  test('the design cards are named by their label, RU and EN (Б-40)', async ({ page }) => {
+  test('the design cards are named by their label, RU and EN, and show no other text (Б-40, Б-42)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
+    await expect(page.locator('button[data-design]')).toHaveText(['Тамагочи', 'Кристалл', 'Камелия']);
+    await expect(page.locator('[data-prev] svg text')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Тамагочи', exact: true })).toHaveAttribute('data-design', 'pet');
     await expect(page.getByRole('button', { name: 'Кристалл', exact: true })).toHaveAttribute('data-design', 'crystal');
     await expect(page.getByRole('button', { name: 'Камелия', exact: true })).toHaveAttribute('data-design', 'camellia');
@@ -168,6 +166,18 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
     await expect(page.getByRole('button', { name: 'Tamagotchi', exact: true })).toHaveAttribute('data-design', 'pet');
     await expect(page.getByRole('button', { name: 'Crystal', exact: true })).toHaveAttribute('data-design', 'crystal');
     await expect(page.getByRole('button', { name: 'Camellia', exact: true })).toHaveAttribute('data-design', 'camellia');
+    await expect(page.locator('button[data-design]')).toHaveText(['Tamagotchi', 'Crystal', 'Camellia']);
+  });
+
+  test('before the start the preview cards show no picture text either (Б-42)', async ({ page }) => {
+    await openAt(page, '2026-12-15T12:00');
+    await expect(page.locator('[data-prev]')).toHaveCount(3);
+    await expect(page.locator('[data-prev] svg text')).toHaveCount(0);
+  });
+
+  test('the level text stays where it belongs: the tamagotchi window still shows «Ур.N» (Б-42)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    await expect(p.stage.locator('svg text').filter({ hasText: /^Ур\.\d+$/ })).toHaveCount(1);
   });
 
   for (const [design, label] of [['crystal', /^Кристалл на камне/], ['camellia', /^Камелия в горшке/], ['pet', /^Питомец в тамагочи: /]] as const) {

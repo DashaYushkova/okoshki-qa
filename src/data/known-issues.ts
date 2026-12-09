@@ -65,10 +65,6 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-42': {
-    title: '«Одна привычка»: the tamagotchi card shows «Ур.0» inside the button, its name is only «Тамагочи» (WCAG 2.5.3)',
-    where: 'stand',
-  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;
