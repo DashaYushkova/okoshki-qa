@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { day, fresh, habit, noonOf, openAt, startHabit } from './helpers';
 
@@ -119,8 +119,8 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await expect(p.cells).toHaveCount(25);
     await expect(p.cells.first()).toHaveClass(/\bt\b/);
     await expect(p.stage.locator('svg')).toHaveCount(1);
-    await expect(p.stage).toHaveAttribute('role', 'img');
-    await expect(p.stage).toHaveAttribute('aria-label', /^Кристалл на камне/);
+    await expect(p.stage.locator('svg')).toHaveAttribute('role', 'img');
+    await expect(p.stage.locator('svg')).toHaveAttribute('aria-label', /^Кристалл на камне/);
     const st = await p.state();
     expect(st?.h?.w).toEqual([{ d: day(1, 5), m: null }]);
   });
@@ -179,15 +179,30 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     expect((await p.state())?.h?.w).toHaveLength(1);
   });
 
-  // Б-41 (9 Dec 2026): the waiting window promises «на следующий день откроется новое окно», but once it is checked in
-  // on a later day the next window opens at once, the same day, and the check-in can no longer be changed.
-  test('known issue: a late check-in opens the next window the next day, as the page says (Б-41)', async ({ page }) => {
+  // Б-41 was fixed in 31a2b68: the check-in day is kept (field md), and the next window opens from 4:00 of the day
+  // after the check-in, as the waiting window says.
+  test('a late check-in keeps the window until the next day, and it can still be changed (Б-41)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await startHabit(p);
     await p.goTo(noonOf(day(1, 7)));
     await p.mark('m').click();
-    const kicker = await p.kicker.textContent();
-    await expectKnownBug('Б-41', () => expect(kicker).toBe('Утро · окно 1 из 25'));
+    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await expect(p.mark('m')).toHaveAttribute('aria-pressed', 'true');
+    expect((await p.state())?.h?.w).toEqual([expect.objectContaining({ d: day(1, 5), m: 'm', md: day(1, 7) })]);
+    await p.goTo(`${day(1, 7)}T23:30`);
+    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await p.mark('d').click();
+    await expect(p.mark('d')).toHaveAttribute('aria-pressed', 'true');
+    await p.goTo(`${day(1, 8)}T03:59`);
+    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await p.goTo(`${day(1, 8)}T04:00`);
+    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
+    await expect(p.cells.nth(0)).toHaveClass(/\bd\b/);
+  });
+
+  test('a check-in saved before Б-41 (without its day) still opens the next window by the window’s own day', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 7)), { state: { h: habit(['m'], { start: day(1, 5), open: false }) } });
+    await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
   });
 
   test('after «не вышло» the next window says not to miss twice', async ({ page }) => {

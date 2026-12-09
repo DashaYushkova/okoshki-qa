@@ -7,29 +7,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-37 («Одна привычка», stand) — the typography script glues nothing.** It is the same script as in the other
-  calendars, but its replacement is a plain space instead of U+00A0, so short words and numbers still end lines
-  («с ⏎ посланием», «по ⏎ минимуму», «25 ⏎ windows»). Tests: `privychka.stand.ui.spec.ts` › line wrapping.
-- **Б-38 («Одна привычка», stand) — `#stage` is `role="img"` around interactive content.** The picture box also
-  holds the title, the habit name, «‹ Все календари» and RU / EN, so a screen reader announces one image and skips
-  them (axe: nested-interactive). Test: «no serious WCAG violations» on every window and the final screen.
-- **Б-39 («Одна привычка», stand) — contrast below 4.5:1.** Start theme: «Как это работает» 2.96, the pressed RU / EN
-  3.32, the footer 4.43; camellia: muted text 4.1, footer 3.7; tamagotchi: «Утро · окно N» 3.53, links 3.91, footer and
-  the final counts 3.97–3.99. Crystal passes. Tests: the same a11y tests.
-- **Б-40 («Одна привычка», stand) — the tamagotchi card is named «Ур.0 Тамагочи».** The preview draws «Ур.0» / «Lv.0»
-  as SVG text inside the button. Test: «known issue: the design cards are named by their label only».
-- **Б-41 («Одна привычка», stand) — a late check-in opens the next window at once.** A waiting window says «на
-  следующий день откроется новое окно», but once it is checked in on a later day the next window opens immediately,
-  and the check-in can no longer be changed. Test: «known issue: a late check-in opens the next window the next day».
-- **Б-22 (production and stands' hub, Б-18/Б-20 follow-up) — the window counts in «Coming soon» are not glued.**
-  «52 окна», «25 окон», «52 windows», «25 windows» keep a plain space after the number, so on a wide screen the
-  English card reads «From January 2 · 52 ⏎ windows» (CI fonts: 1280 and 1440 px; local fonts: from about 1460 px).
-  Found by CI on 8 Dec 2026, after the hub checks went regular. Filtered out of the general hub checks through
-  `KNOWN_HANGING` in `src/data/known-issues.ts`; tests: "known issue: the window counts of «Coming soon» …" in
-  `hub.progress.spec.ts` and `hub.stand.spec.ts` (they check the markup, so they flip on any machine).
-- **Б-21 (stand, Б-20 follow-up) — «Год с собой»: a counter number is not glued to the next word.** The no-break-space
-  script works inside one text node, so in «Windows opened: <b>0</b> of 365» the space after the counter stays
-  breakable and «0 ⏎ of» breaks at 320 px in English. Test: `god.stand.typography.spec.ts` › "EN: the calendar page".
+- **Б-42 («Одна привычка», stand) — the tamagotchi card shows «Ур.0» inside the button, but is named «Тамагочи».**
+  The fix of Б-40 (31a2b68) gave the design buttons `aria-label` = their label. The preview still draws «Ур.0» /
+  «Lv.0» as SVG text inside the button (the SVG is `aria-hidden`, yet its text is visible), so the visible text is
+  «Ур.0 Тамагочи» and the name «Тамагочи»: axe label-content-name-mismatch (WCAG 2.5.3, label in name; serious) on
+  the start form. Removing the SVG text clears it. Test: «start form: no serious WCAG violations (Б-42)».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -49,6 +31,21 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   month tabs do the same job at full size, which satisfies WCAG 2.5.8's "equivalent" exception.
 
 ## Resolved
+
+- **9 Dec 2026 — the release to production (site 75e1982, «(stand 7e448fd)»; the first one through the Deploy «QA
+  gate», Б-27):** Б-20…Б-26, Б-28, Б-30, Б-33…Б-36 and the stand hub are on okoshki.space. The hub card checks
+  (`hub.cards.spec.ts`, formerly `hub.stand.progress.spec.ts`) now run on the real hub and the stands' hub alike:
+  progress as a heading and a list, zero progress and hints, the December branch, 2028, chips, card links, «Скоро»
+  2×2. Б-22 is a regular check (out of `KNOWN_BUGS` and `KNOWN_HANGING`); the real calendars get hanging-word checks
+  in spoiler-free states (before the launch), Б-23 and Б-28 on the real pages, the «Итоги» window scrollbars on
+  /itogi/ (itogi-v21). The 365 real «Слово дня» sheets are laid out with the production script now, so the
+  «before Б-20 in production» check is gone. Tests that compared text with plain spaces now allow U+00A0.
+- **9 Dec 2026 — Б-37…Б-41 on the «Одна привычка» stand (site 31a2b68):** the typography script glues with U+00A0;
+  the picture is the image (`#stage > svg` has `role="img"` and the name, `#stage` none), so the title, the habit,
+  the home link and RU / EN are reachable; contrast at least 4.5:1 in every theme; the design cards are named
+  «Тамагочи», «Кристалл», «Камелия»; a late check-in keeps its window until 4:00 of the day after the check-in, and
+  the check-in can still be changed (old records without that day work as before). Regular checks in
+  `privychka.stand.flow.spec.ts` and `privychka.stand.ui.spec.ts`. Found Б-42 next to Б-40.
 
 - **9 Dec 2026 — Б-34, Б-35, Б-36 on the stand (site 73d92e5), production after the release:** the stands hub counts
   all 366 days on 31 December 2028; after 2027 «Слово дня» shows nothing with no favourites (the heart hint stays for

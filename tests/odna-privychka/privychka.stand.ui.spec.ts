@@ -51,7 +51,8 @@ test.describe('Одна привычка · languages @i18n', () => {
   test('no Russian is left on the English page, except what the person typed', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 4)), { lang: 'en', state: STARTED });
     await expect(p.kicker).toBeVisible();
-    const text = (await page.locator('#app').innerText()).replace(/читать перед сном|одна страница|бегать по утрам/g, '');
+    // the typography script glues short words with U+00A0, also in what the person typed
+    const text = (await page.locator('#app').innerText()).replace(/\s+/g, ' ').replace(/читать перед сном|одна страница|бегать по утрам/g, '');
     expect(text.match(/[а-яё]+/gi) ?? []).toEqual([]);
   });
 });
@@ -130,30 +131,26 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
   });
 });
 
-// Б-38 (#stage is role=img around the title, the habit and the language switch) and Б-39 (contrast below 4.5:1 in
-// the start, camellia and tamagotchi themes) are known: the regular part checks every other rule.
-const A11Y_KNOWN = ['nested-interactive', 'color-contrast'];
+// Б-38 (nested-interactive) and Б-39 (color-contrast) were fixed in 31a2b68: every rule is a regular check. Б-42 (9 Dec 2026): on the start form the
+// tamagotchi card shows «Ур.0» inside the button, but its name is «Тамагочи» (WCAG 2.5.3, label in name).
 test.describe('Одна привычка · accessibility and layout @a11y', () => {
   const screens = [
-    ['before the start', '2026-12-15T12:00', undefined, { contrast: true, nested: false }],
-    ['start form', noonOf(day(1, 5)), undefined, { contrast: true, nested: false }],
-    ['a crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal' }) }, { contrast: false, nested: true }],
-    ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }, { contrast: true, nested: true }],
-    ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }, { contrast: true, nested: true }],
-    ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }, { contrast: true, nested: true }],
+    ['before the start', '2026-12-15T12:00', undefined, false],
+    ['start form', noonOf(day(1, 5)), undefined, true],
+    ['a crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal' }) }, false],
+    ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }, false],
+    ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }, false],
+    ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }, false],
   ] as const;
 
-  for (const [name, iso, state, known] of screens) {
-    test(`${name}: no serious WCAG violations`, async ({ page }, testInfo) => {
+  for (const [name, iso, state, petCard] of screens) {
+    test(`${name}: no serious WCAG violations${petCard ? ' (Б-42)' : ''}`, async ({ page }, testInfo) => {
       await openAt(page, iso, { state: state as never });
       const all = await axeViolations(page, testInfo, { exclude: ['#pStand'] });
-      expect(all.filter((v) => !A11Y_KNOWN.some((r) => v.startsWith(r + ' ')))).toEqual([]);
-      const nested = all.filter((v) => v.startsWith('nested-interactive '));
-      const contrast = all.filter((v) => v.startsWith('color-contrast '));
-      if (known.nested) await expectKnownBug('Б-38', () => expect(nested).toEqual([]));
-      else expect(nested).toEqual([]);
-      if (known.contrast) await expectKnownBug('Б-39', () => expect(contrast).toEqual([]));
-      else expect(contrast).toEqual([]);
+      const isB42 = (v: string) => v.startsWith('label-content-name-mismatch ') && v.endsWith('button[data-prev="pet"]');
+      expect(all.filter((v) => !isB42(v))).toEqual([]);
+      if (petCard) await expectKnownBug('Б-42', () => expect(all.filter(isB42)).toEqual([]));
+      else expect(all.filter(isB42)).toEqual([]);
     });
 
     test(`${name}: nothing sticks out sideways`, async ({ page }) => {
@@ -162,38 +159,60 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
     });
   }
 
-  // Б-40 (9 Dec 2026): the tamagotchi preview draws «Ур.0» / «Lv.0» as SVG text, and it becomes part of the card's name.
-  test('known issue: the design cards are named by their label only (Б-40)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 5)));
-    await expect(page.locator('button[data-design=crystal]')).toHaveAccessibleName('Кристалл');
-    await expect(page.locator('button[data-design=camellia]')).toHaveAccessibleName('Камелия');
-    const pet = await page.locator('button[data-design=pet]').evaluate((b) => b.textContent);
-    await expectKnownBug('Б-40', () => expect(pet?.trim()).toBe('Тамагочи'));
+  test('the design cards are named by their label, RU and EN (Б-40)', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await expect(page.getByRole('button', { name: 'Тамагочи', exact: true })).toHaveAttribute('data-design', 'pet');
+    await expect(page.getByRole('button', { name: 'Кристалл', exact: true })).toHaveAttribute('data-design', 'crystal');
+    await expect(page.getByRole('button', { name: 'Камелия', exact: true })).toHaveAttribute('data-design', 'camellia');
+    await p.lang('en').click();
+    await expect(page.getByRole('button', { name: 'Tamagotchi', exact: true })).toHaveAttribute('data-design', 'pet');
+    await expect(page.getByRole('button', { name: 'Crystal', exact: true })).toHaveAttribute('data-design', 'crystal');
+    await expect(page.getByRole('button', { name: 'Camellia', exact: true })).toHaveAttribute('data-design', 'camellia');
   });
+
+  for (const [design, label] of [['crystal', /^Кристалл на камне/], ['camellia', /^Камелия в горшке/], ['pet', /^Питомец в тамагочи: /]] as const) {
+    test(`${design}: the picture is the image; the title, the habit, the home link and RU / EN stay reachable (Б-38)`, async ({ page }) => {
+      const p = await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      await expect(p.stage).not.toHaveAttribute('role', /./);
+      await expect(p.stage.locator('svg')).toHaveAttribute('role', 'img');
+      await expect(p.stage.locator('svg')).toHaveAttribute('aria-label', label);
+      await expect(p.stage.locator('svg')).not.toHaveAttribute('aria-hidden', /./);
+      await expect(page.getByRole('heading', { level: 1, name: 'Одна привычка' })).toHaveCount(1);
+      await expect(page.getByRole('link', { name: '‹ Все календари' })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'RU', exact: true })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'EN', exact: true })).toHaveCount(1);
+      await expect(page.getByText(/^Моя привычка: /)).toBeVisible();
+    });
+  }
 });
 
-// Б-37 (9 Dec 2026): the typography script is there, but its replacement is a plain space, not U+00A0, so nothing is glued.
+// Б-37 was fixed in 31a2b68: short words and numbers are glued with U+00A0, as in the other calendars.
 test.describe('Одна привычка · line wrapping @ui', () => {
   for (const lang of ['ru', 'en'] as const) {
     const o = { shortWords: lang === 'ru' };
-    test(`${lang.toUpperCase()}: the start form (Б-37)`, async ({ page }) => {
+    test(`${lang.toUpperCase()}: the start form`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 5)), { lang });
-      const hanging = await hangingAtWidths(page, '#app', TYPO_WIDTHS, o);
-      await expectKnownBug('Б-37', () => expect(hanging).toEqual([]));
+      expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
 
-    test(`${lang.toUpperCase()}: a window${lang === 'ru' ? ' (Б-37)' : ''}`, async ({ page }) => {
+    test(`${lang.toUpperCase()}: a window`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 4)), { lang, state: STARTED });
-      const hanging = await hangingAtWidths(page, '#app', TYPO_WIDTHS, o);
-      if (lang === 'en') expect(hanging).toEqual([]); // nothing hangs here even without the script
-      else await expectKnownBug('Б-37', () => expect(hanging).toEqual([]));
+      expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
+    });
+
+    test(`${lang.toUpperCase()}: before the start`, async ({ page }) => {
+      await openAt(page, '2026-12-15T12:00', { lang });
+      expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
   }
 
-  test('the typography script glues with a no-break space (Б-37)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 5)));
+  test('the typography script glues with a no-break space (Б-37), but never inside the fields', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
     await expect(page.locator('.lead')).toBeVisible();
-    const nbsp = await page.locator('.lead').first().evaluate((e) => (e.textContent ?? '').includes('\u00a0'));
-    await expectKnownBug('Б-37', () => expect(nbsp).toBe(true));
+    expect(await page.locator('.lead').first().evaluate((e) => (e.textContent ?? '').includes('с\u00a0'))).toBe(true);
+    await p.name.fill('бегать по утрам');
+    await p.mini.fill('и в дождь');
+    await expect(p.name).toHaveValue('бегать по утрам');
+    await expect(p.mini).toHaveValue('и в дождь');
   });
 });

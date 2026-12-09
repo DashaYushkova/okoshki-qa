@@ -87,13 +87,16 @@ test.describe('Hub · responsive layout @ui', () => {
     expect(await hub.avatar.evaluate((e: HTMLImageElement) => e.naturalWidth > 0 || e.loading === 'lazy')).toBe(true);
   });
 
-  test('upcoming cards use 4 columns on desktop', async ({ page }) => {
+  // since the release of 9 Dec 2026 (site 9351392 → 75e1982): two columns above 860 px, one up to 860 px; the widths
+  // of the grid are checked in hub.cards.spec.ts, here on each device's own screen
+  test('upcoming cards: a 2×2 grid above 860 px, one column up to 860 px', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
     const vw = page.viewportSize()!.width;
-    test.skip(vw < 1000, 'desktop layout only');
-    const tops = await Promise.all((await hub.soonCards.all()).map(async (c) => Math.round((await c.boundingBox())!.y)));
-    expect(new Set(tops).size).toBe(1);
+    const boxes = await Promise.all((await hub.soonCards.all()).map(async (c) => (await c.boundingBox())!));
+    expect(boxes).toHaveLength(4);
+    const cols = new Set(boxes.map((b) => Math.round(b.x))).size;
+    expect(cols).toBe(vw > 860 ? 2 : 1);
   });
 
   test('long donation numbers wrap instead of overflowing', async ({ page }) => {

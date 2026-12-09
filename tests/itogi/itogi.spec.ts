@@ -115,20 +115,22 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
       expect(/^\S+, 1 декабря: /.test(name), 'starts with the weekday and date').toBe(true);
     });
 
-    test('the hub lights one window and counts the answer after window 1 is opened here', async ({ page }) => {
+    test('the hub lights one window and counts what still waits for an answer after window 1 is opened here', async ({ page }) => {
       test.skip(new URL(ITOGI_URL).origin !== new URL(BASE_URL).origin, 'only when «Итоги» shares okoshki.space with the hub');
       const it = await openItogi(page, at(2026, 12, 1));
       await it.openDoor(1);
       await page.keyboard.press('Escape');
       await page.goto(`${BASE_URL}/?lang=ru`);
-      await expect(page.locator('#mItogi')).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 0.');
+      // since 75e1982 a heading and a list; on 1 December one day has come, so one window waits for an answer
+      await expect(page.locator('#mItogi .mh')).toHaveText('Твои итоги 2026:');
+      await expect(page.locator('#mItogi ul.ml > li')).toHaveText(['открыто 1 окно из 31', 'ждёт ответа: 1']);
       await expect(page.locator('#pItogi .doors i.on')).toHaveCount(1);
       await page.goto(ITOGI_URL);
       await it.openDoor(1);
       await page.locator('#sheet textarea[data-i], #sheet input[type=text][data-i]').first().fill('ответ');
       await page.keyboard.press('Escape');
       await page.goto(`${BASE_URL}/?lang=ru`);
-      await expect(page.locator('#mItogi')).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 1.');
+      await expect(page.locator('#mItogi ul.ml > li')).toHaveText(['открыто 1 окно из 31', 'на все есть ответы']);
       await expect(page.locator('#pItogi .doors i.on')).toHaveCount(1);
     });
 

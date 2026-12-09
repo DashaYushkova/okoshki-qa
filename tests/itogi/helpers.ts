@@ -25,3 +25,24 @@ export async function doorStates(page: Page): Promise<string> {
     ds.map((d) => (d.classList.contains('done') ? 'D' : d.classList.contains('open') ? 'O' : d.classList.contains('today') ? 'T' : d.classList.contains('avail') ? 'A' : d.classList.contains('lock') ? 'L' : '?')).join(''),
   );
 }
+
+/**
+ * The scrollbars of an open window (site c376e81: soft light ones with a mouse, the system ones on touch), read
+ * from computed styles and style rules only, never from the window's text.
+ */
+export async function sheetScrollbars(page: Page) {
+  const fine = await page.evaluate(() => matchMedia('(hover:hover) and (pointer:fine)').matches);
+  const schemes = await page.evaluate(() => Array.from(document.querySelectorAll('.sheet, .sheet textarea')).map((e) => getComputedStyle(e).colorScheme));
+  const thumb = await page.evaluate(() => {
+    const out: string[] = [];
+    const walk = (rules: CSSRuleList) => {
+      for (const r of Array.from(rules)) {
+        if (r instanceof CSSStyleRule) { if (r.selectorText.includes('.sheet::-webkit-scrollbar-thumb') && !r.selectorText.includes(':hover')) out.push(r.style.borderRadius); }
+        else if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const sh of Array.from(document.styleSheets)) { try { walk(sh.cssRules); } catch { /* cross-origin sheet */ } }
+    return out;
+  });
+  return { fine, schemes, thumb };
+}

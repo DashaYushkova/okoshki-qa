@@ -105,34 +105,7 @@ test.describe('Слово дня · every real sheet fits @spoiler-guarded', () 
         const slovo = new SlovoPage(page, ROUTES.slovo);
         await slovo.open({ lang });
         await slovo.ready();
-        const r = await measure(page, undefined, { strictDate: true }); // Б-19 in production since site 590047f
-        expect(r.checked).toBe(365);
-        expect(r.problems, 'sheets that do not fit (date and what spills over, no words)').toEqual([]);
-      });
-});
-
-/**
- * Before Б-20 goes to production: the stand glues short words and numbers to the next word (site 8ea5f1e, 67bd7fc),
- * which changes how a phrase wraps. The stand only has placeholders, so this lays out the 365 real sheets with the
- * stand's typography script added to the real page. Same rules as above: CI only, dates only, never words.
- * Delete it once the script is in production (the check above then covers it).
- */
-test.describe('Слово дня · every real sheet still fits with the stand typography (before Б-20 in production) @spoiler-guarded', () => {
-  test.skip(!RUN_SPOILER_GUARDED, 'decodes secret content: runs only in CI or with SPOILER_GUARDED=1');
-  for (const theme of THEMES)
-    for (const lang of ['ru', 'en'] as const)
-      test(`${theme}, ${lang.toUpperCase()}: all 365 sheets of 2027 fit with no-break spaces (dates only, nothing printed)`, async ({ page }) => {
-        const stand = await (await page.request.get(ROUTES.standSlovo)).text();
-        const script = /<script>(\/\* Typography \(Б-20[\s\S]*?)<\/script>/.exec(stand)?.[1];
-        expect(!!script, 'the typography script of the stand').toBe(true);
-        await page.clock.install({ time: at(2026, 12, 15) }); // the cover is shown: no sheet appears on screen
-        await seedStorage(page, { 'slovo-theme': JSON.stringify(theme) });
-        const slovo = new SlovoPage(page, ROUTES.slovo);
-        await slovo.open({ lang });
-        await slovo.ready();
-        await page.addScriptTag({ content: script! });
-        expect(await page.evaluate(() => typeof (window as unknown as { NB?: unknown }).NB)).toBe('function');
-        const r = await measure(page, undefined, { strictDate: true });
+        const r = await measure(page, undefined, { strictDate: true }); // Б-19 since 590047f, Б-20 / Б-33 / Б-36 since 75e1982
         expect(r.checked).toBe(365);
         expect(r.problems, 'sheets that do not fit (date and what spills over, no words)').toEqual([]);
       });

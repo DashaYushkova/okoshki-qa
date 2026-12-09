@@ -32,13 +32,7 @@ export const KNOWN_LAYOUT = {} satisfies Record<string, KnownLayoutIssue>;
 export type KnownHangingIssue = { id: string; match: RegExp; why: string };
 
 export const KNOWN_HANGING: Record<'hub', KnownHangingIssue[]> = {
-  hub: [
-    {
-      id: 'Б-22',
-      match: /^\d+px section\.soon: \d+ ⏎ (windows|окна|окон)$/,
-      why: 'The window counts of the «Coming soon» cards («52 windows», «25 окон») keep a plain space after the number (8 Dec 2026).',
-    },
-  ],
+  hub: [],
 };
 
 /** Report lines of a hanging-words check minus the known issues of `page`. */
@@ -71,29 +65,8 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-22': {
-    title: 'Hub: the window counts of «Coming soon» break after the number',
-    where: 'prod',
-    approved: 'Dasha, 8 Dec 2026 21:08: yes, until the release that brings the stand fix (site 67bd7fc) to production',
-  },
-  'Б-37': {
-    title: '«Одна привычка»: the typography script glues nothing (a plain space instead of U+00A0), short words hang',
-    where: 'stand',
-  },
-  'Б-38': {
-    title: '«Одна привычка»: #stage is role=img around the title, the habit, «Все календари» and RU / EN',
-    where: 'stand',
-  },
-  'Б-39': {
-    title: '«Одна привычка»: text contrast below 4.5:1 in the start, camellia and tamagotchi themes',
-    where: 'stand',
-  },
-  'Б-40': {
-    title: '«Одна привычка»: the tamagotchi card is named «Ур.0 Тамагочи» (SVG text in the name)',
-    where: 'stand',
-  },
-  'Б-41': {
-    title: '«Одна привычка»: a late check-in opens the next window at once, the page says «the next day»',
+  'Б-42': {
+    title: '«Одна привычка»: the tamagotchi card shows «Ур.0» inside the button, its name is only «Тамагочи» (WCAG 2.5.3)',
     where: 'stand',
   },
 } satisfies Record<string, KnownBug>;

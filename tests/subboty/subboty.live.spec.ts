@@ -3,7 +3,7 @@ import { ROUTES } from '../../src/data/routes';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
-import { horizontalOverflow, settle } from '../../src/utils/layout';
+import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS } from '../../src/utils/layout';
 
 /**
  * The REAL «Офлайн-субботы». Spoiler-safe: the weekly surprise is decoded only when its Saturday
@@ -32,7 +32,7 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     test(`on ${d} December the pass counts ${days} day(s) to boarding (1 January, midnight)`, async ({ page }) => {
       const s = await openReal(page, at(2026, 12, d, 12));
       await s.start();
-      await expect(s.app).toContainText(new RegExp(`Следующий рейс через ${days} (день|дня|дней)`));
+      await expect(s.app).toContainText(new RegExp(String.raw`Следующий\s+рейс\s+через\s+${days}\s+(день|дня|дней)`));
     });
   }
 
@@ -109,4 +109,25 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
       await expect(s.button('Взлёт')).toHaveCount(0);
     });
   });
+});
+
+/**
+ * No short word or number left at a line end on the real page (Б-20, Б-21; production since 75e1982), before the
+ * first flight: the cover with its pass, and the guide «Как это работает». No weekly surprise is decoded there.
+ */
+test.describe('Офлайн-субботы (live) · line wrapping before the first flight (Б-20) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const lang of ['ru', 'en'] as const) {
+    test(`${lang.toUpperCase()}: the cover, no word hangs at a line end, 320–1920 px`, async ({ page }) => {
+      await openReal(page, at(2026, 12, 20), lang);
+      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+    });
+
+    test(`${lang.toUpperCase()}: the guide, no word hangs at a line end, 320–1920 px`, async ({ page }) => {
+      await openReal(page, at(2026, 12, 20), lang, { guide: true });
+      const guide = page.getByRole('dialog');
+      await expect(guide).toBeVisible();
+      expect(await hangingAtWidths(page, '[role="dialog"]', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+    });
+  }
 });

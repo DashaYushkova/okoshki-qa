@@ -4,7 +4,7 @@ import { GodPage } from '../../src/pages/GodPage';
 import { at, daysBetween, plural } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
 import { axeViolations } from '../../src/utils/a11y';
-import { horizontalOverflow } from '../../src/utils/layout';
+import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { settle } from '../../src/utils/layout';
 
 /**
@@ -121,4 +121,29 @@ test.describe('Год с собой (live) · before launch @e2e @smoke', () => 
     await settle(page);
     await expect(page).toHaveScreenshot('god-live-prelaunch.png');
   });
+});
+
+/** Б-23, production since 75e1982 (cache god-v15): the «Письмо» card leads the side column, highlighted. */
+test.describe('Год с собой (live) · the «Письмо» card (Б-23) @ui', () => {
+  test('it is the first card next to the book, highlighted, with a decorative envelope', async ({ page }) => {
+    await openReal(page);
+    const ids = await page.locator('aside .card').evaluateAll((cs) => cs.map((c) => c.id || 'card'));
+    expect(ids[0]).toBe('lCard');
+    await expect(page.locator('#lCard')).toHaveClass(/\bsur\b/);
+    await expect(page.locator('#lCard svg.lenv')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('#lCard')).not.toHaveClass(/\bready\b/); // no letter before the last day of a month
+  });
+});
+
+/**
+ * No short word or number left at a line end on the real page (Б-20, Б-21; production since 75e1982, cache god-v15),
+ * in the spoiler-free state before the launch: the description, the countdown, the locked windows, the cards.
+ */
+test.describe('Год с собой (live) · line wrapping before launch (Б-20) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: no word hangs at a line end, 320–1920 px`, async ({ page }) => {
+      await openReal(page, at(2026, 12, 15), lang);
+      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+    });
 });

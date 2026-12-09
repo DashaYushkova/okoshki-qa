@@ -101,7 +101,8 @@ test.describe('Stands hub /test/ @e2e', () => {
     await page.clock.install({ time: new Date('2027-01-02T12:00:00+04:00') });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.mineGod).toHaveText('Твой 2027: открыто 1 окно, с ответами 0.');
+    await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2027:');
+    await expect(hub.mineGod.locator('ul.ml > li')).toHaveText(['открыто 1 окно', 'ждут ответа: 2']);
     await expect(hub.mineSlovo).toHaveText('В избранном 1 листок.');
   });
 

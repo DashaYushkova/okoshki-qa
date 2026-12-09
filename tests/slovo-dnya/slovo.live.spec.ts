@@ -3,7 +3,7 @@ import { ROUTES } from '../../src/data/routes';
 import { SlovoPage } from '../../src/pages/SlovoPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
-import { horizontalOverflow, settle } from '../../src/utils/layout';
+import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS } from '../../src/utils/layout';
 
 /**
  * The REAL «Слово дня». Spoiler-safe: only states where no phrase is ever rendered —
@@ -76,6 +76,23 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
     await expect(slovo.favMinis).toHaveCount(0);
   });
 
+  // Б-28, production since 75e1982 (cache slovo-v11): Escape closes the favourites and the style sheet, and the focus
+  // goes back to the button that opened them (the cover, so nothing of 2027 is shown)
+  test('Escape closes the favourites and the style sheet, the focus goes back (Б-28)', async ({ page }) => {
+    const slovo = await openReal(page, at(2026, 12, 15));
+    await slovo.press(slovo.favs);
+    await expect(slovo.favSheet).toHaveClass(/\bon\b/);
+    await page.keyboard.press('Escape');
+    await expect(slovo.favSheet).not.toHaveClass(/\bon\b/);
+    await expect(slovo.favs).toBeFocused();
+    await slovo.press(slovo.style);
+    await expect(slovo.styleSheet).toHaveClass(/\bon\b/);
+    await page.keyboard.press('Escape');
+    await expect(slovo.styleSheet).not.toHaveClass(/\bon\b/);
+    await expect(slovo.style).toBeFocused();
+    await expect(page.locator('[inert]')).toHaveCount(0);
+  });
+
   test('«Все календари» leads to the hub in the same language', async ({ page }) => {
     const slovo = await openReal(page, at(2026, 12, 15));
     await expect(slovo.home).toHaveAttribute('href', '../?lang=ru');
@@ -125,4 +142,17 @@ test.describe('Слово дня (live) · after 2027 @e2e', () => {
     const slovo = await openReal(page, at(2028, 1, 3), 'en');
     await expect(slovo.done.locator('h2')).toHaveText('That was 2027');
   });
+});
+
+/**
+ * No short word or number left at a line end on the real page (Б-20, Б-21; production since 75e1982, cache slovo-v11),
+ * on the closed cover before 2027: no phrase is ever rendered there.
+ */
+test.describe('Слово дня (live) · line wrapping on the cover (Б-20) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: no word hangs at a line end, 320–1920 px`, async ({ page }) => {
+      await openReal(page, at(2026, 12, 15), lang);
+      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+    });
 });

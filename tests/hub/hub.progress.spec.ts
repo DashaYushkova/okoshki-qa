@@ -1,14 +1,24 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
+import type { Locator } from '@playwright/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at, plural } from '../../src/utils/dates';
-import { withoutKnownHanging } from '../../src/data/known-issues';
 import { hangingWords } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
- * The hub reads each calendar's progress from the browser (same origin) and shows a personal line
- * under the card. Progress is seeded straight into localStorage, so no calendar content is touched.
+ * The hub reads each calendar's progress from the browser (same origin) and shows it under the card. Progress is
+ * seeded straight into localStorage, so no calendar content is touched. Since the release of 9 Dec 2026 (site 75e1982,
+ * «(stand 7e448fd)») «Итоги» and «Год с собой» show a heading and a list: how many windows are opened, and how many
+ * days that have come still wait for an answer (Б-25, 81aa107, c2be380). The same card checks run on the stands' hub
+ * and here in hub.cards.spec.ts; this file keeps what only the real hub's data shows (the card pictures, plurals).
  */
+async function expectProgress(m: Locator, head: string, items: string[]) {
+  await expect(m.locator('.mh')).toHaveText(head);
+  await expect(m.locator('ul.ml > li')).toHaveText(items);
+}
+const waitingRu = (n: number) => (n === 0 ? 'на все есть ответы' : n === 1 ? 'ждёт ответа: 1' : `ждут ответа: ${n}`);
+const waitingEn = (n: number) => (n === 0 ? 'all answered so far' : `${n} waiting for an answer`);
+const JUNE_1 = 152; // 1 June 2027 is day 152 of the year
 /** «Итоги» progress: windows 1..opened opened, the first `answered` of them with an answer. */
 const itogiState = (opened: number, answered = 0) => {
   const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
@@ -16,10 +26,14 @@ const itogiState = (opened: number, answered = 0) => {
   return { opened: o, ans: a };
 };
 
-const godState = (opened: number, answered: number) => {
+/** «Год с собой» progress: `opened` windows, the first `answered` with an answer; `daily` puts them on the real days
+ * of 2027 from 1 January (otherwise 28 a month, as before). */
+const godState = (opened: number, answered: number, daily = false) => {
   const o: Record<string, number> = {}, a: Record<string, Record<string, string>> = {};
   for (let i = 0; i < opened; i++) {
-    const k = `2027-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`;
+    const k = daily
+      ? new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)
+      : `2027-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`;
     o[k] = 1;
     if (i < answered) a[k] = { 0: 'ответ' };
   }
@@ -31,30 +45,33 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await page.clock.install({ time: at(2027, 3, 1) });
   });
 
-  test('no line when nothing has been opened yet', async ({ page }) => {
+  test('nothing opened yet, 1 March 2027: «Год с собой» at zero, «Итоги» say when they open, «Слово дня» a hint', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    for (const m of [hub.mineItogi, hub.mineGod, hub.mineSlovo]) {
-      await expect(m).toBeEmpty();
-      await expect(m).toBeHidden();
-    }
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 60']);
+    await expect(hub.mineItogi).toHaveText('Следующие итоги откроются 1 декабря');
+    await expect(hub.mineItogi).toHaveClass(/\bhint\b/);
+    await expect(hub.mineSlovo).toHaveText('Сердечко на листке сохраняет его в избранное');
+    await expect(hub.mineSlovo).toHaveClass(/\bhint\b/);
   });
 
-  for (const [opened, answered] of [[1, 1], [2, 0], [5, 3], [11, 11], [21, 20], [22, 2], [100, 90], [111, 5]] as const) {
-    test(`«Год с собой»: ${opened} opened, ${answered} answered · RU plural`, async ({ page }) => {
-      await seedStorage(page, { 'god-2027': godState(opened, answered) });
+  for (const [opened, answered] of [[1, 1], [2, 0], [5, 3], [11, 11], [21, 20], [22, 2], [100, 90], [111, 5], [151, 151], [152, 151], [152, 152]] as const) {
+    test(`«Год с собой» on 1 June 2027: ${opened} opened, ${answered} answered · RU plural`, async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 6, 1));
+      await seedStorage(page, { 'god-2027': godState(opened, answered, true) });
       const hub = new HubPage(page);
       await hub.open({ lang: 'ru' });
-      await expect(hub.mineGod).toHaveText(`Твой 2027: открыто ${opened} ${plural(opened, 'окно', 'окна', 'окон')}, с ответами ${answered}.`);
+      await expectProgress(hub.mineGod, 'Твой 2027:', [`открыто ${opened} ${plural(opened, 'окно', 'окна', 'окон')}`, waitingRu(JUNE_1 - answered)]);
     });
   }
 
-  for (const [opened, answered] of [[1, 0], [2, 2], [30, 1]] as const) {
-    test(`«Год с собой»: ${opened} opened · EN wording`, async ({ page }) => {
-      await seedStorage(page, { 'god-2027': godState(opened, answered) });
+  for (const [opened, answered] of [[1, 0], [2, 2], [30, 1], [152, 151], [152, 152]] as const) {
+    test(`«Год с собой» on 1 June 2027: ${opened} opened, ${answered} answered · EN wording`, async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 6, 1));
+      await seedStorage(page, { 'god-2027': godState(opened, answered, true) });
       const hub = new HubPage(page);
       await hub.open({ lang: 'en' });
-      await expect(hub.mineGod).toHaveText(`Your 2027: ${opened} ${opened === 1 ? 'window' : 'windows'} opened, ${answered} with answers.`);
+      await expectProgress(hub.mineGod, 'Your 2027:', [`${opened} ${opened === 1 ? 'window' : 'windows'} opened`, waitingEn(JUNE_1 - answered)]);
     });
   }
 
@@ -62,7 +79,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await seedStorage(page, { 'god-2027': { opened: { '2027-01-01': 1, '2027-01-02': 1 }, ans: { '2027-01-01': { 0: '   ' }, '2027-01-02': { 0: '', 1: 'да' } } } });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.mineGod).toHaveText('Твой 2027: открыто 2 окна, с ответами 1.');
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 2 окна', 'ждут ответа: 59']);
   });
 
   test('from 2028 «Год с собой» counts the new year only, and lights only its windows', async ({ page }) => {
@@ -72,7 +89,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await seedStorage(page, { 'god-2027': godState(40, 30), 'god-2028': shift(y28), 'slovo-2027-fav': [1, 2] });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.mineGod).toHaveText('Твой 2028: открыто 2 окна, с ответами 1.');
+    await expectProgress(hub.mineGod, 'Твой 2028:', ['открыто 2 окна', 'ждут ответа: 60']); // 1 March 2028 is day 61
     await expect(hub.picGod.locator('.doors i.on')).toHaveCount(2);
     await expect(hub.mineSlovo).toHaveText('В избранном 2 листка.');
   });
@@ -82,7 +99,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await seedStorage(page, { 'god-2027': godState(3, 0), 'god-2028': shift(godState(9, 9)) });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.mineGod).toHaveText('Твой 2027: открыто 3 окна, с ответами 0.');
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 3 окна', 'ждут ответа: 60']);
   });
 
   test('lit windows in the card picture match the opened count', async ({ page }) => {
@@ -118,13 +135,13 @@ test.describe('Hub · personal progress lines @e2e', () => {
     });
   }
 
-  test('corrupted stored data does not break the page', async ({ page }) => {
+  test('corrupted stored data does not break the page: it counts as nothing yet', async ({ page }) => {
     await seedStorage(page, { 'god-2027': '{not json', 'slovo-2027-fav': 'oops' });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.mineGod).toBeEmpty();
-    await expect(hub.mineSlovo).toBeEmpty();
     await expect(hub.cards).toHaveCount(3);
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 60']);
+    await expect(hub.mineSlovo).toHaveText('Сердечко на листке сохраняет его в избранное');
   });
 
   test.describe('in December the «Итоги» line counts this year', () => {
@@ -133,21 +150,21 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await seedStorage(page, { 'itogi-2026': { opened: { 1: 1, 2: 1, 3: 1 }, ans: { 1: { 0: 'x' }, 2: { 0: 'y' } } } });
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 3 окна из 31, с ответами 2.');
+      await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 3 окна из 31', 'ждут ответа: 10']);
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(3);
     });
     for (const [n, line] of [
-      [1, 'Твои итоги 2026: открыто 1 окно из 31, с ответами 0.'],
-      [4, 'Твои итоги 2026: открыто 4 окна из 31, с ответами 0.'],
-      [12, 'Твои итоги 2026: открыто 12 окон из 31, с ответами 0.'],
-      [31, 'Твои итоги 2026: открыто 31 окно из 31, с ответами 0.'],
+      [1, 'открыто 1 окно из 31'],
+      [4, 'открыто 4 окна из 31'],
+      [12, 'открыто 12 окон из 31'],
+      [31, 'открыто 31 окно из 31'],
     ] as const) {
       test(`${n} opened → ${n} lit windows in the card picture`, async ({ page }) => {
         await page.clock.setSystemTime(at(2026, 12, 31));
         await seedStorage(page, { 'itogi-2026': itogiState(n) });
         const hub = new HubPage(page);
         await hub.open();
-        await expect(hub.mineItogi).toHaveText(line);
+        await expectProgress(hub.mineItogi, 'Твои итоги 2026:', [line, 'ждут ответа: 31']);
         await expect(hub.picItogi.locator('.doors i')).toHaveCount(32);
         await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
         // the lit windows are the first ones, in reading order
@@ -156,11 +173,11 @@ test.describe('Hub · personal progress lines @e2e', () => {
       });
     }
 
-    test('nothing opened → no line and no lit windows', async ({ page }) => {
+    test('nothing opened → progress at zero and no lit windows', async ({ page }) => {
       await page.clock.setSystemTime(at(2026, 12, 7));
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.mineItogi).toBeEmpty();
+      await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 0 окон из 31', 'ждут ответа: 7']);
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
     });
 
@@ -169,7 +186,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await seedStorage(page, { 'itogi-2026': itogiState(2, 2) });
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 2 окна из 31, с ответами 2.');
+      await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 2 окна из 31', 'ждут ответа: 5']);
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(2);
     });
 
@@ -178,7 +195,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await seedStorage(page, { 'itogi-2026': itogiState(4, 1) });
       const hub = new HubPage(page);
       await hub.open({ lang: 'en' });
-      await expect(hub.mineItogi).toHaveText('Your 2026 review: 4 of 31 windows opened, 1 with answers.');
+      await expectProgress(hub.mineItogi, 'Your 2026 review:', ['4 of 31 windows opened', '6 waiting for an answer']);
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(4);
     });
 
@@ -190,12 +207,12 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(5);
     });
 
-    test('from February a new December starts dark', async ({ page }) => {
+    test('from February a new December starts dark, and the card says when it opens', async ({ page }) => {
       await page.clock.setSystemTime(at(2027, 2, 1));
       await seedStorage(page, { 'itogi-2026': itogiState(5) });
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.mineItogi).toBeEmpty();
+      await expect(hub.mineItogi).toHaveText('Следующие итоги откроются 1 декабря');
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
     });
 
@@ -204,7 +221,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await seedStorage(page, { 'itogi-2026': { opened: { 1: 1 }, ans: {} } });
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.mineItogi).toHaveText('Твои итоги 2026: открыто 1 окно из 31, с ответами 0.');
+      await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 1 окно из 31', 'ждут ответа: 31']);
     });
   });
 
@@ -322,7 +339,7 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
     await seedStorage(page, { 'itogi-2026': { opened: o, ans: a }, 'god-2027': godState(12, 3), 'slovo-2027-fav': [1, 2, 3] });
   };
   for (const lang of ['ru', 'en'] as const) {
-    test(`no word hangs at a line end, progress lines and all texts, ${lang.toUpperCase()}, 320–1920 px (fixed 8 Dec 2026, Б-18/Б-20)`, async ({ page }) => {
+    test(`no word hangs at a line end, progress lines and all texts, ${lang.toUpperCase()}, 320–1920 px (Б-18, Б-20, Б-22)`, async ({ page }) => {
       await seedAll(page);
       await page.clock.install({ time: at(2026, 12, 8) });
       const hub = new HubPage(page);
@@ -338,19 +355,18 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
           for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${name}: ${h}`);
         }
       }
-      expect(withoutKnownHanging('hub', found)).toEqual([]);
+      expect(found).toEqual([]);
     });
   }
 
-  // Б-22 (8 Dec 2026): «From January 2 · 52 ⏎ windows» on a wide screen (CI: 1280 and 1440 px; here from ~1460 px).
-  test('known issue: the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {
+  // Б-22, in production since 75e1982: the counts keep their number with the word, on any machine (markup check)
+  test('the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {
     const hub = new HubPage(page);
     for (const lang of ['ru', 'en'] as const) {
       await hub.open({ lang });
       const kept = await hub.soonCountsKeepTogether();
       expect(kept.length, `${lang}: counts in «Coming soon»`).toBe(4);
-      // Б-22: the counts keep a plain space after the number (8 Dec 2026)
-      await expectKnownBug('Б-22', () => expect(kept, lang).not.toContain(false));
+      expect(kept, lang).not.toContain(false);
     }
   });
 });

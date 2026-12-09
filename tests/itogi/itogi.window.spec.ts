@@ -1,6 +1,6 @@
 import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { at } from '../../src/utils/dates';
-import { doorStates, openItogi, SPOILER_SAFE } from './helpers';
+import { doorStates, openItogi, sheetScrollbars, SPOILER_SAFE } from './helpers';
 
 /**
  * A window up close: focus, the save line, what counts as an answer, what an answer may contain, the ticks,
@@ -125,5 +125,20 @@ test.describe('Итоги · opening with reduced motion @e2e', () => {
     await it.door(1).click();
     await expect(it.veil).toHaveClass(/\bon\b/, { timeout: 300 });
     await expect(it.door(1).locator('.sp')).toHaveCount(0);
+  });
+});
+
+// site c376e81, production since 75e1982 (cache itogi-v21): soft light scrollbars in the window on a computer with a
+// mouse; phones and tablets keep the system ones. Styles only, never the window's text.
+test.describe('Итоги · window scrollbars @ui', () => {
+  test('the open window has soft light scrollbars with a mouse, and keeps the system ones on touch', async ({ page }, testInfo) => {
+    const it = await openItogi(page, DAY);
+    await it.openDoor(1);
+    await expect(page.locator('#veil.on')).toHaveCount(1);
+    const { fine, schemes, thumb } = await sheetScrollbars(page);
+    expect(schemes.length).toBeGreaterThan(0);
+    if (fine) expect(new Set(schemes), testInfo.project.name).toEqual(new Set(['light']));
+    else expect(schemes, testInfo.project.name).not.toContain('light');
+    expect(thumb).toEqual(['8px']);
   });
 });
