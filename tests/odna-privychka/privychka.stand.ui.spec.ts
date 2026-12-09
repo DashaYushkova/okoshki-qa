@@ -2,7 +2,7 @@ import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
-import { day, habit, noonOf, openAt, startHabit } from './helpers';
+import { day, habit, noonOf, openAt, sample, startHabit } from './helpers';
 
 /**
  * «Одна привычка» (One Habit) on its stand: languages, the stand panel, the guide, saving when the browser
@@ -18,8 +18,8 @@ test.describe('Одна привычка · languages @i18n', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page).toHaveTitle('One Habit · test');
     await expect(p.kicker).toHaveText('Morning · window 4 of 25');
-    await expect(p.message).toHaveText('Message 4');
-    await expect(p.task).toHaveText('Task 4');
+    await expect(p.message).toHaveText(sample.en.m(4));
+    await expect(p.task).toHaveText(sample.en.t(4));
     await expect(page.locator('.habit')).toHaveText(['My habit: читать перед сном', 'Tiny version: одна страница']);
     await expect(page.locator('[data-act=edit]')).toHaveText('Edit habit');
     await expect(page.locator('button[data-mark]')).toHaveText(['done', 'the minimum', 'didn’t happen']);
@@ -64,13 +64,14 @@ test.describe('Одна привычка · stand panel @e2e', () => {
     await expect(p.panel).toHaveAttribute('role', 'region');
     await expect(p.panel).toHaveAttribute('aria-label', 'Панель тестового стенда');
     await expect(p.now).toHaveText('Вт, 5 января 2027 · 12:00');
-    await expect(page.locator('#pHead')).toHaveText('Тестовый стенд · заглушки');
+    await expect(page.locator('#pHead')).toHaveText('Тестовый стенд · черновые тексты');
     await page.locator('#pDay').click();
     await page.waitForLoadState('load');
     await expect(p.now).toHaveText('Ср, 6 января 2027 · 12:00');
     await p.lang('en').click();
     await expect(page.locator('#pDay')).toHaveText('+1 day');
     await expect(page.locator('#pReset')).toHaveText('Start over');
+    await expect(page.locator('#pHead')).toHaveText('Test stand · draft texts');
     await expect(p.now).toHaveText('Wed, January 6, 2027 · 12:00');
   });
 
@@ -287,15 +288,16 @@ test.describe('Одна привычка · fonts @ui', () => {
       await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
       expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
       expect(await font(page, '.task')).toBe('Cormorant Garamond 400');
-      for (const sel of ['.k', '.habit b', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
+      for (const sel of ['.k', '.habit b', '.marks button']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
+      expect(await font(page, '[data-act=edit]')).toBe('Cormorant Garamond 400'); // a quiet link since a44876a
       expect(await font(page, '#stage .note')).toBe('Cormorant Garamond 400 italic');
       expect(await page.locator('.k').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('lining-nums');
     });
 
   test('tamagotchi window: all Pixelify Sans — text 400, the message, the morning line and buttons 500, headings 600 (9ab1584)', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
-    for (const sel of ['.task', '.habit', 'input']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
-    for (const sel of ['.msg', '.k', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
+    for (const sel of ['.task', '.habit', 'input', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
+    for (const sel of ['.msg', '.k', '.marks button']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
     for (const sel of ['h1', 'h2', '.habit b', '#stage .note']) expect(await font(page, sel), sel).toBe('Pixelify Sans 600');
   });
 

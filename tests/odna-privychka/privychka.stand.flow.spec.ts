@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
-import { addDays, day, DAY_KEY, fresh, habit, KEY, noonOf, openAt, startHabit, type Design } from './helpers';
+import { addDays, ASKS, day, DAY_KEY, DRAFT_WINDOWS, fresh, habit, KEY, noonOf, openAt, sample, startHabit, type Design } from './helpers';
 
 /**
  * «Одна привычка» (One Habit) on its stand (site 40caa4a and later, placeholder windows): the screen before the start,
@@ -211,8 +211,13 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await expect(page.locator('.habit')).toHaveText(['Моя привычка: читать перед сном', 'Крошечная версия: одна страница']);
     await expect(p.act('edit')).toHaveText('Изменить привычку');
     await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
-    await expect(p.message).toHaveText('Послание 1');
-    await expect(p.task).toHaveText('Задание 1');
+    // window 1 holds a draft text (a44876a): it must be there, what it says is never checked or printed
+    await expect(p.message).not.toBeEmpty();
+    await expect(p.task).not.toBeEmpty();
+    // a44876a: the habit block opens the window card, «Изменить привычку» is a quiet link at its very bottom
+    await expect(page.locator('section.card > .hb:first-child .habit')).toHaveCount(2);
+    await expect(page.locator('#stage .habit')).toHaveCount(0);
+    await expect(page.locator('section.card > p.edp:last-child > button.lnk[data-act=edit]')).toHaveText('Изменить привычку');
     await expect(page.locator('.mini')).toHaveCount(0); // 77f8c6e: the tiny version is on top, no «Минимум» line in the window
     await expect(page.locator('button[data-mark]')).toHaveText(['сделано', 'по минимуму', 'не вышло']);
     for (const m of await page.locator('button[data-mark]').all()) await expect(m).toHaveAttribute('aria-pressed', 'false');
@@ -262,7 +267,7 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await expect(p.kicker).toHaveText('Утро · окно 1 из 25'); // the day starts at 4:00
     await p.goTo(`${day(1, 6)}T04:00`);
     await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
-    await expect(p.message).toHaveText('Послание 2');
+    await expect(p.message).not.toBeEmpty(); // a draft text (a44876a): never checked or printed
     await expect(p.after).toHaveCount(0);
     await expect(p.cells.nth(0)).toHaveClass(/\bd\b/);
     await expect(p.cells.nth(1)).toHaveClass(/\bt\b/);
@@ -290,7 +295,7 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await expect(p.miss).toHaveText('Это окно открылось 5 января. Отметь, как прошёл тот день, и сразу откроется окно на сегодня.');
     await p.mark('m').click();
     await expect(p.kicker).toHaveText('Утро · окно 2 из 25');
-    await expect(p.message).toHaveText('Послание 2');
+    await expect(p.message).not.toBeEmpty(); // a draft text (a44876a): never checked or printed
     await expect(p.cells.nth(0)).toHaveClass(/\bm\b/);
     await expect(p.cells.nth(1)).toHaveClass(/\bt\b/);
     const w = (await p.state())?.h?.w;
@@ -353,7 +358,9 @@ test.describe('Одна привычка · «На потом» @e2e', () => {
     await page.reload();
     await expect(page.locator('section[aria-labelledby=lH] li span')).toHaveText(['медитировать']);
     await page.getByRole('button', { name: 'Убрать: медитировать' }).click();
-    await expect(page.locator('section[aria-labelledby=lH] .p')).toHaveText('Запиши сюда привычки на потом. Следующую можно будет взять отсюда.');
+    await expect(page.locator('section[aria-labelledby=lH] .p')).toHaveText('Другие привычки, за которые хочется взяться позже. После 25-го окна следующую можно будет выбрать из этого списка.');
+    await p.lang('en').click();
+    await expect(page.locator('section[aria-labelledby=lH] .p')).toHaveText('Other habits you’d like to take on later. After window 25, you can pick your next one from this list.');
     expect((await p.state())?.later).toEqual([]);
   });
 });
@@ -486,18 +493,20 @@ test.describe('Одна привычка · the tiny version @e2e', () => {
 test.describe('Одна привычка · the answer field @e2e', () => {
   const at = (n: number) => ({ state: { h: habit(Array(n - 1).fill('d'), { start: day(1, 1) }) } });
 
-  for (const n of [3, 10, 17])
+  for (const n of ASKS)
     test(`window ${n} asks a question and has a field for the answer`, async ({ page }) => {
       const p = await openAt(page, noonOf(day(1, n)), at(n));
       await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
-      await expect(p.task).toHaveText(`Задание ${n} с вопросом: где и во сколько?`);
+      // windows 2 and 3 hold draft texts (a44876a): never checked or printed; 10 and 17 hold sample texts
+      if (DRAFT_WINDOWS.includes(n)) await expect(p.task).not.toBeEmpty();
+      else await expect(p.task).toHaveText(sample.ru.t(n));
       const ans = page.locator('textarea#ans');
       await expect(ans).toBeVisible();
       await expect(ans).toHaveAttribute('placeholder', 'Твой ответ');
       await expect(ans).toHaveAccessibleName('Ответ на задание');
     });
 
-  for (const n of [1, 2, 4, 9, 11, 18, 25])
+  for (const n of [1, 4, 9, 11, 12, 18, 25])
     test(`window ${n} has no answer field`, async ({ page }) => {
       const p = await openAt(page, noonOf(day(1, n)), at(n));
       await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
@@ -697,7 +706,7 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
   test('the final screen shows the habit and its tiny version, with no edit button', async ({ page }) => {
     await openAt(page, noonOf(day(1, 26)), { state: { h: habit(Array(25).fill('d'), { start: day(1, 1) }) } });
     await expect(page.locator('h2', { hasText: 'Двадцать пять окон позади' })).toBeVisible();
-    await expect(page.locator('.habit')).toHaveText(['Моя привычка: читать перед сном', 'Крошечная версия: одна страница']);
+    await expect(page.locator('section.card > .hb:first-child .habit')).toHaveText(['Моя привычка: читать перед сном', 'Крошечная версия: одна страница']);
     await expect(page.locator('[data-act=edit]')).toHaveCount(0);
   });
 });

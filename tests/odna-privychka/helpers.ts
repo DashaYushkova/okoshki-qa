@@ -6,7 +6,8 @@ import { breakStorage, readStorage, seedStorage } from '../../src/utils/storage'
 import { settle } from '../../src/utils/layout';
 
 /**
- * «Одна привычка» (One Habit) stand, site 40caa4a: placeholder windows «Послание N» / «Задание N».
+ * «Одна привычка» (One Habit) stand, site 40caa4a. Since a44876a windows 1–3 hold Dasha's draft texts (never asserted,
+ * snapshotted or printed: CLAUDE.md, no spoilers) and windows 4–25 sample texts (see `sample`).
  * Its clock follows the key 'privychka-stand-day' (local time, 'YYYY-MM-DDTHH:MM'), like the «Год с собой» stand.
  * A day starts at 4:00. The state lives under the key 'privychka' (all stand keys carry the 'test:' prefix).
  */
@@ -15,6 +16,26 @@ export type Design = 'pet' | 'crystal' | 'camellia';
 export type Win = { d: string; m: Mark | null; at?: number; md?: string; a?: string };
 export type Habit = { id: string; name: string; mini: string; design: Design; color: string; w: Win[] };
 export type State = { v: 1; h: Habit | null; later: { id: string; t: string }[]; past: Habit[]; draft: { name: string; mini: string; design: Design | null; color?: string; cols?: Partial<Record<Design, string>> }; rem?: string };
+
+/** Windows with Dasha's draft texts (site a44876a): tests check that they are there, never what they say. */
+export const DRAFT_WINDOWS = [1, 2, 3];
+/** Windows whose task asks a question and has an answer field (site a44876a). */
+export const ASKS = [2, 3, 10, 17];
+/** The sample texts of windows 4–25 on the stand (site a44876a): not real texts, safe to assert. */
+export const sample = {
+  ru: {
+    m: (n: number) => `Образец послания окна ${n}, примерно такой длины`,
+    t: (n: number) => ASKS.includes(n)
+      ? `Текст-образец задания с вопросом: здесь человек пишет короткий ответ в поле ниже. Настоящий текст окна ${n} появится, когда будет готов.`
+      : `Текст-образец задания: две-три строки, как у настоящих окон. Настоящий текст окна ${n} появится здесь, когда будет готов.`,
+  },
+  en: {
+    m: (n: number) => `Sample message for window ${n}, about this long`,
+    t: (n: number) => ASKS.includes(n)
+      ? `A sample task with a question: you write a short answer in the field below. The real text for window ${n} will go here once it’s ready.`
+      : `A sample task, two or three lines long, like the real windows. The real text for window ${n} will go here once it’s ready.`,
+  },
+};
 
 export const KEY = 'privychka';
 export const DAY_KEY = 'privychka-stand-day';

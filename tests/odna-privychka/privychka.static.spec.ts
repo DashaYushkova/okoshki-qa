@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'; // HTTP only: no browser page n
 import { BASE_URL } from '../../src/config/env';
 import { htmlLang, link, meta, swConst, swFiles } from '../../src/utils/html';
 import { expectManifest } from '../../src/utils/static-checks';
+import { ASKS, DRAFT_WINDOWS, sample } from './helpers';
 
 /** «Одна привычка» (One Habit) stand, site 40caa4a: HTTP checks. The real calendar does not exist yet. */
 const BASE = '/test/odna-privychka/';
@@ -56,22 +57,32 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     expect(sw).toMatch(/startsWith\('test-privychka-'\)/);
   });
 
-  test('the placeholders are the only window texts on the stand', async ({ request }) => {
+  // site a44876a: windows 1–3 hold Dasha's draft texts — checked only for being there, never printed (no spoilers);
+  // windows 4–25 hold sample texts; windows 2, 3, 10 and 17 ask a question; window 12 has a long task
+  test('windows 1–3 hold draft texts and 4–25 sample texts; 2, 3, 10 and 17 ask a question', async ({ request }) => {
     const html = await get(request, BASE);
     const c = /const C = (\[[\s\S]*?\]);/.exec(html)?.[1];
     expect(c, 'the content array').toBeTruthy();
-    const arr = JSON.parse(c!) as { ru: { m: string; t: string; q?: boolean }; en: { m: string; t: string; q?: boolean } }[];
+    type W = { m: string; t: string; q?: boolean };
+    const arr = JSON.parse(c!) as { ru: W; en: W }[];
     expect(arr).toHaveLength(25);
-    // site c5e3c61: placeholder windows 3, 10 and 17 ask a question (q), so they get an answer field
-    const asks = [3, 10, 17];
+    const s = (n: number, l: 'ru' | 'en') => ({ m: sample[l].m(n), t: sample[l].t(n), ...(ASKS.includes(n) ? { q: true } : {}) });
     arr.forEach((x, i) => {
       const n = i + 1;
-      if (asks.includes(n)) {
-        expect(x.ru).toEqual({ m: `Послание ${n}`, t: `Задание ${n} с вопросом: где и во сколько?`, q: true });
-        expect(x.en).toEqual({ m: `Message ${n}`, t: `Task ${n} with a question: where and when?`, q: true });
-      } else {
-        expect(x.ru).toEqual({ m: `Послание ${n}`, t: `Задание ${n}` });
-        expect(x.en).toEqual({ m: `Message ${n}`, t: `Task ${n}` });
+      for (const l of ['ru', 'en'] as const) {
+        const w = x[l];
+        // only booleans and counts in the messages: the draft texts are never printed
+        expect(w.q === true, `window ${n} ${l}: asks a question`).toBe(ASKS.includes(n));
+        if (DRAFT_WINDOWS.includes(n)) {
+          expect(typeof w.m === 'string' && w.m.trim().length > 0 && typeof w.t === 'string' && w.t.trim().length > 0, `window ${n} ${l}: a draft text is there`).toBe(true);
+          expect(w.m === s(n, l).m || w.t === s(n, l).t || /^(Образец|Текст-образец|Sample|A sample)/.test(w.m + w.t), `window ${n} ${l}: not a sample`).toBe(false);
+        } else if (n === 12) {
+          expect(w.m).toBe(s(n, l).m);
+          expect(w.t.startsWith(s(n, l).t), `window 12 ${l}: the long task starts as a sample`).toBe(true);
+          expect(w.t.length, `window 12 ${l}: the long task`).toBeGreaterThan(s(n, l).t.length + 100);
+        } else {
+          expect(w).toEqual(s(n, l));
+        }
       }
     });
   });

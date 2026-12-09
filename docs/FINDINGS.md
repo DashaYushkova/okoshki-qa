@@ -15,11 +15,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   sideways. iPhone SE and Galaxy S9+ in CI; the crystal and the camellia fit, EN fits. Test: «Б-44: on a 320 px
   screen …» in `privychka.stand.ui` (the general overflow check leaves out only the lines that end at that button).
   Not approved: keeps the stand verdict red, so it blocks releasing «Одна привычка».
-- **Б-43 — the site's «Deploy» sometimes does not publish a commit** (`actions/deploy-pages`: «No artifacts named
-  "github-pages"»): c5e3c61 and ca1581a on 9 Dec 2026, 2 of the last 26 runs. The commit stays unpublished until the
-  next push. Not a test assertion: the regression workflow's "Should we test?" job already fails with «GitHub Pages
-  failed to publish <sha>» when it happens. Filed for the code chat (re-run, and a retry in `deploy.yml`).
-
 ## Observations (not defects, worth a decision)
 
 - **«Слово дня» on a short screen:** the sheet follows the screen's height, so on iPhone 15 in Safari (393×659) it is
@@ -37,6 +32,13 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **9 Dec 2026 — Б-43, the site's «Deploy» did not always publish (site 0c894a0, service change):** publishing is tried up
+  to three times, the third with a freshly uploaded artifact. okoshki-qa 2fdf754 makes a site run wait up to 20 minutes
+  for a re-run instead of failing at the first failed deployment.
+- **9 Dec 2026 — «Одна привычка» stand, sites 2791384, a44876a, e81c9ae (stand only):** windows 1–3 now hold Dasha's
+  draft texts and 4–25 sample texts. Tests check the drafts only for being there (no text in assertions or messages,
+  CLAUDE.md), assert the samples, the answer field in windows 2, 3, 10 and 17; the habit block opens the window card,
+  «Изменить привычку» is a quiet link at its bottom; the new «На потом» text; the stand panel «черновые тексты».
 - **9 Dec 2026 — Б-42 on the «Одна привычка» stand (site bf34fcd):** the design cards draw their previews without SVG
   text, so each card shows exactly its label («Тамагочи», «Кристалл», «Камелия») and is named by it; the level text
   «Ур.N» stays in the windows. Regular checks in `privychka.stand.ui.spec.ts` (axe on every screen with no exception,
