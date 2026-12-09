@@ -1,37 +1,32 @@
 {
   "waitsForRelease": [],
-  "site": "75e1982b89f0",
-  "scope": "affected: tests/god-s-soboy tests/hub tests/itogi tests/odna-privychka tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48289904686",
-  "at": "2026-12-09T12:03:31.831Z",
+  "site": "bf34fcdc49a1",
+  "scope": "affected: tests/odna-privychka ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48301449900",
+  "at": "2026-12-09T12:32:03.388Z",
   "stand": {
     "verdict": "red",
-    "failed": 13,
-    "flaky": 0,
+    "failed": 1,
+    "flaky": 1,
     "knownBugsApproved": [],
-    "knownBugsNotApproved": [
-      "Б-41",
-      "Б-40"
-    ],
+    "knownBugsNotApproved": [],
     "redSuites": {
       "odna-privychka": [
-        "failed",
-        "Б-41",
-        "Б-40"
+        "failed"
       ],
       "slovo-dnya": [
         "failed"
       ]
     },
-    "carried": []
+    "carried": [
+      "Слово дня (75e1982): упавшие тесты"
+    ]
   },
   "prod": {
     "verdict": "red",
-    "failed": 60,
+    "failed": 0,
     "flaky": 0,
-    "knownBugsApproved": [
-      "П-2"
-    ],
+    "knownBugsApproved": [],
     "knownBugsNotApproved": [],
     "redSuites": {
       "god-s-soboy": [
@@ -50,6 +45,12 @@
         "failed"
       ]
     },
-    "carried": []
+    "carried": [
+      "Год с собой (75e1982): упавшие тесты",
+      "Главная (75e1982): упавшие тесты",
+      "Итоги года (75e1982): упавшие тесты",
+      "Слово дня (75e1982): упавшие тесты",
+      "Офлайн-субботы (75e1982): упавшие тесты"
+    ]
   }
 }
