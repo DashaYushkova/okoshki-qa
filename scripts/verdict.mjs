@@ -1,7 +1,11 @@
 // Reads Playwright's merged JSON report and splits the outcome by environment (stand / production), for the
 // release lock and for the notifications. Test titles only, never error messages (they could quote content).
 // Usage: node scripts/verdict.mjs results.json
-// Env: SITE_SHA (site commit tested), SCOPE (what ran: "full", "affected: …"), RUN_URL.
+// Env: SITE_SHA (site commit tested), SCOPE (what ran: "full", "affected: …"), RUN_URL,
+//      BASE_VERDICT (path to the verdict of the site commit this run was scoped against, if any),
+//      TESTED (the test folders that ran, e.g. "tests/hub tests/slovo-dnya"; empty or "all" for everything).
+// A run that tested only some folders carries over what was red in the others (from BASE_VERDICT): a verdict is
+// always about the whole stand, so a hub-only run can never turn a stand with an open «Слово дня» bug green.
 // Writes: verdict.json, issue-stand.md, issue-prod.md; prints key=value lines for $GITHUB_OUTPUT.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -9,7 +13,8 @@ const report = JSON.parse(readFileSync(process.argv[2] ?? 'results.json', 'utf8'
 const NAMES = { hub: 'Главная', 'god-s-soboy': 'Год с собой', 'slovo-dnya': 'Слово дня', subboty: 'Офлайн-субботы', itogi: 'Итоги года' };
 const out = { stand: blank(), prod: blank() };
 const waits = new Set(); // stand ↔ production: functions waiting for their release (names only)
-function blank() { return { failed: new Map(), flaky: new Map(), knownApproved: new Set(), knownUnapproved: new Set(), tests: 0 }; }
+function blank() { return { failed: new Map(), flaky: new Map(), knownApproved: new Set(), knownUnapproved: new Set(), tests: 0, red: new Map(), carried: [] }; }
+const redAdd = (o, folder, reason) => o.red.set(folder, new Set([...(o.red.get(folder) ?? []), reason]));
 
 function walk(suite, titles) {
   for (const spec of suite.specs ?? []) {
@@ -33,13 +38,16 @@ function walk(suite, titles) {
         if (!o) continue;
         o.tests++;
         const add = (m) => m.set(key, [...(m.get(key) ?? []), t.projectName]);
-        if (t.status === 'unexpected') add(o.failed);
+        if (t.status === 'unexpected') { add(o.failed); redAdd(o, folder, 'failed'); }
         else if (t.status === 'flaky') add(o.flaky);
         else {
           // a known bug is present when its pinned check failed (expectKnownBug) or, for an old-style test.fail, the test failed as expected
           const present = ann.filter((a) => a.type === 'known-bug-present').map((a) => a.description);
           if (t.expectedStatus === 'failed' && last === 'failed') present.push(...bugs);
-          for (const b of new Set(present)) (approved.has(b) ? o.knownApproved : o.knownUnapproved).add(b);
+          for (const b of new Set(present)) {
+            if (approved.has(b)) o.knownApproved.add(b);
+            else { o.knownUnapproved.add(b); redAdd(o, folder, b); }
+          }
         }
       }
     }
@@ -48,7 +56,33 @@ function walk(suite, titles) {
 }
 for (const s of report.suites ?? []) walk(s, []);
 
-const verdictOf = (o) => (o.tests === 0 ? 'not run' : o.failed.size || o.knownUnapproved.size ? 'red' : 'green');
+// carry over what was red in the folders this run did not test
+const tested = (process.env.TESTED || '').trim().split(/\s+/).filter(Boolean).map((p) => p.replace(/^tests\//, '').replace(/\/$/, ''));
+const partial = tested.length > 0 && !tested.includes('all');
+let base = null;
+try { if (process.env.BASE_VERDICT) base = JSON.parse(readFileSync(process.env.BASE_VERDICT, 'utf8')); } catch { base = null; }
+if (partial && base) {
+  for (const e of ['stand', 'prod']) {
+    const b = base[e];
+    if (!b || b.verdict !== 'red') continue;
+    const o = out[e];
+    const from = base.site ? ` (${base.site.slice(0, 7)})` : '';
+    if (b.redSuites) {
+      for (const [folder, reasons] of Object.entries(b.redSuites)) {
+        if (tested.includes(folder)) continue; // tested again now: this run's result stands
+        for (const r of reasons) { redAdd(o, folder, r); if (r !== 'failed') o.knownUnapproved.add(r); }
+        o.carried.push(`${NAMES[folder] ?? folder}${from}: ${reasons.map((r) => (r === 'failed' ? 'упавшие тесты' : r)).join(', ')}`);
+      }
+    } else {
+      // an older verdict without per-folder detail: keep it red as a whole until a full run
+      for (const r of b.knownBugsNotApproved ?? []) o.knownUnapproved.add(r);
+      redAdd(o, '*', 'earlier red verdict');
+      o.carried.push(`всё, что было красным${from}: ${[...(b.knownBugsNotApproved ?? []), b.failed ? `упало ${b.failed}` : ''].filter(Boolean).join(', ') || 'красное'}`);
+    }
+  }
+}
+
+const verdictOf = (o) => (o.tests === 0 && !o.red.size ? 'not run' : o.failed.size || o.knownUnapproved.size || o.red.size ? 'red' : 'green');
 const list = (m) => [...m.entries()].map(([k, ps]) => `- ${k} (${[...new Set(ps)].join(', ')})`).join('\n');
 const verdict = {
   waitsForRelease: null,
@@ -65,6 +99,8 @@ for (const e of ['stand', 'prod']) {
     flaky: o.flaky.size,
     knownBugsApproved: [...o.knownApproved],
     knownBugsNotApproved: [...o.knownUnapproved],
+    redSuites: Object.fromEntries([...o.red.entries()].map(([k, v]) => [k, [...v]])),
+    carried: o.carried,
   };
   const where = e === 'stand' ? 'СТЕНД' : 'ПРОД';
   const cals = [...new Set([...o.failed.keys()].map((k) => k.split(':')[0]))].join(', ');
@@ -74,6 +110,7 @@ for (const e of ['stand', 'prod']) {
     `Что прогоняли: ${verdict.scope}`,
     o.failed.size ? `\n**Упали (${o.failed.size}):**\n${list(o.failed)}` : '',
     o.knownUnapproved.size ? `\n**Известные баги без одобрения Даши (блокируют прод):** ${[...o.knownUnapproved].join(', ')}` : '',
+    o.carried.length ? `\n**Не перепроверялось в этом прогоне, остаётся красным с прошлого раза:** ${o.carried.join('; ')}` : '',
     o.flaky.size ? `\n**Нестабильные (прошли со второй попытки, не блокируют, QA разбирается):**\n${list(o.flaky)}` : '',
     o.knownApproved.size ? `\nИзвестные и одобренные (не блокируют): ${[...o.knownApproved].join(', ')}` : '',
     e === 'stand' && waits.size ? `\nЕсть на стенде, ещё нет в проде (по названиям функций): ${[...waits].join('; ')}` : '',

@@ -58,6 +58,7 @@ jobs:
       scope: ${{ steps.scope.outputs.scope }}
       changed: ${{ steps.scope.outputs.changed }}
       site: ${{ steps.scope.outputs.site }}
+      base: ${{ steps.scope.outputs.base }}
     steps:
       - name: Wait until GitHub Pages has published the commit that was pushed
         if: github.event_name == 'repository_dispatch'
@@ -130,7 +131,7 @@ jobs:
         run: |
           all='["desktop-chrome","desktop-chrome-fhd","desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini","pixel-7","pixel-10-pro-xl","galaxy-s9","galaxy-s24","galaxy-a55","galaxy-z-fold-7","galaxy-tab-s9"]'
           site=$(echo "$KEY" | sed -nE 's/^site-([0-9a-f]+)-.*/\1/p')
-          projects="$all"; paths=""; changed=""; scope="full"
+          projects="$all"; paths=""; changed=""; scope="full"; base=""
           case "$EVENT" in
             push|pull_request)
               projects='["desktop-chrome","pixel-7"]'
@@ -177,6 +178,7 @@ jobs:
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "### Scope: $scope (site ${site:-–})" >> "$GITHUB_STEP_SUMMARY"
 
   static:
@@ -297,8 +299,16 @@ jobs:
         env:
           SITE_SHA: ${{ needs.watch.outputs.site }}
           SCOPE: ${{ needs.watch.outputs.scope }}
+          TESTED: ${{ needs.watch.outputs.paths }}
+          BASE: ${{ needs.watch.outputs.base }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # a run scoped to some folders carries over what is still red elsewhere from the verdict it was scoped against
+          if [ -n "$TESTED" ] && [ -n "$BASE" ]; then
+            git fetch -q origin main && git show origin/main:gate/verdicts.json 2>/dev/null \
+              | jq --arg b "${BASE:0:12}" '.[$b] // empty' > base-verdict.json || true
+            [ -s base-verdict.json ] && export BASE_VERDICT=base-verdict.json
+          fi
           node scripts/verdict.mjs results.json >> "$GITHUB_OUTPUT"
           { echo; cat issue-stand.md; echo; cat issue-prod.md; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
