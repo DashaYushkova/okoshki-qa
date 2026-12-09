@@ -1,12 +1,11 @@
 {
   "waitsForRelease": [
-    "Главная: applyLang, statusText, prog (new)",
-    "Слово дня: fitKey"
+    "Главная: applyLang, statusText, prog (new)"
   ],
-  "site": "73d92e575e39",
-  "scope": "affected: tests/hub tests/slovo-dnya ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48263931765",
-  "at": "2026-12-09T09:05:59.905Z",
+  "site": "7e448fd11718",
+  "scope": "affected: tests/hub ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48273065573",
+  "at": "2026-12-09T09:46:38.995Z",
   "stand": {
     "verdict": "red",
     "failed": 1,
