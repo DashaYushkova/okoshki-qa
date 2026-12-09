@@ -705,5 +705,30 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "8296980ec1a8": {
+    "waitsForRelease": [],
+    "site": "8296980ec1a8",
+    "scope": "affected: tests/odna-privychka ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48352415508",
+    "at": "2026-12-09T16:47:45.253Z",
+    "stand": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }

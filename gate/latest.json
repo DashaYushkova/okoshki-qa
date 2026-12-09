@@ -1,9 +1,9 @@
 {
   "waitsForRelease": [],
-  "site": "fd004b084283",
-  "scope": "affected: tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48337380632",
-  "at": "2026-12-09T15:56:58.521Z",
+  "site": "8296980ec1a8",
+  "scope": "affected: tests/odna-privychka ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48352415508",
+  "at": "2026-12-09T16:47:45.253Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
