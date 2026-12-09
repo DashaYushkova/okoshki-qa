@@ -111,13 +111,6 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
     await expect(hub.mineSlovo).toHaveText('В избранном 2 листка.');
   });
 
-  test('nothing opened: no heading and no list', async ({ page }) => {
-    const hub = await open(page, STAND_JAN_2, {});
-    for (const m of [hub.mineItogi, hub.mineGod]) {
-      await expect(m).toBeHidden();
-      await expect(m.locator('.mh, li')).toHaveCount(0);
-    }
-  });
 
   // site 37d6e9f (stand only): «Открыть календарь» sits at the bottom of every card, with or without a progress block
   const linkBottoms = (page: Page) => page.locator('section.live a.cal .go').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
@@ -139,14 +132,92 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
       expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
     });
 
-  test('on a phone a card without progress keeps its link right under the text (37d6e9f)', async ({ page }) => {
+  test('on a phone the link sits right under what is above it, text or hint (37d6e9f, b77e0bd)', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });
     await open(page, STAND_JAN_2, itogi(2, 1));
     const gap = await page.locator('#aGod').evaluate((c) => {
-      const p = c.querySelector('.body p')!.getBoundingClientRect(), g = c.querySelector('.go')!.getBoundingClientRect();
-      return Math.round(g.top - p.bottom);
+      const g = c.querySelector('.go')!;
+      let prev = g.previousElementSibling as HTMLElement | null;
+      while (prev && !prev.getBoundingClientRect().height) prev = prev.previousElementSibling as HTMLElement | null;
+      return Math.round(g.getBoundingClientRect().top - prev!.getBoundingClientRect().bottom);
     });
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(40);
+  });
+
+  // site b77e0bd (stand only): a muted hint instead of empty space while a card has no progress yet
+  const hintOf = async (m: Locator) => {
+    await expect(m).toBeVisible();
+    await expect(m).toHaveClass(/\bhint\b/);
+    await expect(m.locator('.mh, ul.ml')).toHaveCount(0);
+    return m;
+  };
+
+  test('nothing yet, January 2027: every card shows its hint (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, STAND_JAN_2, {});
+    await expect(await hintOf(hub.mineItogi)).toHaveText('Все 31 окно открыты, можно начать');
+    await expect(await hintOf(hub.mineGod)).toHaveText('Сегодня открылось окно 2');
+    await expect(await hintOf(hub.mineSlovo)).toHaveText('Сердечко на листке сохраняет его в избранное');
+  });
+
+  test('…the same in English (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, STAND_JAN_2, {}, 'en');
+    await expect(await hintOf(hub.mineItogi)).toHaveText('All 31 windows are open, you can still start');
+    await expect(await hintOf(hub.mineGod)).toHaveText('Window 2 opened today');
+    await expect(await hintOf(hub.mineSlovo)).toHaveText('Tap the heart on a page to keep it in your favorites');
+  });
+
+  for (const [clock, standDay, days] of [['2026-11-13', 8, '24 дня'], ['2026-11-16', 11, '21 день'], ['2026-11-21', 16, '16 дней'], ['2026-12-05', 30, '2 дня']] as const)
+    test(`December ${standDay}: «Итоги» show today’s window, the 2027 calendars count down ${days} (b77e0bd)`, async ({ page }) => {
+      const hub = await open(page, at(clock), {});
+      await expect(await hintOf(hub.mineItogi)).toHaveText(`Сегодня открылось окно ${standDay}`);
+      await expect(await hintOf(hub.mineGod)).toHaveText(`До старта ${days}`);
+      await expect(await hintOf(hub.mineSlovo)).toHaveText(`До первого листка ${days}`);
+    });
+
+  test('December 31: «Старт завтра», «Первый листок завтра», window 31 (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, at('2026-12-06'), {});
+    await expect(await hintOf(hub.mineItogi)).toHaveText('Сегодня открылось окно 31');
+    await expect(await hintOf(hub.mineGod)).toHaveText('Старт завтра');
+    await expect(await hintOf(hub.mineSlovo)).toHaveText('Первый листок завтра');
+  });
+
+  test('December in English: «N days to go», «Starts tomorrow» (b77e0bd)', async ({ page }) => {
+    let hub = await open(page, at('2026-11-13'), {}, 'en');
+    await expect(hub.mineItogi).toHaveText('Window 8 opened today');
+    await expect(hub.mineGod).toHaveText('24 days to go');
+    await expect(hub.mineSlovo).toHaveText('24 days to the first page');
+    await page.clock.setSystemTime(at('2026-12-06'));
+    hub = new HubPage(page, ROUTES.standHub);
+    await page.reload();
+    await expect(hub.mineGod).toHaveText('Starts tomorrow');
+    await expect(hub.mineSlovo).toHaveText('The first page tomorrow');
+  });
+
+  test('outside December and January «Итоги» show no hint; the others keep counting (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, at('2026-10-01'), {}); // the stands read it as 26 October 2026
+    await expect(hub.mineItogi).toBeHidden();
+    await expect(hub.mineGod).toHaveText('До старта 67 дней');
+    await expect(hub.mineSlovo).toHaveText('До первого листка 67 дней');
+  });
+
+  test('as soon as there is progress, the hint gives way to the progress lines (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, STAND_JAN_2, { ...itogi(1, 0), ...god(1, 0), 'slovo-2027-fav': [0] });
+    for (const m of [hub.mineItogi, hub.mineGod, hub.mineSlovo]) await expect(m).not.toHaveClass(/\bhint\b/);
+    await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2027:');
+    await expect(hub.mineSlovo).toHaveText('В избранном 1 листок.');
+  });
+
+  test('a hint is muted, with the same line on top as the progress block (b77e0bd)', async ({ page }) => {
+    const hub = await open(page, STAND_JAN_2, { ...itogi(1, 0) });
+    const [hint, prog] = await Promise.all([hub.mineGod, hub.mineItogi].map((m) => m.evaluate((e) => { const c = getComputedStyle(e); return { color: c.color, border: `${c.borderTopStyle} ${c.borderTopWidth}` }; })));
+    expect(hint.border).toBe(prog.border);
+    expect(hint.border).not.toMatch(/^none/);
+    expect(hint.color).not.toBe(prog.color);
+  });
+
+  test('the new description of «Год с собой» (b77e0bd)', async ({ page }) => {
+    await open(page, STAND_JAN_2, {});
+    await expect(page.locator('#aGod p[data-t="gP"]')).toHaveText('Вопросы к себе на целый год. Окна по будням короткие, на пару минут, а воскресные побольше. У каждого месяца своя тема.');
   });
 });
