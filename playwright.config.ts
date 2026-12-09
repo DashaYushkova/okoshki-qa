@@ -46,6 +46,14 @@ if (process.env.FORCE_CHROMIUM) {
   }
 }
 
+/**
+ * Suites on pause: their pages are still being built, so their tests run neither in CI nor locally, and their
+ * failures never reach the stand verdict. Dasha, 10 Dec 2026, 00:06: «Одна привычка» until she says to test it again.
+ * RUN_PAUSED=1 runs them anyway (locally, on purpose).
+ */
+export const PAUSED_SUITES = ['odna-privychka'];
+const paused = process.env.RUN_PAUSED ? [] : PAUSED_SUITES.map((s) => new RegExp(`[\\/]${s}[\\/]`));
+
 const reporter: PlaywrightTestConfig['reporter'] = IS_CI
   ? [['blob'], ['github'], ['list']]
   : [['html', { open: 'never' }], ['list']];
@@ -78,7 +86,7 @@ export default defineConfig({
   },
   projects: [
     // HTTP-level checks (assets, manifests, service workers, SEO, redirects): no browser, run once.
-    { name: 'static', testMatch: /.*\.static\.spec\.ts/, use: { browserName: 'chromium', ...chrome } },
-    ...deviceProjects.map((p) => ({ ...p, testIgnore: /.*\.static\.spec\.ts/ })),
+    { name: 'static', testMatch: /.*\.static\.spec\.ts/, testIgnore: paused, use: { browserName: 'chromium', ...chrome } },
+    ...deviceProjects.map((p) => ({ ...p, testIgnore: [/.*\.static\.spec\.ts/, ...paused] })),
   ],
 });

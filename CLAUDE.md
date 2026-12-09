@@ -29,6 +29,9 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 
 - One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
   `tests/odna-privychka` (One Habit, stand only for now).
+- Paused suites (`PAUSED_SUITES` in playwright.config.ts) run neither in CI nor locally; `RUN_PAUSED=1` runs them.
+  Since 10 Dec 2026 «Одна привычка» is paused (Dasha: still being built; she says when to test it again): don't open
+  its stand, don't write or fix its tests, ignore its site commits; a site push of it runs only `tests/hub`.
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
