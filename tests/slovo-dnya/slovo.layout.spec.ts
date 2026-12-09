@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { ROUTES } from '../../src/data/routes';
 import { SlovoPage } from '../../src/pages/SlovoPage';
@@ -171,19 +171,32 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
     }
   });
 
-  // Б-33 (8 Dec 2026): the shrinking loop steps by 2 % and stops only below 10 px, so the date can end up at
-  // about 9.8 px on a 320×568 phone, under the 10 px floor of Б-19. Same code in production.
-  test('known issue: the date is never smaller than 10 px (Б-33)', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('neon') } });
-    const r = await slovo.date.evaluate((d) => {
-      const kids = [...d.children] as HTMLElement[];
-      const lines = kids.at(-1)!.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom - 2 ? 2 : 1;
-      return { lines, fs: parseFloat(getComputedStyle(d).fontSize) };
-    });
-    expect(r.lines).toBe(2); // ordinary check: the weekday has its own line here
-    await expectKnownBug('Б-33', () => expect(r.fs).toBeGreaterThanOrEqual(10 - 0.01));
+  // Б-33, fixed on the stand (site c2be380): once the date is being fitted it never goes below 10 px, on one line or
+  // two. A date that fits at its style size is left alone (in Glass that is 8–8.8 px on 360–393 px phones, by design).
+  // Production keeps the 2 % step that could pass 10 px until the release (KNOWN_BUGS has no prod test for it).
+  const fitOf = (slovo: SlovoPage) => slovo.date.evaluate((d) => {
+    const kids = [...d.children] as HTMLElement[];
+    return {
+      fitted: (d as HTMLElement).style.letterSpacing !== '', // fitKey sets it to 0 as soon as one line does not fit
+      fs: parseFloat(getComputedStyle(d).fontSize),
+      lines: kids.at(-1)!.getBoundingClientRect().top >= kids[0].getBoundingClientRect().bottom - 2 ? 2 : 1,
+    };
   });
+  for (const theme of THEMES)
+    test(`${theme}, on this screen: a fitted date is never smaller than 10 px (Б-33)`, async ({ page }) => {
+      const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify(theme) } });
+      const r = await fitOf(slovo);
+      if (r.fitted) expect(r.fs).toBeGreaterThanOrEqual(10 - 0.01);
+    });
+  for (const theme of ['neon', 'glass'] as const)
+    test(`${theme} on 320×568: the date is fitted to the 10 px floor and the weekday has its own line (Б-33)`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify(theme) } });
+      const r = await fitOf(slovo);
+      expect(r.fitted).toBe(true);
+      expect(r.lines).toBe(2);
+      expect(r.fs).toBeCloseTo(10, 1);
+    });
 
   test('on a tall phone (393×852) the Neon date stays on one line with its dot', async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 852 });

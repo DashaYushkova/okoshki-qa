@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { ROUTES } from '../../src/data/routes';
@@ -10,6 +10,8 @@ import { seedStorage } from '../../src/utils/storage';
  * windows whose day has come, opened or not, minus those with an answer, never below 0.
  * The stands' clock adds 25 days to the real one and stops at the end of January 2027, so a browser clock in
  * November 2026 shows the December branch of «Итоги».
+ * Since site c2be380 the block shows even at zero while a calendar runs, and a muted italic hint stands in for it
+ * only before the start or out of season.
  */
 const at = (d: string) => new Date(`${d}T12:00:00+04:00`);
 const STAND_JAN_2 = at('2026-12-08'); // the stands read it as 2 January 2027
@@ -58,7 +60,8 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
     await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 31 окно из 31', 'на все есть ответы']);
   });
 
-  for (const [answered, line] of [[10, 'ждёт ответа: 21'], [20, 'ждут ответа: 11'], [30, 'ждёт ответа: 1'], [27, 'ждут ответа: 4']] as const)
+  // site c2be380: «ждёт» only for exactly one window (21, 31 → «ждут ответа: 21»)
+  for (const [answered, line] of [[10, 'ждут ответа: 21'], [20, 'ждут ответа: 11'], [30, 'ждёт ответа: 1'], [27, 'ждут ответа: 4'], [0, 'ждут ответа: 31']] as const)
     test(`Russian agreement: ${line}`, async ({ page }) => {
       const hub = await open(page, STAND_JAN_2, itogi(31, answered));
       await expect(hub.mineItogi.locator('ul.ml > li').nth(1)).toHaveText(line);
@@ -145,46 +148,67 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
     expect(gap).toBeLessThan(40);
   });
 
-  // site b77e0bd (stand only): a muted hint instead of empty space while a card has no progress yet
+  // site c2be380 (stand only, replaces the hints of b77e0bd): while a calendar runs, its progress block shows even at
+  // zero; a muted italic hint only before the start or out of season
   const hintOf = async (m: Locator) => {
     await expect(m).toBeVisible();
     await expect(m).toHaveClass(/\bhint\b/);
     await expect(m.locator('.mh, ul.ml')).toHaveCount(0);
     return m;
   };
+  const progressOf = async (m: Locator) => {
+    await expect(m).toBeVisible();
+    await expect(m).not.toHaveClass(/\bhint\b/);
+    return m;
+  };
 
-  test('nothing yet, January 2027: every card shows its hint (b77e0bd)', async ({ page }) => {
+  test('nothing yet, January 2027: «Итоги» and «Год с собой» show their progress at zero, «Слово дня» a hint (c2be380)', async ({ page }) => {
     const hub = await open(page, STAND_JAN_2, {});
-    await expect(await hintOf(hub.mineItogi)).toHaveText('Все 31 окно открыты, можно начать');
-    await expect(await hintOf(hub.mineGod)).toHaveText('Сегодня открылось окно 2');
+    await expectProgress(await progressOf(hub.mineItogi), 'Твои итоги 2026:', ['открыто 0 окон из 31', 'ждут ответа: 31']);
+    await expectProgress(await progressOf(hub.mineGod), 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 2']);
     await expect(await hintOf(hub.mineSlovo)).toHaveText('Сердечко на листке сохраняет его в избранное');
   });
 
-  test('…the same in English (b77e0bd)', async ({ page }) => {
+  test('…the same in English (c2be380)', async ({ page }) => {
     const hub = await open(page, STAND_JAN_2, {}, 'en');
-    await expect(await hintOf(hub.mineItogi)).toHaveText('All 31 windows are open, you can still start');
-    await expect(await hintOf(hub.mineGod)).toHaveText('Window 2 opened today');
+    await expectProgress(await progressOf(hub.mineItogi), 'Your 2026 review:', ['0 of 31 windows opened', '31 waiting for an answer']);
+    await expectProgress(await progressOf(hub.mineGod), 'Your 2027:', ['0 windows opened', '2 waiting for an answer']);
     await expect(await hintOf(hub.mineSlovo)).toHaveText('Tap the heart on a page to keep it in your favorites');
   });
 
-  for (const [clock, standDay, days] of [['2026-11-13', 8, '24 дня'], ['2026-11-16', 11, '21 день'], ['2026-11-21', 16, '16 дней'], ['2026-12-05', 30, '2 дня']] as const)
-    test(`December ${standDay}: «Итоги» show today’s window, the 2027 calendars count down ${days} (b77e0bd)`, async ({ page }) => {
+  test('…and the zero progress follows the language switch at once (c2be380)', async ({ page }) => {
+    const hub = await open(page, STAND_JAN_2, {});
+    await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 2']);
+    await page.locator('#lang button[data-l="en"]').click();
+    await expectProgress(hub.mineGod, 'Your 2027:', ['0 windows opened', '2 waiting for an answer']);
+    await expect(hub.mineSlovo).toHaveText('Tap the heart on a page to keep it in your favorites');
+  });
+
+  for (const [clock, standDay, days, waiting] of [
+    ['2026-11-06', 1, '31 день', 'ждёт ответа: 1'],
+    ['2026-11-13', 8, '24 дня', 'ждут ответа: 8'],
+    ['2026-11-16', 11, '21 день', 'ждут ответа: 11'],
+    ['2026-11-21', 16, '16 дней', 'ждут ответа: 16'],
+    ['2026-12-05', 30, '2 дня', 'ждут ответа: 30'],
+  ] as const)
+    test(`December ${standDay}: «Итоги» at zero (${waiting}), the 2027 calendars count down ${days} (c2be380)`, async ({ page }) => {
       const hub = await open(page, at(clock), {});
-      await expect(await hintOf(hub.mineItogi)).toHaveText(`Сегодня открылось окно ${standDay}`);
+      await expect(hub.chipItogi).toHaveText('Идёт сейчас');
+      await expectProgress(await progressOf(hub.mineItogi), 'Твои итоги 2026:', ['открыто 0 окон из 31', waiting]);
       await expect(await hintOf(hub.mineGod)).toHaveText(`До старта ${days}`);
       await expect(await hintOf(hub.mineSlovo)).toHaveText(`До первого листка ${days}`);
     });
 
-  test('December 31: «Старт завтра», «Первый листок завтра», window 31 (b77e0bd)', async ({ page }) => {
+  test('December 31: «Старт завтра», «Первый листок завтра», all 31 windows waiting (c2be380)', async ({ page }) => {
     const hub = await open(page, at('2026-12-06'), {});
-    await expect(await hintOf(hub.mineItogi)).toHaveText('Сегодня открылось окно 31');
+    await expectProgress(await progressOf(hub.mineItogi), 'Твои итоги 2026:', ['открыто 0 окон из 31', 'ждут ответа: 31']);
     await expect(await hintOf(hub.mineGod)).toHaveText('Старт завтра');
     await expect(await hintOf(hub.mineSlovo)).toHaveText('Первый листок завтра');
   });
 
-  test('December in English: «N days to go», «Starts tomorrow» (b77e0bd)', async ({ page }) => {
+  test('December in English: «N days to go», «Starts tomorrow» (c2be380)', async ({ page }) => {
     let hub = await open(page, at('2026-11-13'), {}, 'en');
-    await expect(hub.mineItogi).toHaveText('Window 8 opened today');
+    await expectProgress(hub.mineItogi, 'Your 2026 review:', ['0 of 31 windows opened', '8 waiting for an answer']);
     await expect(hub.mineGod).toHaveText('24 days to go');
     await expect(hub.mineSlovo).toHaveText('24 days to the first page');
     await page.clock.setSystemTime(at('2026-12-06'));
@@ -194,30 +218,111 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
     await expect(hub.mineSlovo).toHaveText('The first page tomorrow');
   });
 
-  test('outside December and January «Итоги» show no hint; the others keep counting (b77e0bd)', async ({ page }) => {
-    const hub = await open(page, at('2026-10-01'), {}); // the stands read it as 26 October 2026
-    await expect(hub.mineItogi).toBeHidden();
-    await expect(hub.mineGod).toHaveText('До старта 67 дней');
-    await expect(hub.mineSlovo).toHaveText('До первого листка 67 дней');
+  test('out of season «Итоги» say when the next review opens; the others keep counting (c2be380)', async ({ page }) => {
+    let hub = await open(page, at('2026-10-01'), {}); // the stands read it as 26 October 2026
+    await expect(hub.chipItogi).toHaveText('Каждый декабрь');
+    await expect(await hintOf(hub.mineItogi)).toHaveText('Следующие итоги откроются 1 декабря');
+    await expect(await hintOf(hub.mineGod)).toHaveText('До старта 67 дней');
+    await expect(await hintOf(hub.mineSlovo)).toHaveText('До первого листка 67 дней');
+    await page.locator('#lang button[data-l="en"]').click();
+    hub = new HubPage(page, ROUTES.standHub);
+    await expect(await hintOf(hub.mineItogi)).toHaveText('The next review opens on December 1');
+    await expect(hub.mineGod).toHaveText('67 days to go');
   });
 
-  test('as soon as there is progress, the hint gives way to the progress lines (b77e0bd)', async ({ page }) => {
+  for (const [clock, name] of [['2026-11-13', '8 December 2026'], ['2026-12-08', '2 January 2027']] as const)
+    test(`the hints of b77e0bd are gone on ${name}: no «Сегодня открылось окно», no «Все 31 окно открыты» (c2be380)`, async ({ page }) => {
+      const hub = await open(page, at(clock), {});
+      for (const lang of ['ru', 'en'] as const) {
+        await page.locator(`#lang button[data-l="${lang}"]`).click();
+        await expect(hub.mineItogi.locator('.mh')).toHaveText(lang === 'ru' ? 'Твои итоги 2026:' : 'Your 2026 review:');
+        expect(await page.locator('main').innerText()).not.toMatch(/Сегодня открылось окно|Все 31 окно|opened today|All 31 windows are open/);
+      }
+    });
+
+  test('as soon as there are favourites, «Слово дня» shows them in plain style instead of the hint (c2be380)', async ({ page }) => {
     const hub = await open(page, STAND_JAN_2, { ...itogi(1, 0), ...god(1, 0), 'slovo-2027-fav': [0] });
     for (const m of [hub.mineItogi, hub.mineGod, hub.mineSlovo]) await expect(m).not.toHaveClass(/\bhint\b/);
     await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2027:');
     await expect(hub.mineSlovo).toHaveText('В избранном 1 листок.');
+    expect(await hub.mineSlovo.evaluate((e) => getComputedStyle(e).fontStyle)).toBe('normal');
   });
 
-  test('a hint is muted, with the same line on top as the progress block (b77e0bd)', async ({ page }) => {
-    const hub = await open(page, STAND_JAN_2, { ...itogi(1, 0) });
-    const [hint, prog] = await Promise.all([hub.mineGod, hub.mineItogi].map((m) => m.evaluate((e) => { const c = getComputedStyle(e); return { color: c.color, border: `${c.borderTopStyle} ${c.borderTopWidth}` }; })));
+  test('a hint is muted and italic, with the same line on top as the progress block (c2be380)', async ({ page }) => {
+    const hub = await open(page, at('2026-11-13'), {}); // 8 December: «Итоги» progress at zero, «Год с собой» a hint
+    await expect(hub.mineGod).toHaveClass(/\bhint\b/);
+    const [hint, prog] = await Promise.all([hub.mineGod, hub.mineItogi].map((m) => m.evaluate((e) => {
+      const c = getComputedStyle(e);
+      return { color: c.color, style: c.fontStyle, border: `${c.borderTopStyle} ${c.borderTopWidth}` };
+    })));
     expect(hint.border).toBe(prog.border);
     expect(hint.border).not.toMatch(/^none/);
     expect(hint.color).not.toBe(prog.color);
+    expect(hint.style).toBe('italic');
+    expect(prog.style).toBe('normal');
   });
 
   test('the new description of «Год с собой» (b77e0bd)', async ({ page }) => {
     await open(page, STAND_JAN_2, {});
     await expect(page.locator('#aGod p[data-t="gP"]')).toHaveText('Вопросы к себе на целый год. Окна по будням короткие, на пару минут, а воскресные побольше. У каждого месяца своя тема.');
+  });
+});
+
+/**
+ * The hub in 2028. The stands' clock stops at the end of January 2027, so these tests lift that stop in the page they
+ * receive (the site is untouched) and keep the 25-day shift: a browser clock of 7 December 2027 is 1 January 2028.
+ * «Год с собой» goes on by itself (a leap year, 366 windows); «Слово дня» has the 365 pages of 2027 only.
+ */
+async function openLate(page: Page, clock: Date, seed: Record<string, unknown>, lang?: 'ru' | 'en') {
+  await page.route((u) => u.pathname === '/test/' || u.pathname === '/test/index.html', async (route) => {
+    const res = await route.fetch();
+    const html = await res.text();
+    const stop = 'END=new D(2027,1,1).getTime()-6e4';
+    if (!html.includes(stop)) throw new Error('the stand hub clock stop has changed: update openLate()');
+    await route.fulfill({ response: res, body: html.replace(stop, 'END=Infinity') });
+  });
+  return open(page, clock, seed, lang);
+}
+const late = (d: string) => at(d); // browser clock; the page reads it 25 days later
+
+test.describe('Stands hub /test/ · 2028 (c2be380) @ui', () => {
+  test('1 January 2028: «Твой 2028:» starts from zero, 2027 is not counted, the chips move on', async ({ page }) => {
+    const hub = await openLate(page, late('2027-12-07'), { ...god(20, 20), 'slovo-2027-fav': [] });
+    await expect(hub.chipItogi).toHaveText('Можно дописать');
+    await expect(hub.chipGod).toHaveText('Идёт весь год');
+    await expect(hub.chipSlovo).toHaveText('2027');
+    await expectProgress(hub.mineItogi, 'Твои итоги 2027:', ['открыто 0 окон из 31', 'ждут ответа: 31']);
+    await expectProgress(hub.mineGod, 'Твой 2028:', ['открыто 0 окон', 'ждёт ответа: 1']);
+  });
+
+  test('…in English', async ({ page }) => {
+    const hub = await openLate(page, late('2027-12-07'), {}, 'en');
+    await expect(hub.chipSlovo).toHaveText('2027');
+    await expectProgress(hub.mineGod, 'Your 2028:', ['0 windows opened', '1 waiting for an answer']);
+  });
+
+  test('in 2028 the favourites of 2027 are still counted', async ({ page }) => {
+    const hub = await openLate(page, late('2028-02-20'), { 'slovo-2027-fav': [3, 4] });
+    await expect(hub.mineSlovo).toHaveText('В избранном 2 листка.');
+    await expect(hub.mineSlovo).not.toHaveClass(/\bhint\b/);
+  });
+
+  // Б-34 (9 Dec 2026): the hub caps the days of «Год с собой» at 365, so the last day of a leap year is not counted
+  test('known issue: on 31 December 2028 all 366 days of the year count (Б-34)', async ({ page }) => {
+    const hub = await openLate(page, late('2028-12-06'), {});
+    await expect(hub.mineGod.locator('.mh')).toHaveText('Твой 2028:'); // ordinary check
+    const waiting = await hub.mineGod.locator('ul.ml > li').nth(1).textContent();
+    await expectKnownBug('Б-34', () => expect(waiting).toBe('ждут ответа: 366'));
+  });
+
+  // Б-35 (9 Dec 2026): after 2027 «Слово дня» has no pages any more (a farewell screen), yet the hint says to tap the heart on one
+  test('known issue: in 2028 «Слово дня» does not ask to tap the heart on a page (Б-35)', async ({ page }) => {
+    const hub = await openLate(page, late('2027-12-07'), {});
+    await expect(hub.chipSlovo).toHaveText('2027'); // ordinary check
+    const ru = (await hub.mineSlovo.textContent()) ?? '';
+    await page.locator('#lang button[data-l="en"]').click();
+    await expect(hub.chipSlovo).toHaveText('2027');
+    const en = (await hub.mineSlovo.textContent()) ?? '';
+    await expectKnownBug('Б-35', () => expect([ru, en].join(' | ').replace(/\s+/g, ' ')).not.toMatch(/Сердечко на листке|Tap the heart on a page/));
   });
 });

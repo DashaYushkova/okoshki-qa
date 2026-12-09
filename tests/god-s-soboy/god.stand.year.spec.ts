@@ -237,6 +237,42 @@ test.describe('Год с собой · the year switch @e2e', () => {
     await expect(god.answered).toHaveText('1');
   });
 
+  // 2028 is a leap year: the calendar goes on by itself, from zero, with 366 windows (daysInYear on the page)
+  test('on 1 January 2028 the new year starts from zero, out of 366, and 2027 stays one switch away', async ({ page }) => {
+    const god = await openStandAt(page, '2028-01-01T12:00', { year: 2027, answers: { [day(3, 3)]: 'ответ 2027 года' } });
+    await expect(god.total).toHaveText('366');
+    await expect(god.opened).toHaveText('0');
+    await expect(god.answered).toHaveText('0');
+    await expect(god.monthName).toHaveText('Январь');
+    await expect(god.door(day(1, 1, 2028))).toHaveCount(1);
+    await expect(page.locator('#yrs').getByRole('button', { name: '2028' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('February 2028 has 29 windows, and the 29th opens with its question', async ({ page }) => {
+    const god = await openStandAt(page, '2028-02-29T12:00');
+    await expect(god.doors).toHaveCount(29);
+    await expect(god.door('2028-02-30')).toHaveCount(0);
+    await god.openDoor('2028-02-29');
+    await expect(page.locator('#veil.on')).toBeVisible();
+    await expect(god.sheetTitle).not.toBeEmpty();
+    await expect(page.locator('#sheet textarea').first()).toBeVisible();
+    await god.closeSheet();
+    await expect(god.opened).toHaveText('1');
+  });
+
+  test('31 December 2028 is window 366, and the year letter is about «Весь 2028 год»', async ({ page }) => {
+    const god = await openStandAt(page, '2028-12-31T12:00');
+    await expect(god.doors).toHaveCount(31);
+    await god.openDoor('2028-12-31');
+    await expect(page.locator('#veil.on')).toBeVisible();
+    await expect(god.sheetTitle).not.toBeEmpty();
+    await god.closeSheet();
+    await expect(god.opened).toHaveText('1');
+    await expect(god.total).toHaveText('366');
+    await expect(page.locator('#lSel')).toHaveValue('year');
+    await expect(page.locator('#lSel option[value="year"]')).toHaveText('Весь 2028 год');
+  });
+
   test('with answers in one year only there is no year switch', async ({ page }) => {
     await openStandAt(page, '2027-06-01T12:00', { answers: { [day(3, 3)]: 'ответ' } });
     await expect(page.locator('#yrs')).toBeHidden();
