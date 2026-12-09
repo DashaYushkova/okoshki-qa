@@ -15,7 +15,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
    (okoshki.space/itogi/); the original repository `DashaYushkova/itogi` (dashayushkova.github.io/itogi/,
    linked from LinkedIn) is archived (read-only) since 7 Dec 2026: never change it or try to unarchive it. The author decides on any fix
    in the copy herself (the a11y fix is planned for January 2027). Its page text holds the questions, so
-   every «Итоги» test (browser and HTTP) runs with traces/screenshots/video off and no axe attachments,
+   every «Итоги» test (browser and HTTP) runs with traces/screenshots/video off, no page snapshot on failure
+   (`SPOILER_SAFE` in tests/itogi/helpers.ts) and no axe attachments,
    opens only window 1 and checks state through classes and counters, never through text. No other suite
    may load or fetch `/itogi/` (the hub link crawler skips it). Never print its HTML (e.g. with `curl`).
    The same holds for its stand `/test/itogi/` (since 8 Dec 2026): it holds the real questions too, so it is

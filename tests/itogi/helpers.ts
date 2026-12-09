@@ -9,7 +9,8 @@ import { breakStorage } from '../../src/utils/storage';
  *    never read window text, never open a window other than the first one (1 December, already seen),
  *    and run with traces, screenshots and videos switched off.
  */
-export const SPOILER_SAFE = { trace: 'off', screenshot: 'off', video: 'off' } as const;
+/** No traces, screenshots, video or page snapshot on failure: the «Итоги» pages hold the real questions (CLAUDE.md). */
+export const SPOILER_SAFE = { trace: 'off', screenshot: 'off', video: 'off', pageSnapshotOnFailure: false } as const;
 
 export async function openItogi(page: Page, when: Date, o: { lang?: 'ru' | 'en'; storage?: 'blocked' | 'full'; path?: string } = {}) {
   await page.clock.install({ time: when });

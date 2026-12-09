@@ -45,8 +45,8 @@ export class ClipboardSpy {
   }
 }
 
-type Options = { allowConsoleErrors: (string | RegExp)[] };
-type Fixtures = { consoleGuard: ConsoleEntry[]; network: NetworkLog; clipboard: ClipboardSpy; env: Set<string> };
+type Options = { allowConsoleErrors: (string | RegExp)[]; pageSnapshotOnFailure: boolean };
+type Fixtures = { consoleGuard: ConsoleEntry[]; network: NetworkLog; clipboard: ClipboardSpy; env: Set<string>; pageSnapshotGuard: void };
 
 const SITE_HOSTS = new Set([new URL(BASE_URL).host, 'okoshki.space', 'www.okoshki.space']);
 /** 'stand', 'prod' or 'stand+prod' for the site URLs a test touched; '' when it touched none. */
@@ -85,6 +85,22 @@ export async function expectKnownBug(id: KnownBugId, check: () => Promise<void> 
 
 export const test = base.extend<Fixtures & Options>({
   allowConsoleErrors: [[], { option: true }],
+
+  /**
+   * On a failure Playwright attaches error-context.md with an ARIA snapshot of the whole page, so every text on it
+   * (screenshots and traces aside). Suites whose pages hold real calendar content turn it off with
+   * `test.use({ pageSnapshotOnFailure: false })` (part of SPOILER_SAFE in tests/itogi/helpers.ts). Playwright reads
+   * PLAYWRIGHT_NO_COPY_PROMPT when the test ends, so it is set for each test, before it runs.
+   */
+  pageSnapshotOnFailure: [true, { option: true }],
+  pageSnapshotGuard: [
+    async ({ pageSnapshotOnFailure }, use) => {
+      if (pageSnapshotOnFailure) delete process.env.PLAYWRIGHT_NO_COPY_PROMPT;
+      else process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
+      await use();
+    },
+    { auto: true },
+  ],
 
   env: [
     async ({}, use, testInfo) => {
