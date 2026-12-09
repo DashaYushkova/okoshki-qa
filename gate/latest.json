@@ -3,10 +3,10 @@
     "Главная: applyLang, statusText, prog (new)",
     "Слово дня: fitKey"
   ],
-  "site": "9351392f3970",
+  "site": "dc776d7fbc45",
   "scope": "affected: tests/hub tests/slovo-dnya ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48257832355",
-  "at": "2026-12-09T08:28:42.863Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48258602750",
+  "at": "2026-12-09T08:39:31.927Z",
   "stand": {
     "verdict": "red",
     "failed": 13,
