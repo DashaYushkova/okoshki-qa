@@ -5,14 +5,14 @@
     "Слово дня: fitKey",
     "Офлайн-субботы: flowView"
   ],
-  "site": "40caa4a77e0e",
+  "site": "99908b09eb9a",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48278510332",
-  "at": "2026-12-09T10:52:59.419Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48280375504",
+  "at": "2026-12-09T11:03:13.537Z",
   "stand": {
     "verdict": "red",
     "failed": 3,
-    "flaky": 1,
+    "flaky": 0,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [],
     "redSuites": {
