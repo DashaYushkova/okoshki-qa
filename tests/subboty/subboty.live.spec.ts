@@ -76,6 +76,33 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
   });
 
+  // site 0ffbbb3, production fd004b0 (9 Dec 2026): the count starts with the first flight that really took off.
+  // Spoiler-safe: only the Board and its counters; no landing, no logbook, no flight card of an opened Saturday.
+  test('a first Saturday skipped before any take-off shows «—» and nothing is counted', async ({ page }) => {
+    const s = await openReal(page, at(2027, 1, 2, 10));
+    await s.start();
+    await page.clock.fastForward('42:00:00'); // Monday 4 January, 04:00
+    await s.reload();
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('0 из 0');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
+  });
+
+  test('from the first take-off on, a skipped Saturday is cancelled and counted; the one before stays «—»', async ({ page }) => {
+    const s = await openReal(page, at(2027, 1, 9, 10)); // flight 01 (2 January) is already past
+    await s.start();
+    await s.button('Взлёт').click(); // flight 02 takes off and never lands: cancelled, and the count starts here
+    await page.clock.fastForward((7 * 24 + 45) * 3600e3); // Monday 18 January, 07:00: flight 03 skipped too
+    await s.reload();
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ОТМЕНЁН/i })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /16\.01 Рейс 03 ОТМЕНЁН/i })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('0 из 2');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 2');
+  });
+
   test('English cover', async ({ page }) => {
     const s = await openReal(page, at(2026, 12, 20), 'en');
     await expect(s.app.getByRole('heading', { level: 2 })).toHaveText('52 offline flights');
