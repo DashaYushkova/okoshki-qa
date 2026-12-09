@@ -151,5 +151,30 @@
       ],
       "knownBugsNotApproved": []
     }
+  },
+  "37d6e9f4f67c": {
+    "waitsForRelease": [
+      "Главная: applyLang, statusText, prog (new)"
+    ],
+    "site": "37d6e9f4f67c",
+    "scope": "affected: tests/hub ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48244943163",
+    "at": "2026-12-09T06:41:03.878Z",
+    "stand": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-22"
+      ],
+      "knownBugsNotApproved": []
+    }
   }
 }
