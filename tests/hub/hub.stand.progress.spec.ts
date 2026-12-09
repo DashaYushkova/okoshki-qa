@@ -118,4 +118,35 @@ test.describe('Stands hub /test/ · progress lines: a heading and a list (Б-25)
       await expect(m.locator('.mh, li')).toHaveCount(0);
     }
   });
+
+  // site 37d6e9f (stand only): «Открыть календарь» sits at the bottom of every card, with or without a progress block
+  const linkBottoms = (page: Page) => page.locator('section.live a.cal .go').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+  const cardBottoms = (page: Page) => page.locator('section.live a.cal').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+
+  for (const [name, seed] of [
+    ['only «Итоги» has progress', itogi(2, 1)],
+    ['no card has progress', {}],
+    ['every card has progress', { ...itogi(2, 1), ...god(2, 1), 'slovo-2027-fav': [0] }],
+  ] as const)
+    test(`on a wide screen the card links line up at the bottom: ${name} (37d6e9f)`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 1100 });
+      await open(page, STAND_JAN_2, seed as Record<string, unknown>);
+      const links = await linkBottoms(page), cards = await cardBottoms(page);
+      expect(links.length).toBeGreaterThanOrEqual(3);
+      // cards in one row share their height, so their links end on one line, the same distance above each card's bottom
+      expect(Math.max(...links) - Math.min(...links)).toBeLessThanOrEqual(1);
+      const gaps = links.map((l, i) => cards[i] - l);
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+    });
+
+  test('on a phone a card without progress keeps its link right under the text (37d6e9f)', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await open(page, STAND_JAN_2, itogi(2, 1));
+    const gap = await page.locator('#aGod').evaluate((c) => {
+      const p = c.querySelector('.body p')!.getBoundingClientRect(), g = c.querySelector('.go')!.getBoundingClientRect();
+      return Math.round(g.top - p.bottom);
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(40);
+  });
 });
