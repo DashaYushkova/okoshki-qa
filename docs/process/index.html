@@ -65,7 +65,7 @@ h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(22px,3vw,28px);margin-botto
     <div class="win lit"><span class="n">5</span> <span class="tag qa">QA</span><b>Вердикт стенда</b><p>Новые тесты на правку, «зелёное» или «красное» в документ и в файл для замка.</p></div>
     <div class="win gate"><span class="n">6</span> <span class="tag me">Даша</span><b>Твоё «да»</b><p>Смотришь стенд, если запись просит. Решаешь про известные баги.</p></div>
     <div class="win"><span class="n">7</span> <span class="tag dev">DEV</span><b>Перенос в прод</b><p>Та же правка в копию прода.</p></div>
-    <div class="win gate"><span class="n">8</span> <span class="tag ci">замок</span><b>Есть «зелёное»?</b><p>Нет — прод не публикуется (Б-27). Вердикт всегда про весь стенд: что не перепроверяли, остаётся красным с прошлого раза. Включится, когда Pages переключат на GitHub Actions.</p></div>
+    <div class="win gate"><span class="n">8</span> <span class="tag ci">замок</span><b>Есть «зелёное»?</b><p>Нет — прод не публикуется (Б-27). Вердикт всегда про весь стенд: что не перепроверяли, остаётся красным с прошлого раза. Если сайт сменился, пока шёл прогон, вердикт не пишется. Замок работает с 9 декабря: первый релиз 75e1982 прошёл через него.</p></div>
     <div class="win"><span class="n">9</span> <span class="tag ci">CI</span><b>Проверка прода</b><p>Короткая проверка, затем QA переводит баги в «Исправлено».</p></div>
   </div>
   <div class="nav"><button type="button" id="prev" aria-label="Назад по шагам">←</button><button type="button" id="next" aria-label="Вперёд по шагам">→</button></div>
