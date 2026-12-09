@@ -107,9 +107,9 @@ test.describe('Stands hub /test/ @e2e', () => {
 
   test('it runs on the stands’ clock: «Итоги» can still be finished', async ({ page }) => {
     const hub = await openStandHub(page);
-    await expect(hub.chipItogi).toHaveText('Можно дописать');
-    await expect(hub.chipGod).toHaveText('Идёт весь год');
-    await expect(hub.chipSlovo).toHaveText('Идёт весь год');
+    await expect(hub.chipItogi).toHaveText('Открыто до 31 января'); // site dc776d7: new chip texts
+    await expect(hub.chipGod).toHaveText('Весь 2027-й год');
+    await expect(hub.chipSlovo).toHaveText('Весь 2027-й год');
   });
 
   test('it has no service worker, like the real hub @pwa', async ({ page, browserName }) => {

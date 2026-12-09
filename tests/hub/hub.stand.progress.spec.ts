@@ -288,8 +288,8 @@ const late = (d: string) => at(d); // browser clock; the page reads it 25 days l
 test.describe('Stands hub /test/ · 2028 (c2be380) @ui', () => {
   test('1 January 2028: «Твой 2028:» starts from zero, 2027 is not counted, the chips move on', async ({ page }) => {
     const hub = await openLate(page, late('2027-12-07'), { ...god(20, 20), 'slovo-2027-fav': [] });
-    await expect(hub.chipItogi).toHaveText('Можно дописать');
-    await expect(hub.chipGod).toHaveText('Идёт весь год');
+    await expect(hub.chipItogi).toHaveText('Открыто до 31 января');
+    await expect(hub.chipGod).toHaveText('Весь 2028-й год');
     await expect(hub.chipSlovo).toHaveText('2027');
     await expectProgress(hub.mineItogi, 'Твои итоги 2027:', ['открыто 0 окон из 31', 'ждут ответа: 31']);
     await expectProgress(hub.mineGod, 'Твой 2028:', ['открыто 0 окон', 'ждёт ответа: 1']);
@@ -297,6 +297,8 @@ test.describe('Stands hub /test/ · 2028 (c2be380) @ui', () => {
 
   test('…in English', async ({ page }) => {
     const hub = await openLate(page, late('2027-12-07'), {}, 'en');
+    await expect(hub.chipItogi).toHaveText('Open until January 31');
+    await expect(hub.chipGod).toHaveText('All of 2028');
     await expect(hub.chipSlovo).toHaveText('2027');
     await expectProgress(hub.mineGod, 'Your 2028:', ['0 windows opened', '1 waiting for an answer']);
   });
@@ -325,4 +327,68 @@ test.describe('Stands hub /test/ · 2028 (c2be380) @ui', () => {
     const en = (await hub.mineSlovo.textContent()) ?? '';
     await expectKnownBug('Б-35', () => expect([ru, en].join(' | ').replace(/\s+/g, ' ')).not.toMatch(/Сердечко на листке|Tap the heart on a page/));
   });
+});
+
+/**
+ * Status chips of the stands hub (site dc776d7, Dasha's texts): the whole cycle, with the edges between years.
+ * `day` is the date the stand shows; the browser clock is 25 days earlier, and the clock stop is lifted (openLate).
+ */
+const START: [string, string] = ['Старт 1 января 2027', 'Starts January 1, 2027'];
+const allOf = (y: number): [string, string] => [`Весь ${y}-й год`, `All of ${y}`];
+const CHIPS: { day: string; itogi: [string, string]; god: [string, string]; slovo: [string, string] }[] = [
+  { day: '2026-11-30', itogi: ['Каждый декабрь', 'Every December'], god: START, slovo: START },
+  { day: '2026-12-01', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
+  { day: '2026-12-31', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
+  { day: '2027-01-01', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2027), slovo: allOf(2027) },
+  { day: '2027-01-31', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2027), slovo: allOf(2027) },
+  { day: '2027-02-01', itogi: ['Каждый декабрь', 'Every December'], god: allOf(2027), slovo: allOf(2027) },
+  { day: '2027-12-20', itogi: ['Идёт сейчас', 'Running now'], god: allOf(2027), slovo: allOf(2027) },
+  { day: '2028-01-10', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2028), slovo: ['2027', '2027'] },
+  { day: '2028-06-01', itogi: ['Каждый декабрь', 'Every December'], god: allOf(2028), slovo: ['2027', '2027'] },
+  { day: '2029-01-05', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2029), slovo: ['2027', '2027'] },
+];
+test.describe('Stands hub /test/ · status chips follow the calendar (dc776d7) @e2e', () => {
+  for (const r of CHIPS)
+    test(`${r.day}, RU and EN`, async ({ page }) => {
+      const clock = new Date(new Date(`${r.day}T12:00:00+04:00`).getTime() - 25 * 864e5);
+      const hub = await openLate(page, clock, {});
+      for (const [li, lang] of (['ru', 'en'] as const).entries()) {
+        if (lang === 'en') await page.locator('#lang button[data-l="en"]').click();
+        await expect(hub.chipItogi).toHaveText(r.itogi[li]);
+        await expect(hub.chipGod).toHaveText(r.god[li]);
+        await expect(hub.chipSlovo).toHaveText(r.slovo[li]);
+      }
+    });
+});
+
+/** «Скоро» (site 9351392): a 2×2 grid on any screen wider than 860 px, one column up to 860 px. Same order. */
+test.describe('Stands hub /test/ · «Coming soon» grid (9351392) @ui', () => {
+  const grid = (page: Page) => page.locator('section.soon .idea').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height) };
+  }));
+  for (const width of [861, 1100, 1280, 1920])
+    test(`${width} px: two columns, two rows, cards of a row the same height, reading order kept`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, STAND_JAN_2, {});
+      const c = await grid(page);
+      expect(c).toHaveLength(4);
+      expect(new Set(c.map((q) => q.x)).size).toBe(2);
+      expect(new Set(c.map((q) => q.y)).size).toBe(2);
+      expect(c[0].x).toBeLessThan(c[1].x); // 1 2 / 3 4
+      expect(c[0].y).toBe(c[1].y);
+      expect(c[2].y).toBeGreaterThan(c[0].y);
+      expect(c[2].x).toBe(c[0].x);
+      expect(Math.abs(c[0].h - c[1].h)).toBeLessThanOrEqual(1);
+      expect(Math.abs(c[2].h - c[3].h)).toBeLessThanOrEqual(1);
+    });
+  for (const width of [860, 390, 320])
+    test(`${width} px: one column`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, STAND_JAN_2, {});
+      const c = await grid(page);
+      expect(c).toHaveLength(4);
+      expect(new Set(c.map((q) => q.x)).size).toBe(1);
+      expect(c.map((q) => q.y)).toEqual([...c.map((q) => q.y)].sort((a, b) => a - b));
+    });
 });
