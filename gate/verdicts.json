@@ -381,26 +381,22 @@
   },
   "7e448fd11718": {
     "waitsForRelease": [
-      "Главная: applyLang, statusText, prog (new)"
+      "Год с собой: closeBook, renderBookView, renderLetter",
+      "Главная: applyLang, statusText, prog (new)",
+      "Слово дня: fitKey",
+      "Офлайн-субботы: flowView"
     ],
     "site": "7e448fd11718",
-    "scope": "affected: tests/hub ",
-    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48273065573",
-    "at": "2026-12-09T09:46:38.995Z",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48274476570",
+    "at": "2026-12-09T10:51:59.378Z",
     "stand": {
-      "verdict": "red",
-      "failed": 1,
-      "flaky": 0,
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 2,
       "knownBugsApproved": [],
-      "knownBugsNotApproved": [
-        "Б-34"
-      ],
-      "redSuites": {
-        "hub": [
-          "Б-34",
-          "failed"
-        ]
-      },
+      "knownBugsNotApproved": [],
+      "redSuites": {},
       "carried": []
     },
     "prod": {
@@ -408,7 +404,8 @@
       "failed": 0,
       "flaky": 0,
       "knownBugsApproved": [
-        "Б-22"
+        "Б-22",
+        "П-2"
       ],
       "knownBugsNotApproved": [],
       "redSuites": {},
