@@ -31,6 +31,17 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     expect(external).toEqual([]);
   });
 
+  // site 77f8c6e: one font for the start, the camellia and the crystal; Manrope, Montserrat and Zen are gone
+  test('only Cormorant Garamond, Nunito and Pixelify Sans are declared and precached', async ({ request }) => {
+    const html = await get(request, BASE);
+    const families = [...new Set([...html.matchAll(/@font-face\s*\{[^}]*font-family:\s*['"]?([^;'"]+)/g)].map((m) => m[1].trim()))].sort();
+    expect(families).toEqual(['Cormorant Garamond', 'Nunito', 'Pixelify Sans']);
+    const sw = await get(request, `${BASE}sw.js`);
+    const fontFiles = swFiles(sw).filter((f) => f.includes('fonts/'));
+    expect(fontFiles.length).toBeGreaterThan(0);
+    for (const f of fontFiles) expect(f).toMatch(/fonts\/(cormorant-garamond|nunito|pixelify-sans)-/);
+  });
+
   test('the stand’s service worker has its own cache and every file it precaches exists', async ({ request }) => {
     const sw = await get(request, `${BASE}sw.js`);
     expect(swConst(sw, 'CACHE')).toMatch(/^test-privychka-v\d+$/);

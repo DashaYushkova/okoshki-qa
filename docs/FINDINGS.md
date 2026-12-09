@@ -40,6 +40,12 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   in spoiler-free states (before the launch), Б-23 and Б-28 on the real pages, the «Итоги» window scrollbars on
   /itogi/ (itogi-v21). The 365 real «Слово дня» sheets are laid out with the production script now, so the
   «before Б-20 in production» check is gone. Tests that compared text with plain spaces now allow U+00A0.
+- **9 Dec 2026 — «Одна привычка» stand, site 77f8c6e (stand only):** one font (Cormorant Garamond; the tamagotchi
+  Pixelify Sans + Nunito for now), four colours per design (violet tamagotchi, silver crystal), the tiny version on top
+  instead of the «Минимум» line, «Изменить привычку» in a modal sheet (save, empty name, Escape / «Отмена» / shade,
+  focus trap and return), the next habit picked from «На потом» after the first one, the stand's «К 25-му окну»,
+  picture captions in the page language, the new empty «На потом» text, check-in buttons on one line. The Manrope
+  checks of 8296980 / c5e3c61 were replaced. No new defects.
 - **9 Dec 2026 — «Одна привычка» stand, sites 8296980, c5e3c61, 9ee65c8 (stand only):** Dasha re-decided Б-41: a late
   check-in now opens today's window right away (no day is lost); a check-in on the window's own day opens the next one
   tomorrow from 4:00. The Б-41 checks were rewritten for that, the old «4:00 of the day after the check-in» test is gone.

@@ -20,7 +20,8 @@ test.describe('Одна привычка · languages @i18n', () => {
     await expect(p.kicker).toHaveText('Morning · window 4 of 25');
     await expect(p.message).toHaveText('Message 4');
     await expect(p.task).toHaveText('Task 4');
-    await expect(page.locator('.habit')).toHaveText('My habit: читать перед сном');
+    await expect(page.locator('.habit')).toHaveText(['My habit: читать перед сном', 'Tiny version: одна страница']);
+    await expect(page.locator('[data-act=edit]')).toHaveText('Edit habit');
     await expect(page.locator('button[data-mark]')).toHaveText(['done', 'the minimum', 'didn’t happen']);
     await expect(p.miss).toHaveText('Yesterday didn’t happen. That’s okay. Just try again today.');
   });
@@ -171,7 +172,19 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
     ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
     ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }],
     ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }],
+    // 77f8c6e: the new colours
+    ['a silver crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal', color: 'silver' }) }],
+    ['a violet tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet', color: 'violet' }) }],
+    ['a terracotta camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia', color: 'terra' }) }],
   ] as const;
+
+  for (const design of ['crystal', 'camellia', 'pet'] as const)
+    test(`${design}: the «Изменить привычку» sheet has no serious WCAG violations (77f8c6e)`, async ({ page }, testInfo) => {
+      await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      await page.locator('[data-act=edit]').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      expect(await axeViolations(page, testInfo, { exclude: ['#pStand'] })).toEqual([]);
+    });
 
   for (const [name, iso, state] of screens) {
     test(`${name}: no serious WCAG violations`, async ({ page }, testInfo) => {
@@ -226,33 +239,65 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
   }
 });
 
-/** Bold text (sites 8296980 and c5e3c61, Dasha's choice): Manrope 500, the morning line Manrope 600; the tamagotchi keeps Pixelify Sans. */
-test.describe('Одна привычка · bold text @ui', () => {
+/**
+ * Fonts (site 77f8c6e, Dasha's decisions of 9 Dec 2026, 21:25–21:30; replaces Montserrat in 8296980 and Manrope in c5e3c61):
+ * the start screen, the camellia and the crystal are all Cormorant Garamond — headings 300, text 400, labels, buttons, the
+ * morning line and the habit 600, picture captions 400 italic, lining numbers. The tamagotchi: headings, the morning line
+ * and the status in Pixelify Sans, the rest in Nunito (Dasha is still choosing, so only the families are checked).
+ */
+test.describe('Одна привычка · fonts @ui', () => {
   const font = (page: import('@playwright/test').Page, sel: string) =>
-    page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return `${c.fontFamily.split(',')[0].replace(/["']/g, '').trim()} ${c.fontWeight}`; });
+    page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return `${c.fontFamily.split(',')[0].replace(/["']/g, '').trim()} ${c.fontWeight}${c.fontStyle === 'italic' ? ' italic' : ''}`; });
 
-  test('start form: labels, design cards and «Начать» in Manrope 500', async ({ page }) => {
+  test('start form: Cormorant Garamond — heading 300, text 400, labels, design cards and «Начать» 600', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
-    for (const sel of ['label.f', '.dz', 'form[data-form=setup] .btn']) expect(await font(page, sel), sel).toBe('Manrope 500');
+    expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
+    for (const sel of ['.lead', 'input#q1']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 400');
+    for (const sel of ['label.f', '.dz', 'form[data-form=setup] .btn']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
   });
 
   for (const design of ['crystal', 'camellia'] as const)
-    test(`${design} window: check-in buttons and the habit in Manrope 500, the morning line in Manrope 600`, async ({ page }) => {
+    test(`${design} window: Cormorant Garamond everywhere, captions in italic, lining numbers`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
-      expect(await font(page, '.marks button')).toBe('Manrope 500');
-      expect(await font(page, '.habit b')).toBe('Manrope 500');
-      expect(await font(page, '.k')).toBe('Manrope 600');
+      expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
+      expect(await font(page, '.task')).toBe('Cormorant Garamond 400');
+      for (const sel of ['.k', '.habit b', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
+      expect(await font(page, '#stage .note')).toBe('Cormorant Garamond 400 italic');
+      expect(await page.locator('.k').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('lining-nums');
     });
 
-  test('tamagotchi window: everything in Pixelify Sans', async ({ page }) => {
+  test('tamagotchi window: headings and the morning line in Pixelify Sans, the text and buttons in Nunito', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
-    for (const sel of ['.marks button', '.habit b', '.k']) expect((await font(page, sel)).startsWith('Pixelify Sans'), sel).toBe(true);
+    for (const sel of ['h1', '.k', '#stage .note']) expect((await font(page, sel)).startsWith('Pixelify Sans'), sel).toBe(true);
+    for (const sel of ['.msg', '.task', '.habit b', '.marks button']) expect((await font(page, sel)).startsWith('Nunito'), sel).toBe(true);
   });
 
-  test('the bold font file really loads (no fallback)', async ({ page }) => {
+  test('the font files really load (no fallback), and the old ones are gone', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
-    expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('500 16px Manrope'); })).toBe(true);
+    const loaded = await page.evaluate(async () => {
+      const out: Record<string, number> = {};
+      for (const f of ['300 16px "Cormorant Garamond"', '400 16px "Cormorant Garamond"', 'italic 400 16px "Cormorant Garamond"', '600 16px "Cormorant Garamond"', '400 16px Nunito', '700 16px Nunito', '600 16px "Pixelify Sans"'])
+        out[f] = (await document.fonts.load(f, 'Ая')).length;
+      return out;
+    });
+    for (const [f, n] of Object.entries(loaded)) expect(n, f).toBeGreaterThan(0);
+    const families = await page.evaluate(() => [...new Set([...document.fonts].map((f) => f.family.replace(/["']/g, '')))].sort());
+    expect(families).toEqual(['Cormorant Garamond', 'Nunito', 'Pixelify Sans']);
   });
+});
+
+/** Check-in buttons fit (site 77f8c6e): RU on one line from 320 px, EN on one line at 390 px. */
+test.describe('Одна привычка · check-in buttons @ui', () => {
+  const lines = (page: import('@playwright/test').Page) =>
+    page.locator('.marks button').evaluateAll((bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
+
+  for (const [lang, widths] of [['ru', [320, 360, 390]], ['en', [390]]] as const)
+    for (const w of widths)
+      test(`${lang.toUpperCase()} at ${w} px: every check-in button on one line`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: 800 });
+        await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['d'], { start: day(1, 1) }) } });
+        expect(await lines(page)).toEqual([1, 1, 1]);
+      });
 });
 
 // Б-37 was fixed in 31a2b68: short words and numbers are glued with U+00A0, as in the other calendars.
