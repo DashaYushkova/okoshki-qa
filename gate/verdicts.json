@@ -871,5 +871,30 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "45d790c0f49c": {
+    "waitsForRelease": [],
+    "site": "45d790c0f49c",
+    "scope": "affected: tests/hub ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48504065780",
+    "at": "2026-12-10T08:31:07.393Z",
+    "stand": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
