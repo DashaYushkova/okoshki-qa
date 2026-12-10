@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { addDays, ASKS, day, DAY_KEY, DRAFT_WINDOWS, fresh, habit, KEY, noonOf, openAt, sample, startHabit, type Design } from './helpers';
@@ -17,7 +17,7 @@ test.describe('Одна привычка · before the start @e2e', () => {
   test('before 31 December 2026, 4:00 it says when it opens and shows the three designs, with no way to start', async ({ page }) => {
     const p = await openAt(page, '2026-12-15T12:00');
     await expect(page.locator('h2')).toHaveText('Откроется 1 января');
-    await expect(page.locator('.card .p').first()).toHaveText('Через 17 дней. Начать можно в любой день, когда будет удобно.');
+    await expect(page.locator('.card .p').first()).toHaveText('Через 17 дней. Начать можно в любой удобный день.') // proofread in 809a919;
     expect(await labels(page, '#dzs [data-prev]')).toEqual(['Тамагочи', 'Кристалл', 'Камелия']);
     expect(await page.locator('#dzs [data-prev]').evaluateAll((b) => b.map((x) => x.getAttribute('data-prev')))).toEqual(['pet', 'crystal', 'camellia']);
     for (const d of await page.locator('#dzs [data-prev]').all()) await expect(d.locator('svg')).toHaveCount(1);
@@ -424,8 +424,9 @@ test.describe('Одна привычка · 25 windows and the next habit @e2e',
     await expect(p.name).toBeVisible();
     await expect(page.locator('#past [data-pi]')).toHaveCount(1);
     await expect(page.locator('#past [data-pi] b')).toHaveText('читать');
-    await expect(page.locator('#past [data-pi]')).toContainText('1 января — 25 января');
-    await expect(page.locator('#past [data-pi]')).toContainText('13 · 8 · 4');
+    await expect(page.locator('#past [data-pi] .dt').first()).toHaveText('1 янв. — 25 янв.'); // short dates since ef4ce0f
+    await expect(page.locator('#past [data-pi] .cnt')).toHaveAttribute('aria-label', 'Сделано 13, по минимуму 8, не вышло 4');
+    await expect(page.locator('#past [data-pi] .cnt i')).toHaveClass(['d', 'm', 'x']);
     await expect(page.locator('#past [data-pi] svg')).toHaveCount(1);
     const st = await p.state();
     expect(st?.h).toBeNull();
@@ -472,7 +473,7 @@ test.describe('Одна привычка · backup and reminder @e2e', () => {
     expect(text).toContain('BEGIN:VCALENDAR');
     expect(text).toContain(`DTSTART:20270106T073000`);
     expect(text).toContain('RRULE:FREQ=DAILY;COUNT=30');
-    expect(text).toContain('SUMMARY:Одна привычка: окно этого утра');
+    expect(text).toContain('SUMMARY:Одна привычка: утреннее окно'); // 809a919
     expect(text).toMatch(/URL:https?:\/\/[^\r\n]+\/test\/odna-privychka\//);
   });
 });
@@ -482,17 +483,17 @@ test.describe('Одна привычка · the tiny version @e2e', () => {
   test('the field reads «Крошечная версия (необязательно)» with its example; EN «Tiny version (optional)»', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     // site c506dcb: a habit can also be something to quit, said in the hint under «Какая привычка?»
-    await expect(page.locator('#q1 + .hint')).toHaveText('Одна, своими словами. Можно что-то начать, например бегать, а можно бросить, например бездумно скроллить соцсети.');
+    await expect(page.locator('#q1 + .hint')).toHaveText('Одна, своими словами. Можно начать новое, например бегать, а можно бросить старое — скажем, бездумно скроллить соцсети.'); // 809a919
     await expect(page.locator('label[for=q2]')).toHaveText('Крошечная версия (необязательно)');
-    await expect(p.mini).toHaveAttribute('placeholder', 'Например, одна страница или без соцсетей до завтрака');
+    await expect(p.mini).toHaveAttribute('placeholder', '2 страницы'); // 035c56e
     const opt = page.locator('label[for=q2] .opt');
     await expect(opt).toHaveText('(необязательно)');
     const [optW, labelW] = await opt.evaluate((e) => [getComputedStyle(e).fontWeight, getComputedStyle(e.parentElement!).fontWeight]);
     expect(Number(optW)).toBeLessThan(Number(labelW)); // «(необязательно)» in plain weight
     await p.lang('en').click();
-    await expect(page.locator('#q1 + .hint')).toHaveText('Just one, in your own words. You can start something, like running, or quit something, like mindless scrolling.');
+    await expect(page.locator('#q1 + .hint')).toHaveText('Just one, in your own words. You can start something new, like running, or quit something old, like mindless scrolling.');
     await expect(page.locator('label[for=q2]')).toHaveText('Tiny version (optional)');
-    await expect(p.mini).toHaveAttribute('placeholder', 'E.g., one page, or no social media before breakfast');
+    await expect(p.mini).toHaveAttribute('placeholder', '2 pages');
   });
 
   test('with no tiny version there is no «Крошечная версия» line, and «по минимуму» still works and counts', async ({ page }) => {
@@ -582,7 +583,8 @@ test.describe('Одна привычка · the answer field @e2e', () => {
 
 /**
  * The camellia caption «Цветёт зимой, когда почти всё вокруг спит.» (site c5e3c61, Dasha's request of 9 Dec 2026, 21:07):
- * camellia only, December to February only (the stand's month), on window 19 (the first flower) and on the final screen.
+ * camellia only, December to February only (the stand's month), on window 13 (the first flower opens, since d79be4c)
+ * and on the final screen.
  */
 test.describe('Одна привычка · the camellia winter caption @e2e', () => {
   const RU = 'Цветёт зимой, когда почти всё вокруг спит.';
@@ -591,9 +593,9 @@ test.describe('Одна привычка · the camellia winter caption @e2e', (
   const finished = (start: string, design: Design = 'camellia') => ({ state: { h: habit(Array(25).fill('d'), { start, design }) } });
 
   for (const [month, start] of [['January', '2027-01-01'], ['February', '2027-02-01'], ['December', '2027-12-01']] as const) {
-    test(`${month}: on window 19 and on the final screen`, async ({ page }) => {
-      const p = await openAt(page, noonOf(addDays(start, 18)), opened(start, 19));
-      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
+    test(`${month}: on window 13`, async ({ page }) => {
+      const p = await openAt(page, noonOf(addDays(start, 12)), opened(start, 13));
+      await expect(p.kicker).toHaveText('Утро · окно 13 из 25');
       await expect(page.locator('p.camnote')).toHaveText(RU);
     });
     test(`${month}: on the final screen`, async ({ page }) => {
@@ -603,9 +605,9 @@ test.describe('Одна привычка · the camellia winter caption @e2e', (
   }
 
   for (const [month, start] of [['March', '2027-03-01'], ['June', '2027-06-01'], ['November', '2027-11-01']] as const) {
-    test(`${month}: not on window 19, not on the final screen`, async ({ page }) => {
-      const p = await openAt(page, noonOf(addDays(start, 18)), opened(start, 19));
-      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
+    test(`${month}: not on window 13`, async ({ page }) => {
+      const p = await openAt(page, noonOf(addDays(start, 12)), opened(start, 13));
+      await expect(p.kicker).toHaveText('Утро · окно 13 из 25');
       await expect(page.locator('.camnote')).toHaveCount(0);
     });
     test(`${month}: not on the final screen`, async ({ page }) => {
@@ -615,24 +617,28 @@ test.describe('Одна привычка · the camellia winter caption @e2e', (
     });
   }
 
-  for (const n of [1, 18, 20, 25])
+  for (const n of [1, 12, 14, 19, 25])
     test(`January: not on window ${n}`, async ({ page }) => {
       const p = await openAt(page, noonOf(addDays('2027-01-01', n - 1)), opened('2027-01-01', n));
       await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
       await expect(page.locator('.camnote')).toHaveCount(0);
     });
 
-  for (const d of ['crystal', 'pet'] as const)
-    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'}, on window 19 or the final screen`, async ({ page }) => {
-      const p = await openAt(page, noonOf('2027-01-19'), opened('2027-01-01', 19, d));
-      await expect(p.kicker).toHaveText('Утро · окно 19 из 25');
-      await expect(page.locator('.camnote')).toHaveCount(0);
-      await p.goTo(noonOf('2027-01-20'));
+  for (const d of ['crystal', 'pet'] as const) {
+    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'} on window 13`, async ({ page }) => {
+      const p = await openAt(page, noonOf('2027-01-13'), opened('2027-01-01', 13, d));
+      await expect(p.kicker).toHaveText('Утро · окно 13 из 25');
       await expect(page.locator('.camnote')).toHaveCount(0);
     });
+    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'} on the final screen`, async ({ page }) => {
+      await openAt(page, noonOf('2027-01-26'), finished('2027-01-01', d));
+      await expect(page.locator('.stats')).toBeVisible();
+      await expect(page.locator('.camnote')).toHaveCount(0);
+    });
+  }
 
   test('in English', async ({ page }) => {
-    await openAt(page, noonOf('2027-01-19'), { ...opened('2027-01-01', 19), lang: 'en' });
+    await openAt(page, noonOf('2027-01-13'), { ...opened('2027-01-01', 13), lang: 'en' });
     await expect(page.locator('p.camnote')).toHaveText(EN);
   });
 });
@@ -652,7 +658,7 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
     await expect(page.locator('#e2')).toHaveValue('страница');
     await expect(page.locator('label[for=e1]')).toHaveText('Какая привычка?');
     await expect(page.locator('label[for=e2]')).toHaveText('Крошечная версия (необязательно)');
-    await expect(page.locator('#e2')).toHaveAttribute('placeholder', 'Например, одна страница или без соцсетей до завтрака');
+    await expect(page.locator('#e2')).toHaveAttribute('placeholder', '2 страницы');
     await expect(sheet(page).getByRole('button')).toHaveText(['Сохранить', 'Отмена', 'Начать заново с окна 1']);
   });
 
@@ -703,19 +709,28 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
       expect((await p.state())?.h).toEqual(expect.objectContaining({ name: 'читать', mini: 'страница' }));
     });
 
-  test('Tab and Shift+Tab stay inside the sheet', async ({ page }) => {
+  test('Tab and Shift+Tab stay inside the sheet and go round all of it, the two fields too (Б-48)', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await startHabit(p);
     await p.act('edit').click();
-    const last = sheet(page).getByRole('button', { name: 'Начать заново с окна 1' }); // the last control since 5364403
-    await page.keyboard.press('Shift+Tab');
-    await expect(last).toBeFocused();
-    await page.keyboard.press('Tab');
     await expect(page.locator('#e1')).toBeFocused();
-    for (let i = 0; i < 6; i++) {
+    const at = () => page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.id || a.textContent!.trim(); });
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
+    const forward: string[] = [];
+    for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
+      expect(await inside(), 'Tab stays in the sheet').toBe(true);
+      forward.push(await at());
     }
+    await page.locator('#e1').focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(await inside(), 'Shift+Tab stays in the sheet').toBe(true);
+    const back = await at();
+    // Б-48: since the fields became textareas (f9e8a7d) the trap goes round the three buttons only
+    await expectKnownBug('Б-48', () => {
+      expect(forward, 'Tab from the first field').toEqual(['e2', 'Сохранить', 'Отмена', 'Начать заново с окна 1', 'e1']);
+      expect(back, 'Shift+Tab from the first field').toBe('Начать заново с окна 1');
+    });
   });
 
   test('in English: «Edit habit»', async ({ page }) => {
@@ -746,7 +761,7 @@ test.describe('Одна привычка · picking the next habit from «На �
     const p = await openAt(page, noonOf(day(1, 26)), { state: { h: finished, later: [{ id: 'l1', t: 'бегать' }, { id: 'l2', t: 'рисовать' }] } });
     await p.act('next').click();
     await expect(p.name).toBeVisible();
-    await expect(page.locator('#pickL')).toHaveText('Взять из списка «на потом»:');
+    await expect(page.locator('#pickL')).toHaveText('Взять из списка «На потом»:');
     await expect(page.locator('button[data-pick]')).toHaveText(['бегать', 'рисовать']);
     await page.locator('button[data-pick]', { hasText: 'рисовать' }).click();
     await expect(p.name).toHaveValue('рисовать');
@@ -863,7 +878,7 @@ test.describe('Одна привычка · picture captions @i18n', () => {
         expect(text, `${design} ${n}`).not.toMatch(/[\u2190-\u21FF\u2B00-\u2BFF]/);
       }
     const text = await show(page, habit(Array(24).fill('d'), { start: day(1, 1), design: 'camellia' }), noonOf(day(1, 25)), 'ru');
-    expect(text.trim()).toBe('Камелия зацвела');
+    expect(text.replace(/\u00a0/g, ' ').trim()).toBe('Камелия выросла вместе с привычкой и зацвела'); // 4a07570
     await expect(page.locator('#stage .note svg.arw')).toHaveCount(1);
   });
 });
@@ -889,16 +904,19 @@ test.describe('Одна привычка · the habit block under the picture @u
 
 /** The page footer and the last window (sites 1b4278d, cc6adc9, cd53649, 30dcb68). */
 test.describe('Одна привычка · footer, the last window, «На потом» @e2e', () => {
-  test('the footer has two chips with drawn icons, «Как это работает» and «Изменить привычку»', async ({ page }) => {
+  test('the footer has three chips with drawn icons: «Как это работает», «Изменить привычку», «Стереть всё» (fdc2272)', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { h: habit(['d', 'm', 'x'], { start: day(1, 1) }) } });
     const chips = page.locator('footer button.chip');
-    await expect(chips).toHaveText(['Как это работает', 'Изменить привычку']);
+    await expect(chips).toHaveText(['Как это работает', 'Изменить привычку', 'Стереть всё']);
     for (const c of await chips.all()) {
       await expect(c.locator('svg')).toHaveCount(1);
       await expect(c.locator('svg')).toHaveAttribute('aria-hidden', 'true');
     }
     await expect(chips.nth(0)).toHaveAttribute('data-act', 'how');
     await expect(chips.nth(1)).toHaveAttribute('data-act', 'edit');
+    await expect(chips.nth(2)).toHaveAttribute('data-act', 'wipe');
+    await expect(chips.nth(2)).toHaveClass(/\bmut\b/);
+    await expect(chips.nth(2)).toHaveAttribute('aria-expanded', 'false');
   });
 
   for (const [screen, iso, state] of [
@@ -918,7 +936,7 @@ test.describe('Одна привычка · footer, the last window, «На по
     await p.mark('d').click();
     await p.goTo(`${day(1, 25)}T09:00`);
     await expect(p.kicker).toHaveText('Утро · окно 25 из 25');
-    await expect(page.locator('p.last')).toHaveText('Это последнее окно. Когда отметишь его, откроется «Что дальше?»: можно пройти ещё 25 окон с этой привычкой или взять следующую из списка «на потом».');
+    await expect(page.locator('p.last')).toHaveText('Это последнее окно. Когда отметишь его, можно будет пройти ещё 25 окон с этой привычкой или взять следующую из списка «На потом».'); // 809a919
     await p.mark('m').click();
     await expect(page.locator('#nxH')).toHaveText('Что дальше?');
     await expect(page.locator('p.last')).toHaveCount(0);
@@ -953,9 +971,9 @@ test.describe('Одна привычка · «Что дальше?» @e2e', () =
   test('the final screen offers the same habit again, the habits from «На потом» and a different one', async ({ page }) => {
     await openAt(page, noonOf(day(1, 26)), { state: done() });
     await expect(page.locator('#nxH')).toHaveText('Что дальше?');
-    await expect(page.locator('#nxH + p')).toHaveText('Эта привычка останется в «Мои привычки» — с картинкой, датами и счётом.');
+    await expect(page.locator('#nxH + p')).toHaveText('Эта привычка останется в разделе «Мои привычки», с картинкой, датами и счётом.'); // 809a919
     await expect(page.locator('[data-act=again]')).toHaveText('Ещё 25 окон с этой же привычкой');
-    await expect(page.locator('#nxL')).toHaveText('Взять из списка «на потом»:');
+    await expect(page.locator('#nxL')).toHaveText('Взять из списка «На потом»:');
     await expect(page.locator('button[data-next]')).toHaveText(['бегать', 'учить испанский']);
     await expect(page.locator('[data-act=next]')).toHaveText('Другая привычка');
     await expect(page.locator('button[data-act=next]', { hasText: 'Начать следующую привычку' })).toHaveCount(0);
@@ -1017,7 +1035,7 @@ test.describe('Одна привычка · start over and erase everything @e2e
     const p = await openAt(page, noonOf(day(1, 6)), { state: { h: habit(Array(5).fill('d'), { start: day(1, 1), design: 'camellia', color: 'sage' }) } });
     await p.act('edit').click();
     await page.locator('[data-rs]').click();
-    await expect(page.locator('#rsQ')).toHaveText('Начать эту привычку заново с окна 1? Пройденные окна сохранятся в «Мои привычки».');
+    await expect(page.locator('#rsQ')).toHaveText('Начать эту привычку заново с окна 1? Пройденные окна сохранятся в разделе «Мои привычки».'); // 809a919
     await expect(page.locator('[data-rs-yes]')).toHaveText('Да, начать заново');
     await expect(page.locator('[data-rs-yes]')).toBeFocused();
     await page.locator('[data-rs-no]').click();
@@ -1039,7 +1057,7 @@ test.describe('Одна привычка · start over and erase everything @e2e
     expect(st.past).toHaveLength(1);
     expect(st.past[0].w).toHaveLength(6);
     const item = page.locator('#past [data-pi]');
-    await expect(item).toContainText('остановлено на окне 6');
+    await expect(item.locator('.dt').last()).toHaveText('Остановлено на окне 6'); // capitalised in 809a919
     await expect(item.locator('svg')).toHaveCount(1);
   });
 

@@ -77,6 +77,18 @@ export const KNOWN_BUGS = {
     title: '«Итоги» and «Год с собой»: yesterday’s window has no › to today’s window until today’s is opened',
     where: 'stand+prod',
   },
+  'Б-48': {
+    title: '«Одна привычка»: the «Изменить привычку» sheet traps Tab among its buttons only, its two fields cannot be reached again',
+    where: 'stand',
+  },
+  'П-4': {
+    title: '«Одна привычка»: a check-in label wraps as «По / минимуму», «Не / вышло» on a narrow screen (hanging short word)',
+    where: 'stand',
+  },
+  'Б-49': {
+    title: '«Офлайн-субботы»: opened again half-way through the logbook, it starts again from the first question (answers kept)',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

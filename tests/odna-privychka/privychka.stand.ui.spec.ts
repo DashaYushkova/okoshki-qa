@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
@@ -266,7 +266,7 @@ test.describe('Одна привычка · fonts @ui', () => {
   test('start form: Cormorant Garamond — heading 300, text 400, labels, design cards and «Начать» 600', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
     expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
-    for (const sel of ['.lead', 'input#q1']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 400');
+    for (const sel of ['.lead', 'textarea#q1']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 400');
     for (const sel of ['label.f', '.dz', 'form[data-form=setup] .btn']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
   });
 
@@ -380,26 +380,36 @@ test.describe('Одна привычка · fonts @ui', () => {
   });
 });
 
-/** Check-in buttons fit (site 77f8c6e): RU on one line from 320 px, EN on one line at 390 px. */
+/**
+ * Check-in buttons (site 035c56e, Dasha 10 Dec 2026, 14:01: «По минимуму» was pressed against the edges): each button is
+ * as wide as its label plus 8 px a side; on a narrow screen a two-word label wraps inside its button. The text never
+ * leaves its button and keeps 5 px from its edges at 320 px, 8 px from 360 px; camellia and crystal keep RU on one line
+ * from 360 px.
+ */
 test.describe('Одна привычка · check-in buttons @ui', () => {
-  const lines = (page: import('@playwright/test').Page) =>
-    page.locator('.marks button').evaluateAll((bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
+  const measure = (page: import('@playwright/test').Page) =>
+    page.locator('.marks button').evaluateAll((bs) => bs.map((b) => {
+      const r = document.createRange(); r.selectNodeContents(b);
+      const rects = [...r.getClientRects()], box = b.getBoundingClientRect();
+      const left = Math.min(...rects.map((x) => x.left)), right = Math.max(...rects.map((x) => x.right));
+      return { label: b.textContent!.trim(), lines: new Set(rects.map((x) => Math.round(x.top))).size, gap: Math.round(Math.min(left - box.left, box.right - right)), out: b.scrollWidth > b.clientWidth + 1 };
+    }));
 
-  for (const [lang, widths] of [['ru', [320, 360, 390]], ['en', [390]]] as const)
-    for (const w of widths)
-      test(`${lang.toUpperCase()} at ${w} px: every check-in button on one line`, async ({ page }) => {
-        await page.setViewportSize({ width: w, height: 800 });
-        await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['d'], { start: day(1, 1) }) } });
-        expect(await lines(page)).toEqual([1, 1, 1]);
-      });
-
-  // site 9ab1584: the pixel tamagotchi keeps RU on one line; EN «didn’t happen» may take two
-  for (const w of [320, 360, 390])
-    test(`tamagotchi, RU at ${w} px: every check-in button on one line (9ab1584)`, async ({ page }) => {
-      await page.setViewportSize({ width: w, height: 800 });
-      await openAt(page, noonOf(day(1, 2)), { state: { h: habit(['d'], { start: day(1, 1), design: 'pet' }) } });
-      expect(await lines(page)).toEqual([1, 1, 1]);
-    });
+  for (const design of ['camellia', 'crystal', 'pet'] as const)
+    for (const lang of ['ru', 'en'] as const)
+      for (const w of [320, 360, 390, 430])
+        test(`${design}, ${lang.toUpperCase()} at ${w} px: labels stay inside their buttons with room to spare`, async ({ page }) => {
+          await page.setViewportSize({ width: w, height: 800 });
+          await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['d'], { start: day(1, 1), design }) } });
+          const bs = await measure(page);
+          expect(bs).toHaveLength(3);
+          for (const b of bs) {
+            expect(b.out, `«${b.label}» does not stick out`).toBe(false);
+            expect(b.gap, `«${b.label}»: room between the text and the edge`).toBeGreaterThanOrEqual(w < 360 ? 5 : 8);
+            expect(b.lines, `«${b.label}» takes at most two lines`).toBeLessThanOrEqual(2);
+          }
+          if (lang === 'ru' && w >= 360 && design !== 'pet') expect(bs.map((b) => b.lines), 'RU on one line from 360 px').toEqual([1, 1, 1]);
+        });
 });
 
 // Б-37 was fixed in 31a2b68: short words and numbers are glued with U+00A0, as in the other calendars.
@@ -411,9 +421,14 @@ test.describe('Одна привычка · line wrapping @ui', () => {
       expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
 
-    test(`${lang.toUpperCase()}: a window`, async ({ page }) => {
+    test(`${lang.toUpperCase()}: a window${lang === 'ru' ? ' (П-4: «По / минимуму» and «Не / вышло» on a narrow screen)' : ''}`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 4)), { lang, state: STARTED });
-      expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
+      const found = await hangingAtWidths(page, '#app', TYPO_WIDTHS, o);
+      // П-4: since 035c56e a two-word check-in label may wrap inside its button (data-nonb), leaving «По» or «Не» at the end
+      // of a line; whether that is allowed is Dasha's call. Every other hanging word is an ordinary failure.
+      const p4 = /^\d+px: (По ⏎ минимуму|Не ⏎ вышло)$/;
+      expect(found.filter((x) => !p4.test(x))).toEqual([]);
+      if (lang === 'ru') await expectKnownBug('П-4', () => expect(found.filter((x) => p4.test(x))).toEqual([]));
     });
 
     test(`${lang.toUpperCase()}: before the start`, async ({ page }) => {

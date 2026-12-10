@@ -212,6 +212,34 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await expect(s.app.locator('#ta')).toHaveValue('исправлю потом');
   });
 
+  /**
+   * Б-49 (found 10 Dec 2026 by the upgrade checks; Dasha 20:00: the page opens at the step where the visitor stopped):
+   * opened again half-way through the logbook, the page keeps every answer, the half-typed one too, but starts the
+   * logbook again from its first question.
+   */
+  test('opened again half-way through the logbook, it goes on from the question where it stopped (Б-49)', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await flyAndLand(s);
+    for (const t of ['один', 'два', 'три']) { await s.app.locator('#ta').fill(t); await s.button('Дальше').click(); }
+    await expect(s.app.locator('.dots i.on')).toHaveCount(4);
+    const label = await s.app.locator('.lbl').textContent();
+    await s.app.locator('#ta').fill('четыре, недописано');
+    await page.waitForTimeout(500);
+    await s.reload();
+    await s.button(/Поднять шторку/).click();
+    await expect(s.app.locator('#ta')).toBeVisible();
+    await expectKnownBug('Б-49', async () => {
+      await expect(s.app.locator('.dots i.on'), 'the same question').toHaveCount(4, { timeout: 1500 });
+      await expect(s.app.locator('.lbl')).toHaveText(label!, { timeout: 1500 });
+    });
+    for (const t of ['один', 'два', 'три']) {
+      if ((await s.app.locator('.dots i.on').count()) >= 4) break;
+      await expect(s.app.locator('#ta'), 'the answers so far are kept').toHaveValue(t);
+      await s.button('Дальше').click();
+    }
+    await expect(s.app.locator('#ta'), 'the half-typed answer is kept').toHaveValue('четыре, недописано');
+  });
+
   for (const [lang, next, envelope, save] of [['ru', 'Дальше', 'Достать конверт', 'Записать в журнал'], ['en', 'Next', 'Take out the envelope', 'Save to logbook']] as const)
     test(`${lang.toUpperCase()}: the buttons under a finished flight hold their labels${lang === 'ru' ? ' (Б-46 at 320 px)' : ''}`, async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday, { lang });

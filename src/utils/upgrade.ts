@@ -12,11 +12,14 @@ import { BASE_URL } from '../config/env';
  * «The released code» of a calendar is its stand at the stand commit the last release names: the last site commit that
  * changed `<calendar>/index.html` says «… (stand 7e448fd)»; without that note, the stand at the release commit itself.
  * The stand page of that commit is served in place of the current one (one document only, everything else is live),
- * so the content stays placeholders and the storage is the stand's own (`test:` keys). The site is only read: from the
+ * so the content stays placeholders and the storage is the stand's own (`test:` keys). A calendar with no release yet
+ * («Одна привычка») is checked against its stand before the last change to it. The site is only read: from the
  * local copy when the tests run against it, otherwise through the GitHub API.
  */
-export type Calendar = 'god-s-soboy' | 'slovo-dnya' | 'subboty' | 'itogi';
-export type Released = { release: string; stand: string; html: string };
+export type Calendar = 'god-s-soboy' | 'slovo-dnya' | 'subboty' | 'itogi' | 'odna-privychka';
+/** `mode`: 'release' = the stand the last release of the calendar names; 'previous' = a calendar not released yet
+ *  («Одна привычка»): its stand before the last change to it, so every change is checked against the one before. */
+export type Released = { release: string; stand: string; html: string; mode: 'release' | 'previous' };
 
 const SITE_REPO = 'okoshki/okoshki.github.io';
 const SITE_DIR = resolve(process.env.SITE_DIR ?? '../okoshki.github.io');
@@ -28,8 +31,13 @@ const standOf = (release: string, message: string) => /\(stand ([0-9a-f]{7,40})\
 async function fromGit(cal: Calendar): Promise<Released> {
   const git = (...a: string[]) => execFileSync('git', ['-C', SITE_DIR, ...a], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const [release, ...msg] = git('log', '-1', '--format=%H%n%B', '--', `${cal}/index.html`).split('\n');
+  if (!release) {
+    const prev = git('log', '-2', '--format=%H', '--', `test/${cal}/index.html`).trim().split('\n')[1];
+    if (!prev) throw new Error(`${cal} has neither a release nor an earlier stand to compare with`);
+    return { release: '', stand: prev.slice(0, 12), html: git('show', `${prev}:test/${cal}/index.html`), mode: 'previous' };
+  }
   const stand = standOf(release, msg.join('\n'));
-  return { release: release.slice(0, 12), stand: stand.slice(0, 12), html: git('show', `${stand}:test/${cal}/index.html`) };
+  return { release: release.slice(0, 12), stand: stand.slice(0, 12), html: git('show', `${stand}:test/${cal}/index.html`), mode: 'release' };
 }
 
 async function fromApi(cal: Calendar): Promise<Released> {
@@ -40,10 +48,18 @@ async function fromApi(cal: Calendar): Promise<Released> {
   const r = await fetch(`${api}/commits?path=${cal}/index.html&sha=${ref}&per_page=1`, { headers: { ...headers, Accept: 'application/vnd.github+json' } });
   if (!r.ok) throw new Error(`the last release of ${cal} could not be found (GitHub API ${r.status})`);
   const [c] = (await r.json()) as { sha: string; commit: { message: string } }[];
-  const stand = standOf(c.sha, c.commit.message);
+  let stand: string, mode: Released['mode'] = 'release';
+  if (c) stand = standOf(c.sha, c.commit.message);
+  else {
+    const s = await fetch(`${api}/commits?path=test/${cal}/index.html&sha=${ref}&per_page=2`, { headers: { ...headers, Accept: 'application/vnd.github+json' } });
+    if (!s.ok) throw new Error(`the earlier stands of ${cal} could not be listed (GitHub API ${s.status})`);
+    const prev = ((await s.json()) as { sha: string }[])[1];
+    if (!prev) throw new Error(`${cal} has neither a release nor an earlier stand to compare with`);
+    stand = prev.sha; mode = 'previous';
+  }
   const f = await fetch(`${api}/contents/test/${cal}/index.html?ref=${stand}`, { headers: { ...headers, Accept: 'application/vnd.github.raw' } });
-  if (!f.ok) throw new Error(`the stand ${stand.slice(0, 7)} released as ${cal} could not be read (GitHub API ${f.status})`);
-  return { release: c.sha.slice(0, 12), stand: stand.slice(0, 12), html: await f.text() };
+  if (!f.ok) throw new Error(`the stand ${stand.slice(0, 7)} of ${cal} could not be read (GitHub API ${f.status})`);
+  return { release: c ? c.sha.slice(0, 12) : '', stand: stand.slice(0, 12), html: await f.text(), mode };
 }
 
 /** The stand page of the version of `cal` that is in production now. Never print `html` (for «Итоги» it holds the questions). */

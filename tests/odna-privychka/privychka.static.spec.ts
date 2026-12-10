@@ -17,9 +17,10 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     const html = await get(request, BASE);
     expect(meta(html, 'robots')).toMatch(/noindex/);
     expect(htmlLang(html)).toBe('ru');
-    expect(link(html, 'manifest')).toBe('manifest.webmanifest');
-    await expectManifest(request, `${BASE_URL}${BASE}manifest.webmanifest`);
-    await expectManifest(request, `${BASE_URL}${BASE}manifest-en.webmanifest`);
+    // site e015654: before a design is chosen the page shows the aqua tamagotchi; the camellia keeps the plain names
+    expect(link(html, 'manifest')).toBe('manifest-pet-aqua.webmanifest');
+    for (const m of ['manifest', 'manifest-en', ...['pet', 'crystal'].flatMap((d) => (d === 'pet' ? ['aqua', 'pink', 'peach', 'violet'] : ['aqua', 'violet', 'pink', 'silver']).flatMap((c) => [`manifest-${d}-${c}`, `manifest-${d}-${c}-en`]))])
+      await expectManifest(request, `${BASE_URL}${BASE}${m}.webmanifest`);
   });
 
   test('fonts are self-hosted, nothing from Google Fonts or other sites', async ({ request }) => {

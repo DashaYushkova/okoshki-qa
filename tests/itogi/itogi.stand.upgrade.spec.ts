@@ -66,3 +66,29 @@ test.describe('Итоги · answers given in the released version survive the u
     expect(await horizontalOverflow(page), 'nothing sticks out with the book open').toEqual([]);
   });
 });
+
+test.describe('Итоги · a half-answered window 1 stays half-answered after the update @e2e @upgrade', () => {
+  test('only the first field of window 1 filled in: it is kept, the others stay empty, the counters are the same', async ({ page }) => {
+    const back = await serveReleased(page, 'itogi', ROUTES.standItogi);
+    const it = await openItogi(page, at(2026, 12, 10), { path: ROUTES.standItogi });
+    await it.openDoor(1);
+    const fields = page.locator(FIELDS);
+    const n = await fields.count();
+    await fields.first().fill(USER_TEXTS.lines);
+    const typed = await fields.first().inputValue();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#veil.on')).toHaveCount(0);
+    const was = { doors: await doorStates(page), answered: await it.answered.textContent(), opened: await it.opened.textContent() };
+    const before = await standStorage(page);
+
+    await back();
+    await it.reload();
+    expect(lostData(before, await standStorage(page), { 'field 1': typed }), 'nothing answered is lost').toEqual([]);
+    expect(await doorStates(page), 'the same windows are opened and answered').toBe(was.doors);
+    await expect(it.answered).toHaveText(was.answered!);
+    await expect(it.opened).toHaveText(was.opened!);
+    await it.openDoor(1);
+    expect((await fields.first().inputValue()) === typed, 'field 1 shows the answer as it was given').toBe(true);
+    for (let i = 1; i < n; i++) expect(await fields.nth(i).inputValue(), `field ${i + 1} is still empty`).toBe('');
+  });
+});

@@ -91,3 +91,91 @@ test.describe('Офлайн-субботы · data entered in the released versi
     await expectKnownBug('Б-45', () => expect(b45, 'a long word without spaces wraps in the logbook and the baggage').toEqual([]));
   });
 });
+
+/**
+ * The same step after an update (Dasha, 10 Dec 2026, 20:00): a visitor who stopped half-way finds the page where they
+ * left it. «The same step» is what the released version itself shows when it is opened again: the buttons on offer,
+ * the logbook question, its progress dots, a half-typed answer and the open tab.
+ */
+test.describe('Офлайн-субботы · after an update the page is at the same step @e2e @upgrade', () => {
+  test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+  type S = Awaited<ReturnType<typeof openStarted>>;
+  const stepOf = async (s: S) => {
+    await expect(s.app).not.toBeEmpty();
+    await s.page.waitForTimeout(400); // let a raised shade or a new question settle
+    return s.app.evaluate((app) => {
+      const shown = (e: Element) => !!(e as HTMLElement).offsetParent || getComputedStyle(e).position === 'fixed';
+      const pass = [...app.querySelectorAll('*')].find((e) => e.childElementCount === 0 && e.textContent!.trim() === 'Багаж' && shown(e));
+      return {
+        buttons: [...app.querySelectorAll('button')].filter(shown).map((b) => b.textContent!.replace(/\s+/g, ' ').trim()).filter((t) => /^(Взлёт|Посадка|Поднять шторку|Дальше|Назад|Достать конверт|Записать в журнал)/.test(t)),
+        label: app.querySelector('.lbl')?.textContent ?? null,
+        dots: app.querySelectorAll('.dots i.on').length,
+        answer: (app.querySelector('#ta') as HTMLTextAreaElement | null)?.value ?? null,
+        tab: [...app.querySelectorAll('[role=tab][aria-selected=true]')].map((t) => t.textContent),
+        bag: pass?.parentElement?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+      };
+    });
+  };
+  const annotate = async (info: import('@playwright/test').TestInfo) => {
+    const { release, stand } = await releasedStand('subboty');
+    info.annotations.push({ type: 'released', description: `site ${release.slice(0, 7)}, stand ${stand.slice(0, 7)}` });
+  };
+
+  test('in flight: taken off with baggage, not landed yet', async ({ page }, info) => {
+    await annotate(info);
+    const back = await serveReleased(page, 'subboty', ROUTES.standSubboty);
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    const box = s.app.getByRole('textbox', { name: 'Сдать в багаж' });
+    await box.fill(USER_TEXTS.short);
+    await s.button('Сдать').click();
+    await s.addHours(1);
+    await s.reload();
+    const was = await stepOf(s);
+    expect(was.buttons.some((b) => b.startsWith('Посадка')), 'the released version shows the flight in the air').toBe(true);
+    const before = await standStorage(page);
+
+    await back();
+    await s.reload();
+    expect(lostData(before, await standStorage(page), { bag: USER_TEXTS.short }), 'nothing entered is lost').toEqual([]);
+    expect(await stepOf(s), 'the same step').toEqual(was);
+    await s.button('Посадка').click();
+    await expect(s.button(/Поднять шторку/), 'and the flight lands as it would have').toBeVisible();
+  });
+
+  test('the logbook half filled in: three answers given, the fourth half typed', async ({ page }, info) => {
+    await annotate(info);
+    const back = await serveReleased(page, 'subboty', ROUTES.standSubboty);
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button(/Поднять шторку/).click();
+    const given: Record<string, string> = {};
+    for (const [i, label] of (['short', 'lines', 'symbols'] as const).entries()) {
+      await s.app.locator('#ta').fill(USER_TEXTS[label]);
+      given[`answer ${i + 1}`] = await s.app.locator('#ta').inputValue();
+      await s.button('Дальше').click();
+    }
+    await s.app.locator('#ta').fill(USER_TEXTS.long);
+    // opened again, the page first shows the shade down; raising it goes back into the logbook (at its first question,
+    // with every answer kept: Б-49 in subboty.stand.logbook.spec.ts)
+    const reopen = async () => {
+      await s.reload();
+      const first = await stepOf(s);
+      if (first.buttons.some((b) => b.startsWith('Поднять шторку'))) await s.button(/Поднять шторку/).click();
+      return { first, then: await stepOf(s) };
+    };
+    const was = await reopen();
+    expect(was.then.answer, 'the released version is back in the logbook').not.toBeNull();
+    const before = await standStorage(page);
+
+    await back();
+    const now = await reopen();
+    expect(lostData(before, await standStorage(page), given), 'nothing entered is lost').toEqual([]);
+    expect(now, 'the same step, with the same half-typed answer if the released version kept it').toEqual(was);
+    expect(await unfitText(page, '#app', given), 'everything fits').toEqual([]);
+    expect(await horizontalOverflow(page), 'nothing sticks out').toEqual([]);
+    await expect(s.button('Дальше'), 'and the logbook goes on').toBeVisible();
+  });
+});
