@@ -1,9 +1,9 @@
 {
   "waitsForRelease": [],
-  "site": "6305e5d207c9",
+  "site": "4a075706302d",
   "scope": "affected: tests/hub ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48507806981",
-  "at": "2026-12-10T08:54:41.909Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48512570017",
+  "at": "2026-12-10T09:22:58.698Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
