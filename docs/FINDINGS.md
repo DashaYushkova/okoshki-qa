@@ -7,6 +7,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-47 — «Итоги» and «Год с собой»: no › from yesterday's window to today's until today's is opened** (Dasha,
+  10 Dec 2026, a screen recording of «Итоги»; stand and production). ‹ › lead only to windows already opened, so on the
+  day itself, before today's window is opened, yesterday's window has ‹ only. Expected: › leads on to today's window
+  (it can be opened). Tests: `itogi.window.spec.ts` › «from yesterday's window on to today's (Б-47)» (production and
+  stand, window 1 → 2 on 2 December) and `god.stand.window.spec.ts` › «yesterday's window leads on to today's …».
 - **Б-45 — «Офлайн-субботы»: a long word without spaces runs out of its box** (found 10 Dec 2026 by the new upgrade
   check, stand and production: the same code since fd004b0 «(stand 0ffbbb3)»). A logbook answer, the bonus letter and a
   baggage tag do not break a word longer than the line: it runs past the card and the screen edge, and on a phone the whole

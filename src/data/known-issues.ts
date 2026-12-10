@@ -73,6 +73,10 @@ export const KNOWN_BUGS = {
     title: '«Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px',
     where: 'stand+prod',
   },
+  'Б-47': {
+    title: '«Итоги» and «Год с собой»: yesterday’s window has no › to today’s window until today’s is opened',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;
