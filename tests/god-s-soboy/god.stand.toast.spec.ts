@@ -1,0 +1,24 @@
+import { test, expect } from '../../src/fixtures/test';
+import { openStand } from './helpers';
+
+/**
+ * The «locked» message (site 17eeb75, stand only; Dasha's phone screenshot of 10 Dec 2026, 00:39): it sits in the middle
+ * of the screen and may use the full width up to 440 px, instead of half the screen with empty space on the right.
+ */
+test.describe('Год с собой · the locked message layout (stand) @ui', () => {
+  for (const [w, lang] of [[320, 'ru'], [390, 'ru'], [390, 'en'], [1280, 'ru']] as const)
+    test(`${w} px, ${lang.toUpperCase()}: the message about a locked month is centred and uses the width`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 800 });
+      const god = await openStand(page, 15, { lang });
+      await god.clickLockedMonth(2);
+      await expect(god.toast).toHaveClass(/\bon\b/);
+      const box = await god.toast.evaluate((t) => {
+        const r = t.getBoundingClientRect();
+        return { left: r.left, right: innerWidth - r.right, width: r.width, align: getComputedStyle(t).textAlign };
+      });
+      expect(Math.abs(box.left - box.right), 'same margin on both sides').toBeLessThanOrEqual(1);
+      expect(box.width, 'as wide as the screen allows (up to 440 px)').toBeGreaterThanOrEqual(Math.min(w - 32, 440) - 1);
+      expect(box.width).toBeLessThanOrEqual(440.5);
+      expect(box.align).toBe('center');
+    });
+});

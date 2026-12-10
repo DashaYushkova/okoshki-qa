@@ -375,3 +375,23 @@ for (const t of TARGETS) {
       });
   });
 }
+
+/**
+ * «Скоро», the «Одна привычка» card (site 809a919, stand only; text chosen by Dasha on 10 Dec 2026, 00:21–00:35): the last
+ * sentence names the book it builds on. The real hub keeps the old sentence until the release.
+ */
+test.describe('Stands hub /test/ · the «Одна привычка» card names its book (809a919) @ui', () => {
+  const stand = TARGETS.find((x) => x.env === 'stand')!;
+  test('RU', async ({ page }) => {
+    await openOn(page, stand, '2027-01-02');
+    await expect(page.locator('p[data-t=hbP]')).toContainText('В основе — идеи книги Джеймса Клира «Атомные привычки». Пересказ наш, задания тоже, плюс пара сюрпризов по пути.');
+    await expect(page.locator('p[data-t=hbP]')).not.toContainText('С опорой на «Атомные привычки» и не только.');
+  });
+  test('EN, the title in italics', async ({ page }) => {
+    await openOn(page, stand, '2027-01-02', {}, 'en');
+    const p = page.locator('p[data-t=hbP]');
+    await expect(p).toContainText('Built on the ideas in James Clear’s Atomic Habits. Retold in our words, with tasks of our own and a few surprises along the way.');
+    await expect(p.locator('i')).toHaveText('Atomic Habits');
+    await expect(p).not.toContainText('Based on “Atomic Habits” and more.');
+  });
+});

@@ -61,6 +61,14 @@ const tested = (process.env.TESTED || '').trim().split(/\s+/).filter(Boolean).ma
 const partial = tested.length > 0 && !tested.includes('all');
 let base = null;
 try { if (process.env.BASE_VERDICT) base = JSON.parse(readFileSync(process.env.BASE_VERDICT, 'utf8')); } catch { base = null; }
+// paused suites (PAUSED_SUITES in playwright.config.ts) do not run, so what was red in them is not carried over either:
+// otherwise one old red run of a paused suite would keep every later stand verdict red
+let paused = [];
+try {
+  const cfg = readFileSync(new URL('../playwright.config.ts', import.meta.url), 'utf8');
+  const m = /PAUSED_SUITES\s*=\s*\[([^\]]*)\]/.exec(cfg);
+  paused = m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
+} catch { paused = []; }
 if (partial && base) {
   for (const e of ['stand', 'prod']) {
     const b = base[e];
@@ -70,6 +78,7 @@ if (partial && base) {
     if (b.redSuites) {
       for (const [folder, reasons] of Object.entries(b.redSuites)) {
         if (tested.includes(folder)) continue; // tested again now: this run's result stands
+        if (paused.includes(folder)) continue; // paused: not tested now, not carried over
         for (const r of reasons) { redAdd(o, folder, r); if (r !== 'failed') o.knownUnapproved.add(r); }
         o.carried.push(`${NAMES[folder] ?? folder}${from}: ${reasons.map((r) => (r === 'failed' ? 'упавшие тесты' : r)).join(', ')}`);
       }
