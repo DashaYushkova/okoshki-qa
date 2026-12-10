@@ -79,3 +79,22 @@ test.describe('Hub · visual snapshots @visual', () => {
     });
   }
 });
+
+/** The stands' hub /test/ as pixel snapshots (Dasha, 10 Dec 2026, 19:59): what waits for the next release shows here first. */
+test.describe('Stands hub · visual snapshots @visual', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: at(2026, 12, 10) });
+  });
+  for (const lang of ['ru', 'en'] as const) {
+    test(`first screen · ${lang}`, async ({ page }) => {
+      await new HubPage(page, '/test/').open({ lang });
+      await settle(page);
+      await expect(page).toHaveScreenshot(`stand-hub-first-screen-${lang}.png`);
+    });
+    test(`full page · ${lang}`, async ({ page }) => {
+      await new HubPage(page, '/test/').open({ lang });
+      await settle(page);
+      await expect(page).toHaveScreenshot(`stand-hub-full-${lang}.png`, { fullPage: true });
+    });
+  }
+});
