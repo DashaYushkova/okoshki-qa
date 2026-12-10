@@ -363,29 +363,6 @@ test.describe('Одна привычка · the app icon @pwa', () => {
   });
 });
 
-/** «Поделиться в Телеграме» in the footer (ffd9fbe): the calendar's address and one line about it, nothing from the device. */
-test.describe('Одна привычка · sharing on Telegram @e2e @privacy', () => {
-  for (const lang of ['ru', 'en'] as const)
-    test(`${lang.toUpperCase()}: a plain t.me link after «Как это работает», with no habit, answer or list in it`, async ({ page }) => {
-      const state = { h: { ...habit(['d', 'm'], { start: day(1, 3), name: 'секретная привычка', mini: 'тайный минимум' }) }, later: [{ id: 'l1', t: 'личное на потом' }] };
-      state.h.w[1].a = 'мой ответ';
-      await openAt(page, noonOf(day(1, 5)), { lang, state });
-      const a = page.locator('footer a.chip');
-      await expect(a).toHaveCount(1);
-      await expect(page.locator('footer .fl > :nth-child(2)')).toHaveText(lang === 'ru' ? 'Поделиться в Телеграме' : 'Share on Telegram');
-      await expect(a.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-      await expect(a).toHaveAttribute('target', '_blank');
-      await expect(a).toHaveAttribute('rel', /noopener/);
-      const href = new URL((await a.getAttribute('href'))!);
-      expect(href.origin + href.pathname).toBe('https://t.me/share/url');
-      expect(href.searchParams.get('url')).toBe(`https://okoshki.space/odna-privychka/${lang === 'en' ? '?lang=en' : ''}`);
-      expect(href.searchParams.get('text')).toBe(lang === 'ru'
-        ? '«Одна привычка» — 25 дней на одну привычку: каждое утро послание и маленькое задание, чтобы привычка точно случилась.'
-        : 'One Habit: 25 days, one habit. Every morning, a message and a small task so the habit actually happens.');
-      for (const secret of ['секретн', 'тайный', 'личное', 'мой ответ', 'читать']) expect(decodeURIComponent(href.href)).not.toContain(secret);
-    });
-});
-
 /** The morning reminder read the way a calendar app reads it (ical.js), Dasha 10 Dec 2026. */
 test.describe('Одна привычка · the reminder as a calendar app reads it @e2e', () => {
   test('30 mornings from tomorrow at the chosen time, local time, with an alert', async ({ page }) => {

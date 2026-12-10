@@ -31,6 +31,11 @@ test.describe('Stands hub /test/ @e2e', () => {
     await expect(hub.h1).toBeVisible();
   });
 
+  test('no «Поделиться» on the hub: sharing lives in the calendars (site 69346f7)', async ({ page }) => {
+    await openStandHub(page);
+    await expect(page.locator('[data-sh], a[href*="t.me/share"], #shTg, #shIg, #shMore')).toHaveCount(0);
+  });
+
   test('in English too', async ({ page }) => {
     await openStandHub(page, 'en');
     await expect(page).toHaveTitle('Okoshki · Calendars for reflection · test');
