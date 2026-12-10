@@ -1,47 +1,64 @@
 {
   "waitsForRelease": [
-    "Год с собой: applyLang",
-    "Главная: applyLang",
-    "Слово дня: applyLang, bindCopy, pageHTML, updHint",
-    "Офлайн-субботы: cover, settings"
+    "Год с собой: applyLang, shAddress (new), shCopy (new), shFlash (new), shIg (new), shLabels (new), shMore (new), shPrep (new), shSave (new)",
+    "Главная: statusText",
+    "Слово дня: applyLang, bindCopy, bindDrag, render, toggleFav, updHint, prepStory (new), saveBlob (new), storyPNG (new), svgImg (new), updShare (new), updFavCount (removed)",
+    "Офлайн-субботы: boardTab, cover, ics, render, settings, ovalPath (new), passStory (new), shAddress (new), shCopy (new), shFlash (new), shIg (new), shLabels (new), shMore (new), shPrep (new), shSave (new)"
   ],
-  "site": "ffd9fbeabb6a",
-  "scope": "affected: tests/god-s-soboy tests/hub tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48527225660",
-  "at": "2026-12-10T11:18:11.877Z",
+  "site": "e8a00871419c",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48622243771",
+  "at": "2026-12-10T22:20:58.964Z",
   "stand": {
     "verdict": "red",
-    "failed": 3,
-    "flaky": 1,
+    "failed": 19,
+    "flaky": 9,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [
       "Б-47",
-      "Б-46",
-      "Б-45"
+      "П-4",
+      "П-6"
     ],
     "redSuites": {
       "god-s-soboy": [
         "failed",
         "Б-47"
       ],
+      "hub": [
+        "failed"
+      ],
+      "itogi": [
+        "Б-47"
+      ],
+      "odna-privychka": [
+        "П-4",
+        "failed"
+      ],
       "slovo-dnya": [
+        "П-6",
         "failed"
       ],
       "subboty": [
-        "Б-46",
-        "failed",
-        "Б-45"
+        "failed"
       ]
     },
     "carried": []
   },
   "prod": {
-    "verdict": "green",
+    "verdict": "red",
     "failed": 0,
-    "flaky": 0,
-    "knownBugsApproved": [],
-    "knownBugsNotApproved": [],
-    "redSuites": {},
+    "flaky": 1,
+    "knownBugsApproved": [
+      "П-2"
+    ],
+    "knownBugsNotApproved": [
+      "Б-47"
+    ],
+    "redSuites": {
+      "itogi": [
+        "Б-47"
+      ]
+    },
     "carried": []
   }
 }
