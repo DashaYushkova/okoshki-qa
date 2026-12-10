@@ -1,4 +1,6 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { captureDownload } from '../../src/utils/files';
+import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { addDays, day, DAY_KEY, fresh, habit, KEY, noonOf, openAt, startHabit, type Design, type Habit } from './helpers';
 
 /**
@@ -382,4 +384,22 @@ test.describe('Одна привычка · sharing on Telegram @e2e @privacy', 
         : 'One Habit: 25 days, one habit. Every morning, a message and a small task so the habit actually happens.');
       for (const secret of ['секретн', 'тайный', 'личное', 'мой ответ', 'читать']) expect(decodeURIComponent(href.href)).not.toContain(secret);
     });
+});
+
+/** The morning reminder read the way a calendar app reads it (ical.js), Dasha 10 Dec 2026. */
+test.describe('Одна привычка · the reminder as a calendar app reads it @e2e', () => {
+  test('30 mornings from tomorrow at the chosen time, local time, with an alert', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 5)), { state: { h: habit([], { start: day(1, 5) }) } });
+    await page.locator('#remT').fill('07:30');
+    const { text } = await captureDownload(page, () => page.locator('button[data-act=rem]').click());
+    const ics = readIcs(text, 40);
+    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Одна привычка: утреннее окно' }));
+    expect(ics.uid).toMatch(/@okoshki\.space$/);
+    expect(ics.next).toHaveLength(30);
+    expect(ics.next[0]).toBe('2027-01-06T07:30:00');
+    expect(ics.next.at(-1)).toBe('2027-02-04T07:30:00');
+    expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Одна привычка' });
+    // Б-50: the file does not end with CRLF
+    await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
+  });
 });

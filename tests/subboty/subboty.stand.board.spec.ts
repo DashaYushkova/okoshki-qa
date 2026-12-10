@@ -1,4 +1,5 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage } from '../../src/utils/storage';
 import { landedFlights, openStand, openStarted, T } from './helpers';
@@ -272,6 +273,22 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       expect(field(text, 'RRULE')).toBe('FREQ=WEEKLY;BYDAY=SA;UNTIL=20271226T000000');
       expect(field(text, 'SUMMARY')).toBe('Бортовой журнал: как прошла офлайн-суббота?');
       expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    });
+
+    // read the way a calendar app reads it (ical.js), Dasha 10 Dec 2026: do reminders really get into the calendar?
+    test('a calendar app reads one event on each of the 52 Saturdays of 2027 at 20:00, with an alert', async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday);
+      await s.tab('Табло').click();
+      const { text } = await captureDownload(page, () => s.button('Скачать напоминание').click());
+      const ics = readIcs(text, 60);
+      expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true }));
+      expect(ics.uid).toMatch(/@okoshki\.space$/);
+      expect(ics.next).toHaveLength(52);
+      expect(ics.next.slice(0, 2)).toEqual(['2027-01-02T20:00:00', '2027-01-09T20:00:00']);
+      expect(ics.next.at(-1)).toBe('2027-12-25T20:00:00');
+      expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Офлайн-субботы' });
+      // Б-50: the long SUMMARY line is not folded at 75 octets and the file does not end with CRLF
+      await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
     });
 
     test('remembers a custom time', async ({ page }) => {

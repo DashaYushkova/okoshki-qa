@@ -1,4 +1,5 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { captureDownload } from '../../src/utils/files';
 import { openStand } from './helpers';
 
@@ -66,5 +67,22 @@ test.describe('Год с собой · daily reminder (.ics) @e2e', () => {
     const b = await captureDownload(page, () => god.reminder.click());
     expect(field(a.text, 'UID')).not.toBe(field(b.text, 'UID'));
     expect(field(a.text, 'UID')).toMatch(/@okoshki\.space$/);
+  });
+});
+
+/** Read the way a calendar app reads it (ical.js), Dasha 10 Dec 2026: do reminders really get into the calendar? */
+test.describe('Год с собой · the reminder as a calendar app reads it @e2e', () => {
+  test('one event every day at the chosen time, local time, with an alert at that minute', async ({ page }) => {
+    const god = await openStand(page, 5);
+    const { text } = await captureDownload(page, () => god.reminder.click());
+    const ics = readIcs(text, 3);
+    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Год с собой: окно дня' }));
+    expect(ics.prodid).toBeTruthy();
+    expect(ics.uid).toMatch(/@okoshki\.space$/);
+    expect(ics.url).toMatch(/\/god-s-soboy\/$/);
+    expect(ics.next).toEqual(['2027-01-05T21:00:00', '2027-01-06T21:00:00', '2027-01-07T21:00:00']);
+    expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Год с собой' });
+    // Б-50: the long DESCRIPTION line is not folded at 75 octets
+    await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
   });
 });

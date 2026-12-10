@@ -89,6 +89,10 @@ export const KNOWN_BUGS = {
     title: '«Офлайн-субботы»: opened again half-way through the logbook, it starts again from the first question (answers kept)',
     where: 'stand+prod',
   },
+  'Б-50': {
+    title: 'Reminder files: long lines are not folded at 75 octets (A Year With Yourself, Saturdays), no CRLF after the last line (Saturdays, One Habit)',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

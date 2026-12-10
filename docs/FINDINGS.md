@@ -7,6 +7,9 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-50 — reminder files bend two line rules of RFC 5545** (10 Dec 2026, stand and production): lines over 75 octets
+  are not folded (A Year With Yourself DESCRIPTION 93, Saturdays SUMMARY 87) and the Saturdays and One Habit files do
+  not end with CRLF. ical.js reads all three; strict calendar apps may not. Tests: «… as a calendar app reads it».
 - **Б-49 — «Офлайн-субботы»: a logbook opened again half-way starts from its first question** (10 Dec 2026, stand and
   production; found by the same-step upgrade check). Every answer, the half-typed one too, is kept; only the place is
   lost. Test: `subboty.stand.logbook.spec.ts` › «opened again half-way through the logbook … (Б-49)».
