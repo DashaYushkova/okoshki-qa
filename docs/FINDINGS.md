@@ -7,6 +7,14 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-49 — «Офлайн-субботы»: a logbook opened again half-way starts from its first question** (10 Dec 2026, stand and
+  production; found by the same-step upgrade check). Every answer, the half-typed one too, is kept; only the place is
+  lost. Test: `subboty.stand.logbook.spec.ts` › «opened again half-way through the logbook … (Б-49)».
+- **Б-48 — «Одна привычка»: the «Изменить привычку» sheet traps Tab among its three buttons** (10 Dec 2026, stand,
+  since f9e8a7d made the fields textareas): Tab never comes back to the fields, Shift+Tab from the first field lands on
+  «Отмена». Test: `privychka.stand.flow.spec.ts` › «Tab and Shift+Tab stay inside the sheet … (Б-48)».
+- **П-4 — «Одна привычка»: «По / минимуму», «Не / вышло»** on a narrow screen (035c56e, data-nonb on purpose);
+  waits for Dasha. Test: `privychka.stand.ui.spec.ts` › «RU: a window (П-4 …)».
 - **Б-47 — «Итоги» and «Год с собой»: no › from yesterday's window to today's until today's is opened** (Dasha,
   10 Dec 2026, a screen recording of «Итоги»; stand and production). ‹ › lead only to windows already opened, so on the
   day itself, before today's window is opened, yesterday's window has ‹ only. Expected: › leads on to today's window
