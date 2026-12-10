@@ -1,11 +1,9 @@
 {
-  "waitsForRelease": [
-    "Слово дня: updHint"
-  ],
-  "site": "2ebd0f87a6ab",
-  "scope": "affected: tests/slovo-dnya ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48491851885",
-  "at": "2026-12-10T07:14:42.219Z",
+  "waitsForRelease": [],
+  "site": "33cd3eaed35b",
+  "scope": "affected: tests/hub ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48501221384",
+  "at": "2026-12-10T08:10:45.044Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
