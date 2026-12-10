@@ -23,7 +23,6 @@ export class SlovoPage extends BasePage {
 
   readonly back = this.page.locator('#back');
   readonly favs = this.page.locator('#favs');
-  readonly favCount = this.page.locator('#favn');
   readonly sound = this.page.locator('#snd');
   readonly style = this.page.locator('#thm');
   readonly home = this.page.locator('#home');
@@ -99,5 +98,23 @@ export class SlovoPage extends BasePage {
       const k = Object.keys(ls).find((x) => /slovo-2027-idx$/.test(x));
       return k ? JSON.parse(ls[k]) : null;
     });
+  }
+
+  /**
+   * How many sheets are in favourites, read where a visitor sees them: the favourites sheet (since site e801059 the
+   * heart has no counter, #favn is gone). Opens the sheet if it is closed and closes it again.
+   */
+  async favNumber(): Promise<number> {
+    const wasOpen = await this.favSheet.evaluate((e) => e.classList.contains('on'));
+    if (!wasOpen) {
+      await this.favs.click();
+      await expect(this.favSheet).toHaveClass(/\bon\b/);
+    }
+    const n = await this.favMinis.count();
+    if (!wasOpen) {
+      await this.favClose.click();
+      await expect(this.favSheet).not.toHaveClass(/\bon\b/);
+    }
+    return n;
   }
 }

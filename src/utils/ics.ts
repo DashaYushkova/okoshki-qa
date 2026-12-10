@@ -63,3 +63,7 @@ export function icsLineProblems(text: string): string[] {
   }
   return out;
 }
+
+/** Lines folded at 75 octets (RFC 5545 §3.1: CRLF + one space or tab) joined back, the way a calendar app reads them. */
+export const unfold = (text: string) => text.replace(/\r\n[ \t]/g, '');
+

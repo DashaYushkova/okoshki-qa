@@ -1,10 +1,10 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
-import { icsLineProblems, readIcs } from '../../src/utils/ics';
+import { test, expect } from '../../src/fixtures/test';
+import { icsLineProblems, readIcs, unfold } from '../../src/utils/ics';
 import { captureDownload } from '../../src/utils/files';
 import { openStand } from './helpers';
 
-/** The daily reminder is an .ics file for the phone or desktop calendar. */
-const field = (ics: string, name: string) => new RegExp(`^${name}[:;](.*)$`, 'm').exec(ics)?.[1];
+/** The daily reminder is an .ics file for the phone or desktop calendar. Long lines are folded (Б-50), so read them unfolded. */
+const field = (ics: string, name: string) => new RegExp(`^${name}[:;](.*?)\r?$`, 'm').exec(unfold(ics))?.[1];
 
 test.describe('Год с собой · daily reminder (.ics) @e2e', () => {
   test('downloads a valid iCalendar file with a daily repeating event', async ({ page }) => {
@@ -13,7 +13,7 @@ test.describe('Год с собой · daily reminder (.ics) @e2e', () => {
     expect(name).toBe('god-s-soboy-napominanie.ics');
     expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     expect(text.endsWith('END:VCALENDAR\r\n')).toBe(true);
-    expect(text.split('\r\n').filter(Boolean).every((l) => /^[A-Z-]+[:;]/.test(l)), 'every line is a property').toBe(true);
+    expect(unfold(text).split('\r\n').filter(Boolean).every((l) => /^[A-Z-]+[:;]/.test(l)), 'every unfolded line is a property').toBe(true);
     for (const k of ['VERSION', 'PRODID', 'UID', 'DTSTAMP', 'DTSTART', 'DURATION', 'RRULE', 'SUMMARY', 'DESCRIPTION', 'URL']) expect(field(text, k), k).toBeTruthy();
     expect(field(text, 'RRULE')).toBe('FREQ=DAILY');
     expect(field(text, 'DURATION')).toBe('PT10M');
@@ -82,7 +82,7 @@ test.describe('Год с собой · the reminder as a calendar app reads it @
     expect(ics.url).toMatch(/\/god-s-soboy\/$/);
     expect(ics.next).toEqual(['2027-01-05T21:00:00', '2027-01-06T21:00:00', '2027-01-07T21:00:00']);
     expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Год с собой' });
-    // Б-50: the long DESCRIPTION line is not folded at 75 octets
-    await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
+    // Б-50 (fixed on the stand in 030179d): lines folded at 75 octets, CRLF at the end
+    expect(icsLineProblems(text)).toEqual([]);
   });
 });

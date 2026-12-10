@@ -243,7 +243,9 @@ for (const t of TARGETS) {
       })));
       expect(hint.border).toBe(prog.border);
       expect(hint.border).not.toMatch(/^none/);
-      expect(hint.color).not.toBe(prog.color);
+      // site 030179d (stand): the progress block is quieter, in the same muted colour as a hint; italics tell them apart
+      if (t.env === 'prod') expect(hint.color).not.toBe(prog.color);
+      else expect(hint.color).toBe(prog.color);
       expect(hint.style).toBe('italic');
       expect(prog.style).toBe('normal');
     });
@@ -260,7 +262,7 @@ for (const t of TARGETS) {
   test.describe(`${t.title} · 2028 (c2be380) @ui`, () => {
     test('1 January 2028: «Твой 2028:» starts from zero, 2027 is not counted, the chips move on', async ({ page }) => {
       const hub = await openOn(page, t, '2028-01-01', { ...god(20, 20), 'slovo-2027-fav': [] });
-      await expect(hub.chipItogi).toHaveText('Открыто до 31 января');
+      await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'До 10 января' : 'Открыто до 31 января');
       await expect(hub.chipGod).toHaveText('Весь 2028-й год');
       await expect(hub.chipSlovo).toHaveText('2027');
       await expectProgress(hub.mineItogi, 'Твои итоги 2027:', ['открыто 0 окон из 31', 'ждут ответа: 31']);
@@ -269,7 +271,7 @@ for (const t of TARGETS) {
 
     test('…in English', async ({ page }) => {
       const hub = await openOn(page, t, '2028-01-01', {}, 'en');
-      await expect(hub.chipItogi).toHaveText('Open until January 31');
+      await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'Until January 10' : 'Open until January 31');
       await expect(hub.chipGod).toHaveText('All of 2028');
       await expect(hub.chipSlovo).toHaveText('2027');
       await expectProgress(hub.mineGod, 'Your 2028:', ['0 windows opened', '1 waiting for an answer']);
@@ -294,7 +296,11 @@ for (const t of TARGETS) {
       const hub = await openOn(page, t, '2028-06-01', {}); // 1 June 2028
       await expect(hub.chipSlovo).toHaveText('2027');
       await expect(hub.mineSlovo).toBeEmpty();
-      await expect(hub.mineSlovo).toBeHidden();
+      // nothing shows: hidden, or (site 69346f7, cards in a subgrid) an empty row with a transparent line
+      expect(await hub.mineSlovo.evaluate((e) => {
+        const c = getComputedStyle(e);
+        return c.display === 'none' || (c.borderTopColor === 'rgba(0, 0, 0, 0)' && e.getBoundingClientRect().height <= 1);
+      }), 'the empty block shows nothing').toBe(true);
       await expect(hub.mineSlovo).not.toHaveClass(/\bhint\b/);
       await page.locator('#lang button[data-l="en"]').click();
       await expect(hub.chipSlovo).toHaveText('2027');
@@ -315,21 +321,42 @@ for (const t of TARGETS) {
     });
   });
 
-  /** Status chips (site dc776d7, Dasha's texts): the whole cycle, with the edges between years. */
+  /**
+   * Status chips (site dc776d7, Dasha's texts): the whole cycle, with the edges between years. Since site dfe4269
+   * (stand only, Dasha 10 Dec 2026, 20:58) «Итоги» stay open until 10 January: the stand says «До 10 января» and moves
+   * on to «Каждый декабрь» on the 11th; production keeps «Открыто до 31 января» until that release.
+   */
   const START: [string, string] = ['Старт 1 января 2027', 'Starts January 1, 2027'];
   const allOf = (y: number): [string, string] => [`Весь ${y}-й год`, `All of ${y}`];
+  const EVERY_DEC: [string, string] = ['Каждый декабрь', 'Every December'];
+  const JAN: [string, string] = t.env === 'stand' ? ['До 10 января', 'Until January 10'] : ['Открыто до 31 января', 'Open until January 31'];
+  const LATE_JAN: [string, string] = t.env === 'stand' ? EVERY_DEC : JAN;
   const CHIPS: { day: string; itogi: [string, string]; god: [string, string]; slovo: [string, string] }[] = [
-    { day: '2026-11-30', itogi: ['Каждый декабрь', 'Every December'], god: START, slovo: START },
+    { day: '2026-11-30', itogi: EVERY_DEC, god: START, slovo: START },
     { day: '2026-12-01', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
     { day: '2026-12-31', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
-    { day: '2027-01-01', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2027), slovo: allOf(2027) },
-    { day: '2027-01-31', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2027), slovo: allOf(2027) },
-    { day: '2027-02-01', itogi: ['Каждый декабрь', 'Every December'], god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-01-01', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-01-10', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-01-11', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-01-31', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-02-01', itogi: EVERY_DEC, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-12-20', itogi: ['Идёт сейчас', 'Running now'], god: allOf(2027), slovo: allOf(2027) },
-    { day: '2028-01-10', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2028), slovo: ['2027', '2027'] },
-    { day: '2028-06-01', itogi: ['Каждый декабрь', 'Every December'], god: allOf(2028), slovo: ['2027', '2027'] },
-    { day: '2029-01-05', itogi: ['Открыто до 31 января', 'Open until January 31'], god: allOf(2029), slovo: ['2027', '2027'] },
+    { day: '2028-01-10', itogi: JAN, god: allOf(2028), slovo: ['2027', '2027'] },
+    { day: '2028-06-01', itogi: EVERY_DEC, god: allOf(2028), slovo: ['2027', '2027'] },
+    { day: '2029-01-05', itogi: JAN, god: allOf(2029), slovo: ['2027', '2027'] },
   ];
+  test.describe(`${t.title} · «Итоги» in January (dfe4269 on the stand) @e2e`, () => {
+    test('progress until 10 January; from the 11th the stand waits for the next December', async ({ page }) => {
+      const hub = await openOn(page, t, '2027-01-10', itogi(3, 1));
+      await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 3 окна из 31', 'ждут ответа: 30']);
+      await moveTo(page, t, '2027-01-11');
+      if (t.env === 'stand') {
+        await expect(hub.mineItogi).toHaveText('Следующие итоги откроются 1 декабря');
+        await expect(hub.mineItogi).toHaveClass(/\bhint\b/);
+      } else await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 3 окна из 31', 'ждут ответа: 30']);
+    });
+  });
+
   test.describe(`${t.title} · status chips follow the calendar (dc776d7) @e2e`, () => {
     for (const r of CHIPS)
       test(`${r.day}, RU and EN`, async ({ page }) => {

@@ -65,33 +65,17 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-45': {
-    title: '«Офлайн-субботы»: a long word without spaces runs out of its logbook answer and baggage tag',
-    where: 'stand+prod',
-  },
-  'Б-46': {
-    title: '«Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px',
-    where: 'stand+prod',
-  },
   'Б-47': {
     title: '«Итоги» and «Год с собой»: yesterday’s window has no › to today’s window until today’s is opened',
     where: 'stand+prod',
-  },
-  'Б-48': {
-    title: '«Одна привычка»: the «Изменить привычку» sheet traps Tab among its buttons only, its two fields cannot be reached again',
-    where: 'stand',
   },
   'П-4': {
     title: '«Одна привычка»: a check-in label wraps as «По / минимуму», «Не / вышло» on a narrow screen (hanging short word)',
     where: 'stand',
   },
-  'Б-49': {
-    title: '«Офлайн-субботы»: opened again half-way through the logbook, it starts again from the first question (answers kept)',
-    where: 'stand+prod',
-  },
-  'Б-50': {
-    title: 'Reminder files: long lines are not folded at 75 octets (A Year With Yourself, Saturdays), no CRLF after the last line (Saturdays, One Habit)',
-    where: 'stand+prod',
+  'П-6': {
+    title: '«Слово дня», stand: the stand panel covers «Сразу к сегодняшнему листку» on a 320×568 screen',
+    where: 'stand',
   },
 } satisfies Record<string, KnownBug>;
 

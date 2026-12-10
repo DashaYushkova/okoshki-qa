@@ -52,15 +52,16 @@ test.describe('Офлайн-субботы · languages and address @i18n', () =
 
   // Since 8 Dec 2026 (fe6f241) every calendar puts RU / EN first and Она / Он after it; here both sit on the right
   // of the top row, next to «Все календари».
-  test('in the header RU / EN comes first and Она / Он after it, both on the right', async ({ page }) => {
+  // site 69346f7 (Dasha 10 Dec 2026, Saturdays only): «Она / Он» first, then «RU / EN», both on the right
+  test('in the header Она / Он comes first and RU / EN after it, both on the right', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve);
     const gl = s.app.getByRole('group', { name: 'Обращение' }), ll = s.app.getByRole('group', { name: /Язык|Language/ });
     const g = (await gl.boundingBox())!, l = (await ll.boundingBox())!;
-    expect(l.x + l.width).toBeLessThanOrEqual(g.x + 1);
-    expect(g.x - (l.x + l.width), 'the two switches sit next to each other').toBeLessThanOrEqual(24);
+    expect(g.x + g.width).toBeLessThanOrEqual(l.x + 1);
+    expect(l.x - (g.x + g.width), 'the two switches sit next to each other').toBeLessThanOrEqual(24);
     const bar = (await s.app.locator('.top .bar').boundingBox())!;
-    expect(Math.abs(g.x + g.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
-    expect(await ll.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await gl.elementHandle())).toBe(true);
+    expect(Math.abs(l.x + l.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+    expect(await gl.evaluate((a, b) => !!(a.compareDocumentPosition(b!) & Node.DOCUMENT_POSITION_FOLLOWING), await ll.elementHandle())).toBe(true);
   });
 
   test('in English RU / EN is alone at the right end of the top row', async ({ page }) => {

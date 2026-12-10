@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { addDays, ASKS, day, DAY_KEY, DRAFT_WINDOWS, fresh, habit, KEY, noonOf, openAt, sample, startHabit, type Design } from './helpers';
@@ -714,7 +714,7 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
     await startHabit(p);
     await p.act('edit').click();
     await expect(page.locator('#e1')).toBeFocused();
-    const at = () => page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.id || a.textContent!.trim(); });
+    const at = () => page.evaluate(() => { const a = document.activeElement as HTMLElement; return a.id || a.textContent!.replace(/\u00a0/g, ' ').trim(); });
     const inside = () => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
     const forward: string[] = [];
     for (let i = 0; i < 5; i++) {
@@ -726,11 +726,9 @@ test.describe('Одна привычка · editing the habit in a sheet @e2e', 
     await page.keyboard.press('Shift+Tab');
     expect(await inside(), 'Shift+Tab stays in the sheet').toBe(true);
     const back = await at();
-    // Б-48: since the fields became textareas (f9e8a7d) the trap goes round the three buttons only
-    await expectKnownBug('Б-48', () => {
-      expect(forward, 'Tab from the first field').toEqual(['e2', 'Сохранить', 'Отмена', 'Начать заново с окна 1', 'e1']);
-      expect(back, 'Shift+Tab from the first field').toBe('Начать заново с окна 1');
-    });
+    // Б-48 (fixed on the stand in 030179d): the trap counts the two fields too
+    expect(forward, 'Tab from the first field').toEqual(['e2', 'Сохранить', 'Отмена', 'Начать заново с окна 1', 'e1']);
+    expect(back, 'Shift+Tab from the first field').toBe('Начать заново с окна 1');
   });
 
   test('in English: «Edit habit»', async ({ page }) => {
@@ -906,7 +904,7 @@ test.describe('Одна привычка · the habit block under the picture @u
 test.describe('Одна привычка · footer, the last window, «На потом» @e2e', () => {
   test('the footer has three chips with drawn icons: «Как это работает», «Изменить привычку», «Стереть всё» (fdc2272)', async ({ page }) => {
     await openAt(page, noonOf(day(1, 4)), { state: { h: habit(['d', 'm', 'x'], { start: day(1, 1) }) } });
-    const chips = page.locator('footer button.chip');
+    const chips = page.locator('footer button.chip:not([data-sh])') // the share row (1f6a2fa) has chips of its own;
     await expect(chips).toHaveText(['Как это работает', 'Изменить привычку', 'Стереть всё']);
     for (const c of await chips.all()) {
       await expect(c.locator('svg')).toHaveCount(1);

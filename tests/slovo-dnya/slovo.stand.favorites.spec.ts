@@ -12,11 +12,11 @@ test.describe('Слово дня · favourites @e2e', () => {
     const slovo = await openStand(page, 5);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'false');
     await expect(slovo.fav).toHaveAttribute('aria-label', 'В избранное');
-    await expect(slovo.favCount).toBeEmpty();
+    expect(await slovo.favNumber()).toBe(0);
     await slovo.press(slovo.fav);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'true');
     await expect(slovo.fav).toHaveClass(/\bon\b/);
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
     expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toEqual([4]);
   });
 
@@ -25,7 +25,7 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.press(slovo.fav);
     await slovo.press(slovo.fav);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'false');
-    await expect(slovo.favCount).toBeEmpty();
+    expect(await slovo.favNumber()).toBe(0);
     expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toEqual([]);
   });
 
@@ -41,9 +41,9 @@ test.describe('Слово дня · favourites @e2e', () => {
       await slovo.press(slovo.fav);
       await slovo.tearByKey();
     }
-    await expect(slovo.favCount).toHaveText('3');
+    expect(await slovo.favNumber()).toBe(3);
     await slovo.reload();
-    await expect(slovo.favCount).toHaveText('3');
+    expect(await slovo.favNumber()).toBe(3);
     await slovo.press(slovo.back);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'true');
   });
@@ -83,10 +83,10 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.press(slovo.favMinis.first());
     await slovo.press(slovo.unfav);
     await expect(slovo.unfav).toHaveText('Вернуть в избранное');
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toEqual([5]);
     await slovo.press(slovo.unfav);
     await expect(slovo.unfav).toHaveText('Убрать из избранного');
-    await expect(slovo.favCount).toHaveText('2');
+    expect(((await readStorage<number[]>(page, 'slovo-2027-fav', { stand: true })) ?? []).sort()).toEqual([3, 5]);
   });
 
   test('«Убрать» takes the sheet out of the saved favourites, «Вернуть» puts it back in date order', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.press(slovo.viewBack);
     await expect(slovo.favMinis.locator('.md')).toHaveText(['6 января']);
     await page.reload();
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
     expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toEqual([5]);
   });
 
@@ -124,7 +124,7 @@ test.describe('Слово дня · favourites @e2e', () => {
     await slovo.press(slovo.viewBack);
     await slovo.press(slovo.favClose);
     await expect(slovo.fav).toHaveClass(/\bon\b/);
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
   });
 
   test('EN: «Remove from favorites» and «Add back to favorites»', async ({ page }) => {
@@ -174,4 +174,50 @@ test.describe('Слово дня · favourites @e2e', () => {
     await expect(hub.mineSlovo).toHaveClass(/\bhint\b/);
     await expect(hub.mineSlovo).not.toContainText(/В избранном|in your favorites/);
   });
+});
+
+/**
+ * «Избранное» with many sheets (site 69346f7, bug 3 from «Окошки: тестирование сайта»): the head (strip, «Избранное»,
+ * subtitle) stays put, only the sheets scroll (#grid), «Закрыть» is always on screen. Bugs 1 and 2: while the
+ * favourites or a sheet from them are open, the blend layers .photo.film and .photo.warm are hidden.
+ */
+test.describe('Слово дня · a long «Избранное» (69346f7) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const many = { 'slovo-2027-fav': Array.from({ length: 30 }, (_, i) => i) };
+
+  test('only the sheets scroll; the head stays and «Закрыть» stays on screen', async ({ page }) => {
+    const slovo = await openStand(page, 31, { seed: many });
+    await slovo.favs.click();
+    await expect(slovo.favSheet).toHaveClass(/\bon\b/);
+    await expect(slovo.favMinis).toHaveCount(30);
+    await slovo.animationsDone(); // the sheet slides up first
+    const scrolls = await slovo.favGrid.evaluate((g) => [getComputedStyle(g).overflowY, g.scrollHeight > g.clientHeight + 1]);
+    expect(scrolls[0]).toBe('auto');
+    test.skip(!scrolls[1], 'the screen holds all 30 sheets at once');
+    const h3 = slovo.favSheet.locator('h3');
+    const before = (await h3.boundingBox())!.y;
+    await slovo.favGrid.evaluate((g) => { g.scrollTop = g.scrollHeight; });
+    await expect.poll(async () => (await h3.boundingBox())!.y, { message: 'the heading does not move' }).toBe(before);
+    const close = (await slovo.favClose.boundingBox())!;
+    expect(close.y + close.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    await expect(slovo.favMinis.last()).toBeInViewport();
+  });
+
+  for (const theme of ['paper', 'neon'] as const)
+    test(`${theme}: the blend layers hide while «Избранное» or a sheet from it is open`, async ({ page }) => {
+      const slovo = await openStand(page, 5, { seed: { 'slovo-2027-fav': [0, 2, 4], 'slovo-theme': JSON.stringify(theme) } });
+      const layers = () => page.locator('.photo.film, .photo.warm').evaluateAll((ls) => ls.map((l) => getComputedStyle(l).visibility));
+      expect(await layers()).toEqual(['visible', 'visible']);
+      await slovo.favs.click();
+      await expect(slovo.favSheet).toHaveClass(/\bon\b/);
+      expect(await layers()).toEqual(['hidden', 'hidden']);
+      await slovo.animationsDone();
+      await slovo.press(slovo.favMinis.first());
+      await expect(slovo.view).toHaveClass(/\bon\b/);
+      expect(await layers()).toEqual(['hidden', 'hidden']);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(slovo.favSheet).not.toHaveClass(/\bon\b/);
+      await expect.poll(layers).toEqual(['visible', 'visible']);
+    });
 });

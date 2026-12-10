@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { ROUTES } from '../../src/data/routes';
 import { horizontalOverflow } from '../../src/utils/layout';
 import { lostData, releasedStand, serveReleased, standStorage, unfitText, USER_TEXTS } from '../../src/utils/upgrade';
@@ -10,15 +10,9 @@ import { openStarted, T } from './helpers';
  * a reason and the rating) is filled in with the released stand page (src/utils/upgrade.ts says which), then the same
  * browser opens the stand as it is now.
  *
- * Б-45 (found here, 10 Dec 2026, stand and production): a word longer than the line (no spaces, no hyphens) runs out of
- * its logbook answer and of its baggage tag. It is checked once, at the end; every other text has to fit as usual.
+ * Б-45 (found here, 10 Dec 2026; fixed on the stand in 030179d): a word longer than the line (no spaces, no hyphens)
+ * ran out of its logbook answer and of its baggage tag. It is an ordinary check now, like every other text.
  */
-/**
- * While Б-45 is open, a long word widens the whole page on a phone, so every later overflow check would fail on it.
- * Once Б-45 has been measured, these styles stand in for its fix, and the general checks look for anything else.
- * Delete them, and the `addStyleTag` calls, once Б-45 is fixed.
- */
-const B45_STANDIN = { log: '#app .ans, #app .ans * { overflow-wrap: anywhere }', baggage: '#app .ltag, #app .ltag * { overflow-wrap: anywhere; min-width: 0 }' };
 
 test.describe('Офлайн-субботы · data entered in the released version survives the update @e2e @upgrade', () => {
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
@@ -68,27 +62,18 @@ test.describe('Офлайн-субботы · data entered in the released versi
     for (const [label, text] of Object.entries(answers)) await expect(s.app.locator('.ans'), label).toContainText(text.replace(/\s+/g, ' ').trim().slice(0, 40));
     await expect(s.app.locator('.letter.jbonus p')).toContainText(USER_TEXTS.long.slice(0, 40));
     await expect(s.passValue('Багаж')).toHaveText(bagCount!);
-    const unbroken = Object.keys(answers).filter((l) => l.endsWith('(word)'));
-    const fitting = Object.fromEntries(Object.entries(answers).filter(([l]) => !unbroken.includes(l)));
-    expect(await unfitText(page, '#app', { ...fitting, bonus }), 'the logbook fits').toEqual([]);
-    const b45 = await unfitText(page, '#app', Object.fromEntries(unbroken.map((l) => [l, answers[l]])));
-    await page.addStyleTag({ content: B45_STANDIN.log });
+    expect(await unfitText(page, '#app', { ...answers, bonus }), 'the logbook fits (Б-45: a long word too)').toEqual([]);
     expect(await horizontalOverflow(page), 'nothing sticks out on the logbook').toEqual([]);
 
     await s.tab(/Багаж/).click();
     for (const [label, text] of Object.entries(bag)) await expect(s.app.locator('.ltag'), label).toContainText([text]);
-    const { word, ...rest } = bag;
-    expect(await unfitText(page, '#app', rest), 'the baggage fits').toEqual([]);
-    b45.push(...(await unfitText(page, '#app', { 'baggage word': word })));
-    await page.addStyleTag({ content: B45_STANDIN.baggage });
+    expect(await unfitText(page, '#app', bag), 'the baggage fits (Б-45: a long word too)').toEqual([]);
     expect(await horizontalOverflow(page), 'nothing sticks out on the baggage tab').toEqual([]);
 
     await s.tab('Табло').click();
     await expect(s.app.locator('.figs')).toContainText('4,0');
     await expect(s.app.locator('.hb')).toContainText('Было неспокойно');
     expect(await horizontalOverflow(page), 'nothing sticks out on the board').toEqual([]);
-
-    await expectKnownBug('Б-45', () => expect(b45, 'a long word without spaces wraps in the logbook and the baggage').toEqual([]));
   });
 });
 

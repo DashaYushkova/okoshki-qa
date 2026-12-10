@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -43,12 +43,12 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
     // state made through the page itself: seeded keys would come back on reload
     const slovo = await openStand(page, 9);
     await slovo.fav.click();
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
     await page.locator('#sReset').click();
     await expect(now(page)).toHaveText(/^Пт,\s1\sянваря\s2027\s·\s12:00$/);
     expect(String(await readStorage(page, 'slovo-stand-day', { stand: true }))).toMatch(/^2027-01-01T12:00/);
     expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toBeFalsy();
-    await expect(slovo.favCount).toBeEmpty();
+    expect(await slovo.favNumber()).toBe(0);
     await expect(slovo.cover).toBeVisible();
   });
 
@@ -80,6 +80,8 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
 
   // Б-31 (fixed on the stand 8 Dec 2026, site fcc304e): on short screens (a 1280×720 laptop, 320×568) the panel
   // covered the lower edge of «ещё N листков до сегодня · перейти сразу». Paper and Neon (whose hint sits lower).
+  // П-6 (10 Dec 2026): since the share row (504fec2, e801059) the panel covers «Сразу к сегодняшнему листку» on 320×568
+  // again (the code chat: about 27 px, the calendar is at its smallest; no panel on the real site). Dasha decides.
   for (const theme of ['paper', 'neon'] as const)
     test(`the panel covers no control of the calendar, ${theme} (fixed 8 Dec 2026, Б-31)`, async ({ page }) => {
       const covered: string[] = [];
@@ -98,7 +100,8 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
         }
       }
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme === 'neon' ? '#12052a' : '#d9ccbb'); // the style really applied
-      expect(covered).toEqual([]);
+      expect(covered.filter((c) => c !== '320×568 #catch')).toEqual([]);
+      await expectKnownBug('П-6', () => expect(covered, 'the catch-up button on 320×568').toEqual([]));
     });
 
   test('a mouse click on «перейти сразу» works on a 1280×720 laptop (Б-31)', async ({ page }) => {

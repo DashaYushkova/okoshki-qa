@@ -3,6 +3,7 @@ import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env
 import { unscramble } from '../../src/utils/crypto';
 import { htmlLang, link, meta, swConst, swFiles, title, parity, namedFunctions } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
+import { releasedStand } from '../../src/utils/upgrade';
 
 const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
   const res = await request.get(path);
@@ -109,8 +110,11 @@ test('Год с собой: the stand and production run the same code; what wai
     return res.text();
   }));
   const r = parity(prodHtml, standHtml, ['F']);
-  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
-  expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+  // a function the released stand had and the stand has dropped since is a removal waiting for its release (e801059: #favn)
+  const released = namedFunctions((await releasedStand('god-s-soboy')).html);
+  const removed = r.prodOnly.filter((n) => released.has(n));
+  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`), ...removed.map((n) => `${n} (removed)`)].join(', ') || '—' });
+  expect(r.prodOnly.filter((n) => !removed.includes(n)), 'functions production has and the stand does not, and never had').toEqual([]);
 });
 
 test('Год с собой: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity', async ({ request }) => {

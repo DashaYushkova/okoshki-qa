@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { addDays, day, DAY_KEY, fresh, habit, KEY, noonOf, openAt, startHabit, type Design, type Habit } from './helpers';
@@ -376,7 +376,7 @@ test.describe('Одна привычка · the reminder as a calendar app reads
     expect(ics.next[0]).toBe('2027-01-06T07:30:00');
     expect(ics.next.at(-1)).toBe('2027-02-04T07:30:00');
     expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Одна привычка' });
-    // Б-50: the file does not end with CRLF
-    await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
+    // Б-50 (fixed on the stand in 030179d): lines folded at 75 octets, CRLF at the end
+    expect(icsLineProblems(text)).toEqual([]);
   });
 });

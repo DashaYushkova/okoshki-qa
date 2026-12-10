@@ -79,7 +79,7 @@ test.describe('Слово дня · styles and sound @e2e', () => {
     await slovo.chooseTheme('glass');
     await slovo.press(slovo.styleClose);
     expect(await slovo.topIndex()).toBe(2);
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'true');
   });
 

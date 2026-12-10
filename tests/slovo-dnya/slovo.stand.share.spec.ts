@@ -45,6 +45,9 @@ test.describe('Слово дня · «Поделиться» @e2e', () => {
       const ys = await Promise.all([tg(page), ig(page), more(page), page.locator('#back')].map(async (b) => Math.round((await b.boundingBox())!.y)));
       expect(new Set(ys.slice(0, 3)).size, 'the three share buttons sit on one line').toBe(1);
       expect(ys[0], 'below the panel buttons').toBeGreaterThan(ys[3]);
+      // the panel: four round buttons, then the share row (504fec2); no Telegram link on the sheet any more, no counter
+      expect(await page.locator('#back, #favs, #snd, #thm, #shTg, #shIg, #shMore').count()).toBe(7);
+      await expect(page.locator('#stack .page a.tg, #favn, #shr, #shm')).toHaveCount(0);
     });
 
   for (const lang of ['ru', 'en'] as const)

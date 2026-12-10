@@ -30,7 +30,7 @@ test.describe('Слово дня · what was saved in the released version survi
     await slovo.press(slovo.sound);
     await slovo.animationsDone();
     const was = {
-      favs: await slovo.favCount.textContent(),
+      favs: await slovo.favNumber(),
       top: await slovo.topIndex(),
       body: await page.evaluate(() => document.body.className),
       color: await page.locator('meta[name="theme-color"]').getAttribute('content'),
@@ -48,7 +48,7 @@ test.describe('Слово дня · what was saved in the released version survi
     await slovo.reload();
     await slovo.ready();
     expect(lostData(before, await standStorage(page), {}), 'nothing saved is lost').toEqual([]);
-    await expect(slovo.favCount).toHaveText(was.favs!);
+    expect(await slovo.favNumber()).toBe(was.favs);
     expect(await slovo.topIndex(), 'the same sheet is on top').toBe(was.top);
     expect(await page.evaluate(() => document.body.className), 'the same style').toBe(was.body);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', was.color!);

@@ -14,7 +14,9 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
     await expect(slovo.cover.locator('.cy')).toHaveText('2027');
     await expect(slovo.cover.locator('.cs')).toHaveText('365 листков, по одному на каждый день');
     await expect(slovo.cover.locator('.cst')).toHaveText('потяни вниз, чтобы начать');
-    await expect(slovo.hint).toHaveText('потяни обложку вниз, чтобы начать год');
+    // site a8741a9 (Dasha, 19:49): the cover says it itself, so the hint under the buttons is empty and unseen
+    await expect(slovo.hint).toBeEmpty();
+    await expect(slovo.hint).toHaveCSS('opacity', '0');
     await expect(slovo.back).toBeDisabled();
   });
 
@@ -60,12 +62,13 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
     expect(await slovo.topIndex()).toBe(-1);
   });
 
-  test('a tap nudges the sheet and repeats the hint', async ({ page }) => {
+  test('a tap nudges the cover; the hint under it stays empty, the cover says it (a8741a9)', async ({ page }) => {
     const slovo = await openStand(page, 1);
     const box = (await slovo.top.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(slovo.top).toHaveClass(/\bnudge\b/);
-    await expect(slovo.hint).toHaveText('потяни обложку вниз, чтобы начать год');
+    await expect(slovo.cover.locator('.cst')).toHaveText('потяни вниз, чтобы начать');
+    await expect(slovo.hint).toHaveCSS('opacity', '0');
   });
 
   test('today’s sheet cannot be torn before tomorrow', async ({ page }) => {
@@ -167,22 +170,38 @@ test.describe('Слово дня · tearing sheets @e2e', () => {
     });
   });
 
+  /** Since site e801059 the catch-up line is a button «Сразу к сегодняшнему листку» with a » icon, without a count. */
   test.describe('catching up', () => {
-    test('three or more days behind offers to skip ahead', async ({ page }) => {
+    test('three or more days behind offers to skip to today’s sheet', async ({ page }) => {
       const slovo = await openStand(page, 8, { idx: 2 });
       await expect(slovo.catchUp).toHaveClass(/\bon\b/);
-      await expect(slovo.catchUp).toHaveText('ещё 5 листков до сегодня · перейти сразу');
-      await slovo.press(slovo.catchUp);
+      await expect(slovo.catchUp).toHaveText('Сразу к сегодняшнему листку');
+      await expect(slovo.catchUp.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      await expect(slovo.catchUp).toBeVisible();
+      // from the keyboard: on a 320×568 screen the stand's own panel covers the button's lower part (П-6)
+      await slovo.catchUp.focus();
+      await page.keyboard.press('Enter');
       await expect(slovo.date.locator('.n')).toHaveText('8');
       await expect(slovo.catchUp).not.toHaveClass(/\bon\b/);
+      await expect(slovo.catchUp).toBeHidden();
     });
 
-    for (const [behind, text] of [[3, 'ещё 3 листка до сегодня · перейти сразу'], [4, 'ещё 4 листка до сегодня · перейти сразу'], [21, 'ещё 21 листок до сегодня · перейти сразу']] as const) {
-      test(`${behind} behind reads «${text}»`, async ({ page }) => {
+    for (const behind of [3, 4, 21])
+      test(`${behind} behind: the same words, no count`, async ({ page }) => {
         const slovo = await openStand(page, 25, { idx: 24 - behind });
-        await expect(slovo.catchUp).toHaveText(text);
+        await expect(slovo.catchUp).toHaveText('Сразу к сегодняшнему листку');
       });
-    }
+
+    test('it sits on screen, 12 px under the share row, over nothing else', async ({ page }) => {
+      const slovo = await openStand(page, 8, { idx: 2 });
+      const c = (await slovo.catchUp.boundingBox())!, sh = (await page.locator('#shTg').boundingBox())!;
+      const vp = page.viewportSize()!;
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.x + c.width).toBeLessThanOrEqual(vp.width);
+      expect(c.y + c.height, 'above the bottom of the screen').toBeLessThanOrEqual(vp.height);
+      expect(Math.round(c.y - (sh.y + sh.height)), 'gap under the share row').toBeGreaterThanOrEqual(11);
+      expect(Math.round(c.y - (sh.y + sh.height)), 'gap under the share row').toBeLessThanOrEqual(13);
+    });
 
     test('two days behind shows no catch-up button', async ({ page }) => {
       const slovo = await openStand(page, 8, { idx: 5 });

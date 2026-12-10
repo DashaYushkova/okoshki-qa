@@ -28,7 +28,7 @@ test.describe('Слово дня · languages @i18n', () => {
     await expect(slovo.back).toHaveAttribute('aria-label', 'Put the sheet back');
     await expect(slovo.sound).toHaveAttribute('aria-label', 'Sound');
     await expect(slovo.style).toHaveAttribute('aria-label', 'Style');
-    await expect(slovo.favs).toContainText('Favorites');
+    await expect(slovo.favs).toHaveAttribute('aria-label', 'Favorites'); // a heart only since cb75206
     await expect(slovo.home).toHaveAttribute('href', '../?lang=en'); // the stands' hub /test/ (site 38ce5eb)
     await expect(slovo.home).toContainText('All calendars');
     await expect(page.locator('.bind .name')).toContainText('Word of the Day');
@@ -52,12 +52,13 @@ test.describe('Слово дня · languages @i18n', () => {
     const slovo = await openStand(page, 1, { lang: 'en' });
     await expect(slovo.cover.locator('.ck')).toHaveText('tear-off calendar');
     await expect(slovo.cover.locator('.cs')).toHaveText('365 sheets, one for every day');
-    await expect(slovo.hint).toHaveText('pull the cover down to start the year');
+    await expect(slovo.cover.locator('.cst')).toHaveText('pull down to begin');
+    await expect(slovo.hint).toBeEmpty(); // the cover says it itself (a8741a9)
   });
 
   test('the English catch-up button', async ({ page }) => {
     const slovo = await openStand(page, 9, { lang: 'en', idx: 2 });
-    await expect(slovo.catchUp).toHaveText('6 more sheets until today · skip ahead');
+    await expect(slovo.catchUp).toHaveText('Skip to today’s sheet');
   });
 
   test('switching language while favourites are open re-renders them', async ({ page }) => {

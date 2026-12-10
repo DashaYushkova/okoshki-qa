@@ -29,7 +29,9 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await expect(slovo.copy).toHaveAttribute('type', 'button');
     expect(await slovo.top.locator('.top .acts button').evaluateAll((b) => b.map((x) => x.className.split(' ')[0]))).toEqual(['cp', 'fav']);
     const [c, f] = [(await slovo.copy.boundingBox())!, (await slovo.fav.boundingBox())!];
-    expect([Math.round(c.width), Math.round(c.height)]).toEqual([42, 42]);
+    // 42 px, or 34 px wide on a small sheet (02c9307): the same as the heart either way
+    expect([Math.round(c.width), Math.round(c.height)]).toEqual([Math.round(f.width), Math.round(f.height)]);
+    expect(Math.round(c.width)).toBeGreaterThanOrEqual(34);
     expect(c.x + c.width).toBeLessThanOrEqual(f.x + 1);
     expect(Math.abs(c.y - f.y)).toBeLessThan(2);
     const look = (l: typeof slovo.copy) => l.evaluate((b) => { const cs = getComputedStyle(b); return [cs.color, cs.opacity]; });
@@ -105,7 +107,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     expect(await slovo.topIndex()).toBe(2);
     await expect(slovo.date).toHaveText(/^3\s*января/);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'false');
-    await expect(slovo.favCount).toBeEmpty();
+    expect(await slovo.favNumber()).toBe(0);
     expect(await readStorage(page, 'slovo-2027-fav', { stand: true })).toBeNull();
     expect(await clipboard.texts()).toHaveLength(1);
   });
@@ -193,7 +195,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await slovo.animationsDone();
     // measured in one go, so the opening animation of the view cannot move one box between two reads
     const gap = await slovo.viewPage.evaluate((pg) => { const b = pg.querySelector('button.cp')!.getBoundingClientRect(), r = pg.getBoundingClientRect(); return (r.right - b.right) / r.width; });
-    expect(gap).toBeLessThan(0.08);
+    expect(gap).toBeLessThanOrEqual(0.081); // 8 % of the sheet (exactly 8 % on the smaller sheets since 02c9307)
     await slovo.press(cp);
     expect(await clipboard.texts()).toEqual(['Страница 4']);
     await expect(slovo.viewPage.locator('.cpmsg')).toHaveText('Фраза скопирована');

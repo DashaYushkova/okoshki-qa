@@ -245,3 +245,35 @@ test.describe('Офлайн-субботы · guide «Как это работа
     });
   });
 });
+
+/**
+ * Sheets on a computer (site 69346f7, Dasha 10 Dec 2026): from 700 px wide and 560 px high «Как это работает» and the
+ * other sheets open in the middle of the screen; on a phone they come up from the bottom as before. The board's
+ * «Копия ответов и напоминание» card has a small red label for a heading, like «Бортовые журналы».
+ */
+test.describe('Офлайн-субботы · sheets in the middle on a computer, the settings label (69346f7) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const [w, h, where] of [[1280, 800, 'middle'], [700, 560, 'middle'], [390, 844, 'bottom'], [1280, 540, 'bottom']] as const)
+    test(`${w}×${h}: «Как это работает» opens at the ${where}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const s = await openStand(page, T.newYearsEve, { guide: true });
+      await expect(s.guide).toBeVisible();
+      await expect.poll(async () => {
+        const r = (await s.guide.boundingBox())!;
+        return where === 'bottom' ? Math.abs(r.y + r.height - h) <= 1 : Math.abs(r.y + r.height / 2 - h / 2) <= 2;
+      }, { message: `the sheet sits at the ${where}` }).toBe(true);
+    });
+
+  test('«Копия ответов и напоминание» is headed by a small red label, like the logbooks', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    const lbl = s.app.locator('section.card.set > .lbl');
+    await expect(lbl).toHaveText('Копия ответов и напоминание');
+    const logs = s.app.locator('section .lbl', { hasText: 'Бортовые журналы' }).first();
+    const look = (l: typeof lbl) => l.evaluate((e) => { const c = getComputedStyle(e); return [c.fontSize, c.color, c.textTransform, c.fontWeight]; });
+    expect(await look(lbl)).toEqual(await look(logs));
+    await expect(s.app.locator('section.card.set p').first()).toHaveCSS('font-size', '14px');
+    await expect(s.app.locator('section.card.set button[data-act=ics]')).toHaveCSS('font-size', '15px');
+  });
+});

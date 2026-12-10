@@ -56,13 +56,13 @@ test.describe('Stands hub /test/ @e2e', () => {
     await expect(page.locator('#gStand')).toBeVisible();
   });
 
-  test('a strip at the bottom links every stand, Offline Saturdays included', async ({ page }) => {
+  test('a strip at the bottom links every stand, «Итоги» first (site 69346f7)', async ({ page }) => {
     await openStandHub(page);
     const strip = page.getByRole('navigation', { name: 'Тестовые стенды' });
     await expect(strip).toBeVisible();
     await expect(strip.locator('b')).toHaveText('Тестовый стенд');
-    await expect(strip.getByRole('link')).toHaveText(['Год с собой', 'Слово дня', 'Офлайн-субботы', 'Одна привычка', 'Итоги года']);
-    expect(await hrefs(page, '#tStand a')).toEqual(['/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/odna-privychka/', '/test/itogi/'].map((p) => abs(`${p}?lang=ru`)));
+    await expect(strip.getByRole('link')).toHaveText(['Итоги года', 'Год с собой', 'Слово дня', 'Офлайн-субботы', 'Одна привычка']);
+    expect(await hrefs(page, '#tStand a')).toEqual(['/test/itogi/', '/test/god-s-soboy/', '/test/slovo-dnya/', '/test/subboty/', '/test/odna-privychka/'].map((p) => abs(`${p}?lang=ru`)));
     const box = (await strip.boundingBox())!;
     expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height);
     const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
@@ -73,7 +73,7 @@ test.describe('Stands hub /test/ @e2e', () => {
     await openStandHub(page, 'en');
     const strip = page.getByRole('navigation', { name: 'Test stands' });
     await expect(strip.locator('b')).toHaveText('Test stand');
-    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit', 'Year in Review']);
+    await expect(strip.getByRole('link')).toHaveText(['Year in Review', 'A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit']);
   });
 
   test('the English strip keeps the language when it leads to a stand (fixed 8 Dec 2026, Б-16)', async ({ page }) => {
@@ -85,7 +85,7 @@ test.describe('Stands hub /test/ @e2e', () => {
     const hub = await openStandHub(page);
     await hub.langButton('en').click();
     const strip = page.getByRole('navigation', { name: 'Test stands' });
-    await expect(strip.getByRole('link')).toHaveText(['A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit', 'Year in Review']);
+    await expect(strip.getByRole('link')).toHaveText(['Year in Review', 'A Year With Yourself', 'Word of the Day', 'Offline Saturdays', 'One Habit']);
     await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['en', 'en', 'en', 'en', 'en']);
     await hub.langButton('ru').click();
     await expect.poll(async () => (await hrefs(page, '#tStand a')).map((h) => new URL(h).searchParams.get('lang'))).toEqual(['ru', 'ru', 'ru', 'ru', 'ru']);
@@ -113,7 +113,7 @@ test.describe('Stands hub /test/ @e2e', () => {
 
   test('it runs on the stands’ clock: «Итоги» can still be finished', async ({ page }) => {
     const hub = await openStandHub(page);
-    await expect(hub.chipItogi).toHaveText('Открыто до 31 января'); // site dc776d7: new chip texts
+    await expect(hub.chipItogi).toHaveText('До 10 января'); // site dfe4269: «Итоги» stay open until 10 January
     await expect(hub.chipGod).toHaveText('Весь 2027-й год');
     await expect(hub.chipSlovo).toHaveText('Весь 2027-й год');
   });
@@ -188,5 +188,79 @@ test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
       expect(kept.length, `${lang}: counts in «Coming soon»`).toBeGreaterThan(0);
       expect(kept, lang).not.toContain(false);
     }
+  });
+});
+
+/**
+ * The stands' hub, 10 December 2026 (stand only, waiting for their release): cards that line up row by row (69346f7),
+ * the chip and a short count on one line (030179d, Dasha 21:05), a quieter progress block (030179d), «О проекте» first
+ * in the footer (030179d), the TBC beneficiary as Wise writes it (69346f7) and the plain «Boosty» button (9f6e90c).
+ */
+test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => {
+  const sp = (s: string | null) => (s ?? '').replace(/ /g, ' ').trim();
+
+  for (const [lang, counts] of [['ru', ['31 окно', '365 окон', '365 листков']], ['en', ['31 windows', '365 windows', '365 sheets']]] as const)
+    test(`${lang.toUpperCase()}: the chip and the short count share one line on every card, 320–1920 px`, async ({ page }) => {
+      await openStandHub(page, lang);
+      expect((await page.locator('section.live .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual(counts);
+      for (const w of [320, 390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        const off = await page.locator('section.live .meta').evaluateAll((ms) => ms.map((m) => {
+          const [a, b] = [...m.children].map((c) => c.getBoundingClientRect());
+          return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2);
+        }));
+        expect(Math.max(...off), `${w}px: centres of the chip and the count`).toBeLessThanOrEqual(2);
+      }
+    });
+
+  test('cards in one row share their rows: chip line, title, text, progress and link start at the same height', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await openStandHub(page);
+    const tops = await page.locator('section.live a.cal').evaluateAll((cards) => cards.map((c) =>
+      ['.meta', 'h2', 'p', '.mine', '.go'].map((s) => Math.round(c.querySelector(s)!.getBoundingClientRect().top))));
+    expect(tops).toHaveLength(3);
+    for (const [i, part] of ['.meta', 'h2', 'p', '.mine', '.go'].entries()) {
+      const col = tops.map((t) => t[i]);
+      expect(Math.max(...col) - Math.min(...col), `${part} in the three cards`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the progress block is quieter: a heading in the title serif, muted 14 px lines', async ({ page }) => {
+    const hub = await openStandHub(page);
+    await expect(hub.mineItogi.locator('.mh')).toHaveCSS('font-family', /Yeseva One/);
+    await expect(hub.mineItogi.locator('.mh')).toHaveCSS('font-size', '17px');
+    const [li, mine] = await Promise.all([hub.mineItogi.locator('li').first(), hub.mineItogi].map((l) => l.evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).color])));
+    expect(li).toEqual(['14px', mine[1]]);
+  });
+
+  for (const [lang, texts] of [
+    ['ru', ['О проекте',
+      'Okoshki — бесплатные веб-календари для разговоров с собой. Каждый день открывается одно окошко, а за ним вопрос или маленькое дело: несколько минут, чтобы заметить, как ты, что для тебя важно и чего хочется дальше.',
+      'Календари помогают посмотреть на себя со стороны, завести новую привычку и наладить отношения с собой и с миром вокруг. У каждого своя тема, от рефлексии до повседневной жизни, и новые появляются регулярно.',
+      'Без регистрации, рекламы и сбора личных данных. Сайт не хранит твои ответы: они остаются на твоём устройстве. Календари устанавливаются на телефон как приложение и работают без интернета.']],
+    ['en', ['About the project',
+      'Okoshki (Russian for “little windows”) is a collection of free web calendars for conversations with yourself. Each day one window opens with a question or a small task: a few minutes to notice how you are, what matters and what you want next.',
+      'The calendars help with self-reflection, building new habits and a better relationship with yourself and the world around you. Every calendar has its own theme, from reflection to everyday life, and new ones arrive regularly.',
+      'No sign-up, no ads, no personal data collected: your answers stay on your device. The calendars install on a phone like an app and work offline.']],
+  ] as const)
+    test(`${lang.toUpperCase()}: «О проекте» comes first in the footer, across its whole width`, async ({ page }) => {
+      await openStandHub(page, lang);
+      const box = page.locator('footer > section.project');
+      expect(await box.evaluate((e) => e === e.parentElement!.firstElementChild)).toBe(true);
+      await expect(box).toHaveAttribute('aria-labelledby', 'projH');
+      expect(sp(await box.locator('h3#projH').textContent())).toBe(texts[0]);
+      expect((await box.locator('p').allTextContents()).map(sp)).toEqual(texts.slice(1));
+      const [b, f] = await Promise.all([box, page.locator('footer')].map((l) => l.evaluate((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { l: r.left + parseFloat(c.paddingLeft) * 0, r: r.right, pl: parseFloat(c.paddingLeft), pr: parseFloat(c.paddingRight), left: r.left }; })));
+      expect(Math.abs(b.left - (f.left + f.pl)), 'starts at the footer’s left edge').toBeLessThanOrEqual(1);
+      expect(Math.abs(b.r - (f.r - f.pr)), 'ends at the footer’s right edge').toBeLessThanOrEqual(1);
+    });
+
+  test('the TBC beneficiary reads «P/E Darya Yushkova», and Boosty is just «Boosty» (RU and EN)', async ({ page }) => {
+    const hub = await openStandHub(page);
+    await expect(page.locator('.pay', { hasText: 'TBC Bank' }).locator('.pmeta')).toContainText('P/E Darya Yushkova');
+    const boosty = page.locator('a[href="https://boosty.to/okoshki/donate"]');
+    await expect(boosty).toHaveText('Boosty ↗');
+    await hub.langButton('en').click();
+    await expect(boosty).toHaveText('Boosty ↗');
   });
 });

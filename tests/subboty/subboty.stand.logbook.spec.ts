@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { flyAndLand, landedFlights, openStand, openStarted, T } from './helpers';
 
@@ -213,9 +213,9 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
   });
 
   /**
-   * Б-49 (found 10 Dec 2026 by the upgrade checks; Dasha 20:00: the page opens at the step where the visitor stopped):
-   * opened again half-way through the logbook, the page keeps every answer, the half-typed one too, but starts the
-   * logbook again from its first question.
+   * Б-49 (found 10 Dec 2026 by the upgrade checks; Dasha 20:00: the page opens at the step where the visitor stopped;
+   * fixed on the stand in 030179d): opened again half-way through the logbook, the page goes on from the question where
+   * it stopped, with every answer and the half-typed one.
    */
   test('opened again half-way through the logbook, it goes on from the question where it stopped (Б-49)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
@@ -228,20 +228,18 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await s.reload();
     await s.button(/Поднять шторку/).click();
     await expect(s.app.locator('#ta')).toBeVisible();
-    await expectKnownBug('Б-49', async () => {
-      await expect(s.app.locator('.dots i.on'), 'the same question').toHaveCount(4, { timeout: 1500 });
-      await expect(s.app.locator('.lbl')).toHaveText(label!, { timeout: 1500 });
-    });
-    for (const t of ['один', 'два', 'три']) {
-      if ((await s.app.locator('.dots i.on').count()) >= 4) break;
-      await expect(s.app.locator('#ta'), 'the answers so far are kept').toHaveValue(t);
-      await s.button('Дальше').click();
-    }
+    // Б-49 (fixed on the stand in 030179d): it opens on the question where it stopped
+    await expect(s.app.locator('.dots i.on'), 'the same question').toHaveCount(4);
+    await expect(s.app.locator('.lbl')).toHaveText(label!);
     await expect(s.app.locator('#ta'), 'the half-typed answer is kept').toHaveValue('четыре, недописано');
+    for (const t of ['три', 'два', 'один']) {
+      await s.button('Назад').click();
+      await expect(s.app.locator('#ta'), 'the answers so far are kept').toHaveValue(t);
+    }
   });
 
   for (const [lang, next, envelope, save] of [['ru', 'Дальше', 'Достать конверт', 'Записать в журнал'], ['en', 'Next', 'Take out the envelope', 'Save to logbook']] as const)
-    test(`${lang.toUpperCase()}: the buttons under a finished flight hold their labels${lang === 'ru' ? ' (Б-46 at 320 px)' : ''}`, async ({ page }) => {
+    test(`${lang.toUpperCase()}: the buttons under a finished flight hold their labels${lang === 'ru' ? ' (Б-46)' : ''}`, async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday, { lang });
       await flyAndLand(s);
       for (let i = 0; i < 8; i++) await s.button(next).click();
@@ -250,9 +248,8 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
       await s.button(save).click();
       await expect(s.app.locator('button.toboard')).toBeVisible();
       const tight = await s.app.locator('button').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length && b.scrollWidth > b.clientWidth + 1).map((b) => `«${b.textContent!.trim()}» ${b.scrollWidth}px in ${b.clientWidth}px`));
-      // Б-46: on a 320 px screen «Изменить» is 98 px of text in a 92 px button
-      if (lang === 'ru' && page.viewportSize()!.width <= 320) await expectKnownBug('Б-46', () => expect(tight, 'every label fits its button').toEqual([]));
-      else expect(tight, 'every label fits its button').toEqual([]);
+      // Б-46 (fixed on the stand in 030179d): «Изменить» used to be 98 px of text in a 92 px button at 320 px
+      expect(tight, 'every label fits its button').toEqual([]);
     });
 
   test('«Начать рейс заново» asks once more before wiping the flight', async ({ page }) => {
@@ -333,9 +330,10 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await page.waitForTimeout(800);
     await s.reload();
     await s.button('Поднять шторку').click();
-    await expect(s.app.locator('#ta')).toHaveValue('первый ответ');
-    await s.button('Дальше').click();
+    // since Б-49 (030179d) the logbook opens on the question where it stopped
     await expect(s.app.locator('#ta')).toHaveValue('второй, недописанный');
+    await s.button('Назад').click();
+    await expect(s.app.locator('#ta')).toHaveValue('первый ответ');
   });
 
   test('a half-written answer is kept when the page is hidden (phone locked, app switched)', async ({ page }) => {

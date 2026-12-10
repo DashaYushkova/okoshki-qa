@@ -32,7 +32,7 @@ test.describe('Слово дня · when the browser can’t save @e2e', () => {
       await expect(slovo.date).toHaveText(/^6\s*января/);
       await slovo.press(slovo.fav);
       await expect(slovo.fav).toHaveAttribute('aria-pressed', 'true');
-      await expect(slovo.favCount).toHaveText('1');
+      expect(await slovo.favNumber()).toBe(1);
     });
 
     test(`storage ${how}: an English link (?lang=en) opens the English calendar`, async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Слово дня · when the browser can’t save @e2e', () => {
   test('no warning while saving works', async ({ page }) => {
     const slovo = await openStand(page, 6);
     await slovo.press(slovo.fav);
-    await expect(slovo.favCount).toHaveText('1');
+    expect(await slovo.favNumber()).toBe(1);
     await expect(page.locator('#nosave')).toBeHidden();
   });
 
@@ -82,7 +82,7 @@ test.describe('Слово дня · open in two tabs @e2e', () => {
     const a = await openStand(page, 6, { idx: 1 });
     await a.press(a.fav);
     const b = await openStand(await context.newPage(), 6);
-    await expect(b.favCount).toHaveText('1');
+    expect(await b.favNumber()).toBe(1);
   });
 
   test('favourites added in two open tabs are both kept (fixed 8 Dec 2026)', async ({ page, context }) => {
@@ -94,17 +94,17 @@ test.describe('Слово дня · open in two tabs @e2e', () => {
     await b.press(b.fav);
     await expect.poll(async () => ((await readStorage<number[]>(page, 'slovo-2027-fav', { stand: true })) ?? []).sort()).toEqual([4, 5]);
     await a.reload();
-    await expect(a.favCount).toHaveText('2');
+    expect(await a.favNumber()).toBe(2);
   });
 
   test('a heart pressed in one tab shows in the other one right away: counter and sheet', async ({ page, context }) => {
     const a = await openStand(page, 6);
     const b = await openStand(await context.newPage(), 6);
     await a.press(a.fav);
-    await expect(b.favCount).toHaveText('1');
+    expect(await b.favNumber()).toBe(1);
     await expect(b.fav).toHaveAttribute('aria-pressed', 'true');
     await a.press(a.fav);
-    await expect(b.favCount).toBeEmpty();
+    expect(await b.favNumber()).toBe(0);
     await expect(b.fav).toHaveAttribute('aria-pressed', 'false');
   });
 });

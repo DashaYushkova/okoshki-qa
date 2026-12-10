@@ -87,4 +87,16 @@ test.describe('Итоги · stand /test/itogi/ @e2e', () => {
     else expect(schemes, testInfo.project.name).not.toContain('light');
     expect(thumb).toEqual(['8px']);
   });
+
+  // site dfe4269 (stand only, Dasha 10 Dec 2026, 20:58): the past December stays open until 10 January, not all January
+  test('the past December is open until 10 January 23:59, and from the 11th the next year waits for its December', async ({ page }) => {
+    const it = await openItogi(page, at(2027, 1, 10, 23, 59), { path: ROUTES.standItogi });
+    await expect(it.h1).toHaveText(/Итоги 2026/);
+    expect(await doorStates(page)).toBe('A'.repeat(31));
+    await page.clock.setSystemTime(at(2027, 1, 11, 0, 1));
+    await page.reload();
+    await expect(it.h1).toHaveText(/Итоги 2027/);
+    expect(await doorStates(page)).toBe('L'.repeat(31));
+  });
+
 });

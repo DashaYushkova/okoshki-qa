@@ -3,6 +3,7 @@ import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env
 import { unscramble } from '../../src/utils/crypto';
 import { htmlLang, link, meta, swConst, swFiles, title, parity, namedFunctions } from '../../src/utils/html';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
+import { releasedStand } from '../../src/utils/upgrade';
 
 const get = async (request: import('@playwright/test').APIRequestContext, path: string) => {
   const res = await request.get(path);
@@ -29,6 +30,13 @@ test.describe('Слово дня · static checks @seo @pwa', () => {
     for (const k of ['og:title', 'og:description', 'og:type', 'og:image', 'twitter:card']) expect(meta(html, k), k).toBeTruthy();
     expect(meta(html, 'og:title')).toBe('Слово дня · 2027');
     await expectImage(request, onTarget(meta(html, 'og:image')!, BASE_URL), { type: 'png', width: 1200, height: 627 });
+  });
+
+  // site a8741a9 (stand only, Dasha 19:51): the line about the calendar, also shown by a Telegram link preview
+  test('stand: the description says «…с вдохновляющей фразой и милой иллюстрацией.» (og tags live on the real page)', async ({ request }) => {
+    const html = await get(request, '/test/slovo-dnya/');
+    const line = 'Отрывной календарь на 2027 год: каждый день новый листок с вдохновляющей фразой и милой иллюстрацией.';
+    expect(meta(html, 'description')).toBe(line);
   });
 
   test('the social preview has og:url and the image size and description (fixed 7 Dec 2026)', async ({ request }) => {
@@ -120,8 +128,11 @@ test('Слово дня: the stand and production run the same code; what waits 
     return res.text();
   }));
   const r = parity(prodHtml, standHtml, ['F']);
-  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`)].join(', ') || '—' });
-  expect(r.prodOnly, 'functions production has and the stand does not').toEqual([]);
+  // a function the released stand had and the stand has dropped since is a removal waiting for its release (e801059: #favn)
+  const released = namedFunctions((await releasedStand('slovo-dnya')).html);
+  const removed = r.prodOnly.filter((n) => released.has(n));
+  test.info().annotations.push({ type: 'waits-for-release', description: [...r.differ, ...r.standOnly.map((n) => `${n} (new)`), ...removed.map((n) => `${n} (removed)`)].join(', ') || '—' });
+  expect(r.prodOnly.filter((n) => !removed.includes(n)), 'functions production has and the stand does not, and never had').toEqual([]);
 });
 
 test('Слово дня: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity', async ({ request }) => {

@@ -1,8 +1,8 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
-import { icsLineProblems, readIcs } from '../../src/utils/ics';
+import { test, expect } from '../../src/fixtures/test';
+import { icsLineProblems, readIcs, unfold } from '../../src/utils/ics';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage } from '../../src/utils/storage';
-import { landedFlights, openStand, openStarted, T } from './helpers';
+import { landedFlights, openStand, openStarted, standHours, T } from './helpers';
 
 /** «Табло»: the departures board of the year, statistics, boarding passes, backups and the reminder. */
 test.describe('Офлайн-субботы · board, stats and settings @e2e', () => {
@@ -261,7 +261,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
   });
 
   test.describe('reminder', () => {
-    const field = (ics: string, k: string) => new RegExp(`^${k}[:;](.*)$`, 'm').exec(ics)?.[1];
+    const field = (ics: string, k: string) => new RegExp(`^${k}[:;](.*?)\r?$`, 'm').exec(unfold(ics))?.[1]; // long lines are folded (Б-50)
 
     test('downloads a weekly Saturday reminder for 2027 at 20:00 by default', async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday);
@@ -287,8 +287,8 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       expect(ics.next.slice(0, 2)).toEqual(['2027-01-02T20:00:00', '2027-01-09T20:00:00']);
       expect(ics.next.at(-1)).toBe('2027-12-25T20:00:00');
       expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Офлайн-субботы' });
-      // Б-50: the long SUMMARY line is not folded at 75 octets and the file does not end with CRLF
-      await expectKnownBug('Б-50', () => expect(icsLineProblems(text)).toEqual([]));
+      // Б-50 (fixed on the stand in 030179d): lines folded at 75 octets, CRLF at the end
+      expect(icsLineProblems(text)).toEqual([]);
     });
 
     test('remembers a custom time', async ({ page }) => {
@@ -340,3 +340,61 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
     });
   });
 });
+
+/**
+ * The board opens on the current flight (site 915fb0e) and its clock says «Сейчас» (dfe4269), Dasha 10 Dec 2026:
+ * folded, it shows the five flights before the current one, the current one (.br.cur) and four after (as many as
+ * there are at the ends of the year); «Все 52 рейса» unfolds it with the current flight near the middle of the screen,
+ * «Свернуть» folds it and brings its top back on screen. The current flight is the one open now, else the next, and
+ * flight 52 after the last.
+ */
+test.describe('Офлайн-субботы · the board around the current flight @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const flightNo = (n: number) => `Рейс ${String(n).padStart(2, '0')}`;
+  const shown = (s: Awaited<ReturnType<typeof openStarted>>) => s.app.locator('.br > span:nth-child(2)').allTextContents();
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => flightNo(a + i));
+  const dec31of2027 = standHours(1, 1, 12) + 364 * 24;
+
+  for (const [when, hours, cur, first, last] of [
+    ['the first Saturday', T.firstSaturday, 1, 1, 5],
+    ['the Saturday of flight 39 (25 September)', standHours(9, 25, 12), 39, 34, 43],
+    ['a Monday between flights 39 and 40', standHours(9, 27, 12), 40, 35, 44],
+    ['31 December 2027, after the last flight', dec31of2027, 52, 47, 52],
+  ] as const)
+    test(`folded on ${when}: flights ${first}–${last}, ${cur} highlighted`, async ({ page }) => {
+      const s = await openStarted(page, hours);
+      await s.tab('Табло').click();
+      expect(await shown(s)).toEqual(range(first, last));
+      await expect(s.app.locator('.br.cur')).toHaveCount(1);
+      await expect(s.app.locator('.br.cur > span:nth-child(2)')).toHaveText(flightNo(cur));
+    });
+
+  test('«Все 52 рейса» unfolds with the current flight near the middle of the screen; «Свернуть» brings the board back', async ({ page }) => {
+    const s = await openStarted(page, standHours(9, 25, 12)); // flight 39
+    await s.tab('Табло').click();
+    await s.button('Все 52 рейса').click();
+    await expect(s.app.locator('.br')).toHaveCount(52);
+    const vh = page.viewportSize()!.height;
+    await expect.poll(async () => {
+      const r = (await s.app.locator('.br.cur').boundingBox())!;
+      return r.y >= 0 && r.y + r.height <= vh && Math.abs(r.y + r.height / 2 - vh / 2) <= vh * 0.25;
+    }, { message: 'flight 39 is on screen, near the middle' }).toBe(true);
+    await s.button('Свернуть').click();
+    await expect(s.app.locator('.br')).toHaveCount(10);
+    await expect.poll(async () => {
+      const r = (await s.app.locator('.board').boundingBox())!;
+      return r.y >= -1 && r.y < vh;
+    }, { message: 'the top of the board is on screen' }).toBe(true);
+  });
+
+  for (const [lang, word, tab] of [['ru', 'Сейчас', 'Табло'], ['en', 'Now', 'Board']] as const)
+    test(`${lang.toUpperCase()}: the board’s clock says «${word} HH:MM», the stand’s time`, async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday, { lang });
+      await s.tab(tab).click();
+      await expect(s.app.locator('.board > .row > span').nth(1)).toHaveText(`${word} 10:00`);
+      await s.addHours(3);
+      await s.tab(tab).click();
+      await expect(s.app.locator('.board > .row > span').nth(1)).toHaveText(`${word} 13:00`);
+    });
+});
+

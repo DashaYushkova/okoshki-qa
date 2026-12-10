@@ -7,15 +7,9 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-50 — reminder files bend two line rules of RFC 5545** (10 Dec 2026, stand and production): lines over 75 octets
-  are not folded (A Year With Yourself DESCRIPTION 93, Saturdays SUMMARY 87) and the Saturdays and One Habit files do
-  not end with CRLF. ical.js reads all three; strict calendar apps may not. Tests: «… as a calendar app reads it».
-- **Б-49 — «Офлайн-субботы»: a logbook opened again half-way starts from its first question** (10 Dec 2026, stand and
-  production; found by the same-step upgrade check). Every answer, the half-typed one too, is kept; only the place is
-  lost. Test: `subboty.stand.logbook.spec.ts` › «opened again half-way through the logbook … (Б-49)».
-- **Б-48 — «Одна привычка»: the «Изменить привычку» sheet traps Tab among its three buttons** (10 Dec 2026, stand,
-  since f9e8a7d made the fields textareas): Tab never comes back to the fields, Shift+Tab from the first field lands on
-  «Отмена». Test: `privychka.stand.flow.spec.ts` › «Tab and Shift+Tab stay inside the sheet … (Б-48)».
+- **П-6 — «Слово дня», stand: the stand panel covers «Сразу к сегодняшнему листку» on 320×568** (10 Dec 2026, stand only;
+  since the share row, 504fec2 / e801059). Waits for Dasha. Test: `slovo.stand.panel.spec.ts` › «the panel covers no
+  control of the calendar … (Б-31)»: everything else is a regular check there.
 - **П-4 — «Одна привычка»: «По / минимуму», «Не / вышло»** on a narrow screen (035c56e, data-nonb on purpose);
   waits for Dasha. Test: `privychka.stand.ui.spec.ts` › «RU: a window (П-4 …)».
 - **Б-47 — «Итоги» and «Год с собой»: no › from yesterday's window to today's until today's is opened** (Dasha,
@@ -23,14 +17,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   day itself, before today's window is opened, yesterday's window has ‹ only. Expected: › leads on to today's window
   (it can be opened). Tests: `itogi.window.spec.ts` › «from yesterday's window on to today's (Б-47)» (production and
   stand, window 1 → 2 on 2 December) and `god.stand.window.spec.ts` › «yesterday's window leads on to today's …».
-- **Б-45 — «Офлайн-субботы»: a long word without spaces runs out of its box** (found 10 Dec 2026 by the new upgrade
-  check, stand and production: the same code since fd004b0 «(stand 0ffbbb3)»). A logbook answer, the bonus letter and a
-  baggage tag do not break a word longer than the line: it runs past the card and the screen edge, and on a phone the whole
-  page gets wider than the screen (1681 px on a 320 px screen). Nothing is lost. Fix: `overflow-wrap: anywhere` on the
-  answer texts and the tag, `min-width: 0` on the tag's text next to ×. Test: `subboty.stand.upgrade.spec.ts`.
-- **Б-46 — «Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px** (found 10 Dec 2026,
-  stand and production): 98 px of text in a 92 px button, the word touches and crosses the border. 360 px and wider, and
-  English, are fine. Test: `subboty.stand.logbook.spec.ts` › «RU: the buttons under a finished flight hold their labels».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -51,6 +37,23 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-50 — reminder files bend two line rules of RFC 5545** (10 Dec 2026, stand and production): lines over 75 octets
+  are not folded (A Year With Yourself DESCRIPTION 93, Saturdays SUMMARY 87) and the Saturdays and One Habit files do
+  not end with CRLF. ical.js reads all three; strict calendar apps may not. Tests: «… as a calendar app reads it». **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
+- **Б-49 — «Офлайн-субботы»: a logbook opened again half-way starts from its first question** (10 Dec 2026, stand and
+  production; found by the same-step upgrade check). Every answer, the half-typed one too, is kept; only the place is
+  lost. Test: `subboty.stand.logbook.spec.ts` › «opened again half-way through the logbook … (Б-49)». **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
+- **Б-48 — «Одна привычка»: the «Изменить привычку» sheet traps Tab among its three buttons** (10 Dec 2026, stand,
+  since f9e8a7d made the fields textareas): Tab never comes back to the fields, Shift+Tab from the first field lands on
+  «Отмена». Test: `privychka.stand.flow.spec.ts` › «Tab and Shift+Tab stay inside the sheet … (Б-48)». **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
+- **Б-45 — «Офлайн-субботы»: a long word without spaces runs out of its box** (found 10 Dec 2026 by the new upgrade
+  check, stand and production: the same code since fd004b0 «(stand 0ffbbb3)»). A logbook answer, the bonus letter and a
+  baggage tag do not break a word longer than the line: it runs past the card and the screen edge, and on a phone the whole
+  page gets wider than the screen (1681 px on a 320 px screen). Nothing is lost. Fix: `overflow-wrap: anywhere` on the
+  answer texts and the tag, `min-width: 0` on the tag's text next to ×. Test: `subboty.stand.upgrade.spec.ts`. **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
+- **Б-46 — «Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px** (found 10 Dec 2026,
+  stand and production): 98 px of text in a 92 px button, the word touches and crosses the border. 360 px and wider, and
+  English, are fine. Test: `subboty.stand.logbook.spec.ts` › «RU: the buttons under a finished flight hold their labels». **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
 - **9 Dec 2026 — Б-44 on the «Одна привычка» stand (found in 9ab1584, fixed in 1458c5a):** on a 320 px screen the
   tamagotchi final screen's «Начать следующую привычку» ran 7 px past the edge. Buttons in a row now wrap their label;
   a regular check for all three designs, RU and EN, at 320 px (the button, the three counts, no sideways scroll).
