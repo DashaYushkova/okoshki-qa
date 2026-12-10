@@ -1,23 +1,19 @@
 {
-  "waitsForRelease": [],
-  "site": "17eeb754196e",
-  "scope": "affected: tests/god-s-soboy tests/hub ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48400848148",
-  "at": "2026-12-09T21:49:29.304Z",
+  "waitsForRelease": [
+    "Слово дня: updHint"
+  ],
+  "site": "2ebd0f87a6ab",
+  "scope": "affected: tests/slovo-dnya ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48491851885",
+  "at": "2026-12-10T07:14:42.219Z",
   "stand": {
-    "verdict": "red",
+    "verdict": "green",
     "failed": 0,
     "flaky": 0,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [],
-    "redSuites": {
-      "odna-privychka": [
-        "failed"
-      ]
-    },
-    "carried": [
-      "odna-privychka (77f8c6e): упавшие тесты"
-    ]
+    "redSuites": {},
+    "carried": []
   },
   "prod": {
     "verdict": "green",
