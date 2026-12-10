@@ -140,13 +140,18 @@ test.describe('Одна привычка · every screen @visual', () => {
     await shot(page, 'footer', 'privychka-wipe.png');
   });
 
-  test('«На потом», «Мои привычки» folded and unfolded, «Копия и напоминание»', async ({ page }) => {
+  test('«На потом», «Мои привычки» folded and unfolded', async ({ page }) => {
     const past = Array.from({ length: 7 }, (_, i) => habit(Array(i % 2 ? 25 : 9).fill(i % 3 ? 'd' : 'm'), { start: addDays(day(1, 1, 2025), i * 30), id: `p${i}`, name: `привычка ${i + 1}`, design: DESIGNS[i % 3], open: false }));
     await openAt(page, noonOf(day(1, 5)), { state: { past, later: [{ id: 'l1', t: 'бегать' }, { id: 'l2', t: 'учить испанский' }, { id: 'l3', t: 'рисовать каждый день' }] } });
     await shot(page, 'section[aria-labelledby=lH]', 'privychka-later.png');
     await shot(page, 'section[aria-labelledby=pH]', 'privychka-past.png');
     await page.locator('button[data-act=pastall]').click();
     await shot(page, 'section[aria-labelledby=pH]', 'privychka-past-all.png');
+  });
+
+  test('«Копия и напоминание» (only next to a habit since the start screen lost it)', async ({ page }) => {
+    const { iso, state } = at(6, 'crystal');
+    await openAt(page, iso, { state });
     await shot(page, 'section[aria-labelledby=sH]', 'privychka-settings.png');
   });
 
