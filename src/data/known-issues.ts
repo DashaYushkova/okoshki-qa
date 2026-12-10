@@ -65,6 +65,14 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
+  'Б-45': {
+    title: '«Офлайн-субботы»: a long word without spaces runs out of its logbook answer and baggage tag',
+    where: 'stand+prod',
+  },
+  'Б-46': {
+    title: '«Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

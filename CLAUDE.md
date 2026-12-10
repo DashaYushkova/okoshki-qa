@@ -35,8 +35,13 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
-- Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live @parity`.
+- Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live @parity @upgrade`.
   `@parity` = stand ↔ production code comparison by function names (what waits for its release), never code.
+  `@upgrade` (Dasha, 10 Dec 2026, part of the release gate) = data a visitor enters with the version in production must
+  survive the release: `*.stand.upgrade.spec.ts` in every calendar folder enter it on the released stand page
+  (`serveReleased` in src/utils/upgrade.ts: the stand commit the last release names) and check, on the stand as it is
+  now, that nothing is lost (`lostData`), everything is shown and fits (`unfitText`, `horizontalOverflow`). Texts are
+  placeholders (`USER_TEXTS`). Every calendar has one; «Одна привычка» gets its own when it is tested again.
 - A real defect found by the suite goes to `KNOWN_BUGS` in `src/data/known-issues.ts` + `docs/FINDINGS.md`,
   with a test that wraps only the assertion showing the bug in `expectKnownBug('Б-…', …)` (from `src/fixtures/test.ts`):
   everything else in that test is an ordinary check, and the test fails with «looks fixed» the day the bug is fixed. Dasha must

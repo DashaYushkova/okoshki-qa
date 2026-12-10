@@ -7,6 +7,14 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-45 — «Офлайн-субботы»: a long word without spaces runs out of its box** (found 10 Dec 2026 by the new upgrade
+  check, stand and production: the same code since fd004b0 «(stand 0ffbbb3)»). A logbook answer, the bonus letter and a
+  baggage tag do not break a word longer than the line: it runs past the card and the screen edge, and on a phone the whole
+  page gets wider than the screen (1681 px on a 320 px screen). Nothing is lost. Fix: `overflow-wrap: anywhere` on the
+  answer texts and the tag, `min-width: 0` on the tag's text next to ×. Test: `subboty.stand.upgrade.spec.ts`.
+- **Б-46 — «Офлайн-субботы»: «Изменить» does not fit its button on a finished flight at 320 px** (found 10 Dec 2026,
+  stand and production): 98 px of text in a 92 px button, the word touches and crosses the border. 360 px and wider, and
+  English, are fine. Test: `subboty.stand.logbook.spec.ts` › «RU: the buttons under a finished flight hold their labels».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.

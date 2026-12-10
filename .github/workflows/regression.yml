@@ -236,6 +236,9 @@ jobs:
         # Missing visual baselines are created on the first run (and committed below); existing ones are compared strictly.
         env:
           CHANGED: ${{ needs.watch.outputs.changed }}
+          # the upgrade checks (@upgrade) read the released stand pages of the site through the GitHub API
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_SHA: ${{ needs.watch.outputs.site }}
         run: npx playwright test ${{ needs.watch.outputs.paths }} --project=${{ matrix.project }} --update-snapshots=missing ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}

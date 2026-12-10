@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { flyAndLand, landedFlights, openStand, openStarted, T } from './helpers';
 
@@ -211,6 +211,21 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await s.button('Изменить').click();
     await expect(s.app.locator('#ta')).toHaveValue('исправлю потом');
   });
+
+  for (const [lang, next, envelope, save] of [['ru', 'Дальше', 'Достать конверт', 'Записать в журнал'], ['en', 'Next', 'Take out the envelope', 'Save to logbook']] as const)
+    test(`${lang.toUpperCase()}: the buttons under a finished flight hold their labels${lang === 'ru' ? ' (Б-46 at 320 px)' : ''}`, async ({ page }) => {
+      const s = await openStarted(page, T.firstSaturday, { lang });
+      await flyAndLand(s);
+      for (let i = 0; i < 8; i++) await s.button(next).click();
+      await s.button(envelope).last().click();
+      await s.button(next).click();
+      await s.button(save).click();
+      await expect(s.app.locator('button.toboard')).toBeVisible();
+      const tight = await s.app.locator('button').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length && b.scrollWidth > b.clientWidth + 1).map((b) => `«${b.textContent!.trim()}» ${b.scrollWidth}px in ${b.clientWidth}px`));
+      // Б-46: on a 320 px screen «Изменить» is 98 px of text in a 92 px button
+      if (lang === 'ru' && page.viewportSize()!.width <= 320) await expectKnownBug('Б-46', () => expect(tight, 'every label fits its button').toEqual([]));
+      else expect(tight, 'every label fits its button').toEqual([]);
+    });
 
   test('«Начать рейс заново» asks once more before wiping the flight', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
