@@ -1,16 +1,38 @@
 {
-  "waitsForRelease": [],
-  "site": "eefcde25ff19",
-  "scope": "affected: tests/hub ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48525388738",
-  "at": "2026-12-10T10:35:22.661Z",
+  "waitsForRelease": [
+    "Год с собой: applyLang",
+    "Главная: applyLang",
+    "Слово дня: applyLang, bindCopy, pageHTML, updHint",
+    "Офлайн-субботы: cover, settings"
+  ],
+  "site": "ffd9fbeabb6a",
+  "scope": "affected: tests/god-s-soboy tests/hub tests/slovo-dnya tests/subboty ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48527225660",
+  "at": "2026-12-10T11:18:11.877Z",
   "stand": {
-    "verdict": "green",
-    "failed": 0,
-    "flaky": 0,
+    "verdict": "red",
+    "failed": 3,
+    "flaky": 1,
     "knownBugsApproved": [],
-    "knownBugsNotApproved": [],
-    "redSuites": {},
+    "knownBugsNotApproved": [
+      "Б-47",
+      "Б-46",
+      "Б-45"
+    ],
+    "redSuites": {
+      "god-s-soboy": [
+        "failed",
+        "Б-47"
+      ],
+      "slovo-dnya": [
+        "failed"
+      ],
+      "subboty": [
+        "Б-46",
+        "failed",
+        "Б-45"
+      ]
+    },
     "carried": []
   },
   "prod": {
