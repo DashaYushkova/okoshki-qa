@@ -51,14 +51,16 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   the 30-minute watcher run everything; a push to this repo runs only the changed tests. Failures are reported
   per environment, «🔴 СТЕНД · …» and «🔴 ПРОД · …» (scripts/verdict.mjs), and the verdict per site commit goes
   to `gate/verdicts.json` for the release lock (Б-27). A broken test is fixed here, never by weakening it.
-- Hand-off with the site's code chat goes through two docs of the claude.ai Project «Адвент»:
-  «Изменения для тестов» (site changes to cover; keep its marker line «Автотесты учли всё до коммита»
-  up to date) and «Баги для исправления» (every new defect or test-stand request, numbered Б-…, under
-  «Исправить»; anything that needs Dasha's decision under «Прояснить»; fixed ones move to «Исправлено»).
-  Write them in Russian; never put calendar content in them.
+- Hand-off with the site's code chat goes through three docs of the claude.ai Project «Адвент»:
+  «Изменения для тестов» (site changes to cover; read it with project_search, never rewrite it: it is ~170 KB),
+  «Статус автотестов» (small: the marker lines «Стенд проверен», «CI», «Автотесты учли всё до коммита»; Dasha,
+  11 Dec 2026: moved out of «Изменения для тестов» so a check does not rewrite the big doc) and «Баги для
+  исправления» (every new defect or test-stand request, numbered Б-…, under «Исправить»; anything that needs
+  Dasha's decision under «Прояснить»; fixed ones move to «Исправлено»). Local copies live in .git/project-docs/
+  (bugs.md, status.md). Write them in Russian; never put calendar content in them.
 - Stand first, then production (Dasha, 8 Dec 2026): a change marked «только стенд» goes to `/test/` only. Run the
-  stand suites on it and write the result to the line «Стенд проверен: <commit> — зелёное/красное» in «Изменения для
-  тестов» (green = everything passes except known issues; red = new Б-… entries). Production follows only after
+  stand suites on it and write the result to the line «Стенд проверен: <commit> — зелёное/красное» in «Статус
+  автотестов» (green = everything passes except known issues; red = new Б-… entries). Production follows only after
   green (and Dasha's «да» where the entry says so); then check production and update the marker line.
 - **Commit messages are in English only, entirely**, including calendar names: A Year With Yourself
   («Год с собой»), Word of the Day («Слово дня»), Offline Saturdays («Офлайн-субботы»), Year in Review

@@ -24,8 +24,8 @@ test.describe('Год с собой · «Поделиться» @e2e', () => {
       await openStand(page, 5, { lang });
       await expect(card(page).locator('h3')).toHaveText(lang === 'ru' ? 'Поделиться' : 'Share');
       await expect(card(page).locator('p').first()).toHaveText(lang === 'ru'
-        ? 'Ссылка на календарь для друзей или картинка для сторис. Твои ответы при этом никуда не отправляются.'
-        : 'A link to the calendar for friends, or a picture for your story. Your answers stay where they are.');
+        ? 'Отправь друзьям ссылку на календарь или выложи картинку в сторис. Твои ответы при этом никуда не отправляются.'
+        : 'Send friends a link to the calendar, or post a picture to your story. Your answers stay where they are.'); // 1c4509d
       await expectThreeButtons(card(page), lang, { line: LINE[lang], site: SITE[lang] });
     });
 
