@@ -30,8 +30,8 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
   `tests/odna-privychka` (One Habit, stand only for now).
 - Paused suites (`PAUSED_SUITES` in playwright.config.ts) run neither in CI nor locally; `RUN_PAUSED=1` runs them.
-  Since 10 Dec 2026 «Одна привычка» is paused (Dasha: still being built; she says when to test it again): don't open
-  its stand, don't write or fix its tests, ignore its site commits; a site push of it runs only `tests/hub`.
+  None is paused now («Одна привычка» was paused 10 Dec 2026, 00:06–19:59, and is tested again: Dasha asked to go
+  through it all). Pause a suite only when Dasha says so.
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
@@ -41,7 +41,7 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   survive the release: `*.stand.upgrade.spec.ts` in every calendar folder enter it on the released stand page
   (`serveReleased` in src/utils/upgrade.ts: the stand commit the last release names) and check, on the stand as it is
   now, that nothing is lost (`lostData`), everything is shown and fits (`unfitText`, `horizontalOverflow`). Texts are
-  placeholders (`USER_TEXTS`). Every calendar has one; «Одна привычка» gets its own when it is tested again.
+  placeholders (`USER_TEXTS`). Every calendar has one.
 - A real defect found by the suite goes to `KNOWN_BUGS` in `src/data/known-issues.ts` + `docs/FINDINGS.md`,
   with a test that wraps only the assertion showing the bug in `expectKnownBug('Б-…', …)` (from `src/fixtures/test.ts`):
   everything else in that test is an ordinary check, and the test fails with «looks fixed» the day the bug is fixed. Dasha must
