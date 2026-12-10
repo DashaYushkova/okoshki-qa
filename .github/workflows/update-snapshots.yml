@@ -42,11 +42,14 @@ jobs:
           npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
       # Upload only this device's baselines: every checkout holds all devices' files, and merging
       # whole folders would let one job's stale copies overwrite another job's fresh ones.
+      # Collect and upload also when some tests failed: the baselines that were taken are kept (10 Dec 2026)
       - name: Collect this device's baselines
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p out
           find snapshots -name "*--${{ matrix.project }}.png" -exec cp --parents {} out/ \;
       - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
         with:
           name: snapshots-${{ matrix.project }}
           path: out

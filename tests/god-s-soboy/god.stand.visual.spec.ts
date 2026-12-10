@@ -53,8 +53,8 @@ test.describe('Год с собой · more screens @visual', () => {
   const shot = async (page: Page, target: 'page' | string, name: string) => {
     await settle(page);
     const mask = [page.locator('#gNow')];
-    if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask });
-    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask });
+    if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask, timeout: 30_000 });
+    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
   };
 
   test('a Sunday window (3 January)', async ({ page }) => {

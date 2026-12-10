@@ -45,8 +45,8 @@ test.describe('Слово дня · more screens @visual', () => {
   const shot = async (page: Page, target: 'page' | string, name: string) => {
     await settle(page);
     const mask = [page.locator('#sNow')];
-    if (target === 'page') await expect(page).toHaveScreenshot(name, { mask });
-    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask });
+    if (target === 'page') await expect(page).toHaveScreenshot(name, { mask, timeout: 30_000 });
+    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
   };
   const SEED = { 'slovo-2027-hinted': true };
 

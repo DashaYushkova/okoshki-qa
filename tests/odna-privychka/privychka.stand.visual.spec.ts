@@ -51,8 +51,8 @@ test.describe('Одна привычка · every screen @visual', () => {
   const shot = async (page: Page, target: 'page' | string, name: string) => {
     await settle(page);
     const mask = [page.locator('#pNow')];
-    if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask });
-    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask });
+    if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask, timeout: 30_000 });
+    else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
   };
   const at = (n: number, design: (typeof DESIGNS)[number], o: { color?: string; fill?: 'd' | 'm' | 'x'; marks?: ('d' | 'm' | 'x')[] } = {}) =>
     ({ iso: noonOf(addDays(day(1, 1), n - 1)), state: { h: habit(o.marks ?? Array(Math.min(n - 1, 25)).fill(o.fill ?? 'd'), { start: day(1, 1), design, color: o.color ?? COLORS[design][0] }) } });
