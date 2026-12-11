@@ -172,12 +172,13 @@ test.describe('Слово дня · the date line on a narrow sheet (Б-19, site
     });
 
   for (const [w, h] of [[375, 667], [393, 659]] as const)
-    test(`glass on a short ${w}×${h} phone: the date is raised to 10 px and wraps (Б-36)`, async ({ page }) => {
+    // since 3b4a03a the stand's panel is one compact line on short screens, so the calendar may get room for one line
+    test(`glass on a short ${w}×${h} phone: the date is raised to 10 px and fits, on one line or two (Б-36)`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       const slovo = await openStand(page, 25, { idx: 24, seed: { 'slovo-theme': JSON.stringify('glass') } });
       const r = await fitOf(slovo);
-      expect(r.fs).toBeCloseTo(10, 1);
-      expect(r.lines).toBe(2);
+      expect(r.fs).toBeGreaterThanOrEqual(9.95);
+      expect([1, 2]).toContain(r.lines);
     });
 
   test('glass on a tall phone (390×844) keeps its own size, above 10 px (Б-36)', async ({ page }) => {

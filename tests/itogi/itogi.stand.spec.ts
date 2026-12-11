@@ -99,4 +99,35 @@ test.describe('Итоги · stand /test/itogi/ @e2e', () => {
     expect(await doorStates(page)).toBe('L'.repeat(31));
   });
 
+
+  // site 1c4509d (Dasha 10 Dec 2026, 23:38–23:40): a line under the book's text says the calendar is open until 10 January;
+  // it shows only 1–10 January, while the page still shows the past December. Checked by visibility, not by its words.
+  for (const [when, d, shown] of [
+    ['10 December', at(2026, 12, 10, 23, 0), false], ['1 January', at(2027, 1, 1, 12, 0), true], ['5 January', at(2027, 1, 5, 12, 0), true],
+    ['10 January, 23:59', at(2027, 1, 10, 23, 59), true], ['11 January, 00:01', at(2027, 1, 11, 0, 1), false], ['3 February', at(2027, 2, 3, 12, 0), false],
+  ] as const)
+    test(`the «open until 10 January» line is ${shown ? 'shown' : 'hidden'} on ${when}`, async ({ page }) => {
+      await openItogi(page, d, { path: ROUTES.standItogi });
+      const jan = page.locator('p#jan.jan[data-i=janP]');
+      await expect(jan).toHaveCount(1);
+      if (shown) await expect(jan).toBeVisible(); else await expect(jan).toBeHidden();
+    });
+
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: with the January line shown nothing sticks out, 320–1920 px`, async ({ page }) => {
+      await openItogi(page, at(2027, 1, 5, 12, 0), { lang, path: ROUTES.standItogi });
+      await expect(page.locator('#jan')).toBeVisible();
+      for (const w of [320, 390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${w}px`).toBe(true);
+      }
+    });
+
+  // site 1c4509d: the «Сюрприз» card before 31 December (a teaser, not a question)
+  for (const [lang, line] of [['ru', '31 декабря здесь появится что-то ещё.'], ['en', 'On December 31, something else will appear here.']] as const)
+    test(`${lang.toUpperCase()}: the surprise card before 31 December says «${line}»`, async ({ page }) => {
+      await openItogi(page, at(2026, 12, 8), { lang, path: ROUTES.standItogi });
+      await expect(page.locator('#lTxt')).toHaveText(line);
+    });
+
 });

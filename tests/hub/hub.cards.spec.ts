@@ -21,6 +21,15 @@ const god = (opened: number, answered: number) => {
   for (let d = 1; d <= opened; d++) { const k = `2027-01-${String(d).padStart(2, '0')}`; o[k] = 1; if (d <= answered) a[k] = { 0: 'а' }; }
   return { 'god-2027': { opened: o, ans: a } };
 };
+// cards come in rows (three a row before 1a69620, two a row on the stand since): compare within each row
+const rowsOf = (page: Page) => page.locator('section.live a.cal').evaluateAll((cs) => {
+  const rows = new Map<number, { link: number; card: number }[]>();
+  for (const c of cs) {
+    const r = c.getBoundingClientRect(), top = Math.round(r.top);
+    rows.set(top, [...(rows.get(top) ?? []), { link: Math.round(c.querySelector('.go')!.getBoundingClientRect().bottom), card: Math.round(r.bottom) }]);
+  }
+  return [...rows.values()];
+});
 async function expectProgress(m: Locator, head: string, items: string[]) {
   await expect(m.locator('.mh')).toHaveText(head);
   await expect(m.locator('ul.ml > li')).toHaveText(items);
@@ -105,8 +114,7 @@ for (const t of TARGETS) {
 
 
     // site 37d6e9f: «Открыть календарь» sits at the bottom of every card, with or without a progress block
-    const linkBottoms = (page: Page) => page.locator('section.live a.cal .go').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
-    const cardBottoms = (page: Page) => page.locator('section.live a.cal').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+
 
     for (const [name, seed] of [
       ['only «Итоги» has progress', itogi(2, 1)],
@@ -116,12 +124,14 @@ for (const t of TARGETS) {
       test(`on a wide screen the card links line up at the bottom: ${name} (37d6e9f)`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 1100 });
         await openOn(page, t, '2027-01-02', seed as Record<string, unknown>);
-        const links = await linkBottoms(page), cards = await cardBottoms(page);
-        expect(links.length).toBeGreaterThanOrEqual(3);
+        const rows = await rowsOf(page);
+        expect(rows.flat().length).toBeGreaterThanOrEqual(3);
         // cards in one row share their height, so their links end on one line, the same distance above each card's bottom
-        expect(Math.max(...links) - Math.min(...links)).toBeLessThanOrEqual(1);
-        const gaps = links.map((l, i) => cards[i] - l);
-        expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+        for (const row of rows.filter((r) => r.length > 1)) {
+          const links = row.map((x) => x.link), gaps = row.map((x) => x.card - x.link);
+          expect(Math.max(...links) - Math.min(...links)).toBeLessThanOrEqual(1);
+          expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+        }
       });
 
     test('on a phone the link sits right under what is above it, text or hint (37d6e9f, b77e0bd)', async ({ page }) => {
@@ -316,8 +326,10 @@ for (const t of TARGETS) {
     test('in 2028 with no favourites the card links still line up at the bottom on a wide screen (Б-35)', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 1100 });
       await openOn(page, t, '2028-06-01', {});
-      const bottoms = await page.locator('section.live a.cal .go').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
-      expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+      for (const row of (await rowsOf(page)).filter((r) => r.length > 1)) {
+        const bottoms = row.map((x) => x.link);
+        expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(1);
+      }
     });
   });
 
@@ -421,4 +433,114 @@ test.describe('Stands hub /test/ · the «Одна привычка» card names
     await expect(p.locator('i')).toHaveText('Atomic Habits');
     await expect(p).not.toContainText('Based on “Atomic Habits” and more.');
   });
+});
+
+/**
+ * The stands' hub as production will be after the release of 11 Dec 2026 (site 1a69620, 68c3d69, ae0df2a, ce3b7d9,
+ * 08e4f63, 8025185): four calendars two a row, a full «Офлайн-субботы» card, four cards in «Скоро» with «Одна привычка»
+ * and «ИИ в повседневной жизни», «О проекте» with two tiles. When the release is out, point these at both hubs.
+ */
+const STAND = TARGETS.find((x) => x.env === 'stand')!;
+const subData = (o: { started?: boolean; landed?: number }) => {
+  const e: Record<number, unknown> = {};
+  for (let i = 0; i < (o.landed ?? 0); i++) e[i] = { done: true, t1: 600, t2: 900 };
+  return { 'subboty-2027': { started: !!o.started || (o.landed ?? 0) > 0, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} } };
+};
+const sp = (s: string | null) => (s ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+
+test.describe(`${STAND.title} · the main page of this release @ui`, () => {
+  test('four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openOn(page, STAND, '2027-01-05', {});
+    const cards = page.locator('section.live a.cal');
+    expect(await cards.evaluateAll((cs) => cs.map((c) => c.id))).toEqual(['cItogi', 'aGod', 'aSlovo', 'aSub']);
+    await expect(page.locator('#aHab')).toHaveCount(0);
+    const xs = await cards.evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().left)));
+    expect(new Set(xs).size, 'two columns').toBe(2);
+    await page.setViewportSize({ width: 860, height: 900 });
+    const xs1 = await cards.evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().left)));
+    expect(new Set(xs1).size, 'one column at 860 px').toBe(1);
+  });
+
+  for (const [lang, soon] of [
+    ['ru', { heads: ['Одна привычка', 'Что-то новое', 'Креативность', 'ИИ в повседневной жизни'], ai: 'Каждый день новый способ, как ИИ может помочь в обычной жизни: в делах, покупках, учёбе и отдыхе. Без программирования и технических знаний.', intro: 'Январь — время новых начинаний: одна привычка и что-то новое. А февраль — переходный месяц: самое время посмотреть на знакомое под новым углом и разобраться, как ИИ может помогать в обычной жизни.' }],
+    ['en', { heads: ['One Habit', 'Something New', 'Creativity', 'AI in Everyday Life'], ai: 'Each day, a new way to use AI for the little things: errands, shopping, learning and downtime. No coding or tech skills needed.', intro: 'January is a time for new beginnings: one habit and something new. And February is a month of transition, the right time to look at familiar things from a new angle and figure out how AI can help in everyday life.' }],
+  ] as const)
+    test(`${lang.toUpperCase()}: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»`, async ({ page }) => {
+      await openOn(page, STAND, '2027-01-05', {}, lang);
+      const heads = (await page.locator('.idea h3').allTextContents()).map(sp);
+      expect(heads.slice(0, 1).concat(heads.slice(2))).toEqual([soon.heads[0], soon.heads[2], soon.heads[3]]);
+      expect(heads).toHaveLength(4);
+      expect(sp(await page.locator('[data-t=aiP]').textContent())).toBe(soon.ai);
+      expect(sp(await page.locator('[data-t=soonP]').textContent())).toBe(soon.intro);
+      await expect(page.locator('.idea [data-t=stH]')).toHaveCount(0);
+    });
+
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language`, async ({ page }) => {
+      await openOn(page, STAND, '2027-01-05', {}, lang);
+      const card = page.locator('a.cal#aSub');
+      await expect(card).toHaveAttribute('href', new RegExp(`subboty/\\?lang=${lang}$`));
+      const pic = card.locator('.pic.sub');
+      await expect(pic).toHaveAttribute('role', 'img');
+      await expect(pic).toHaveAttribute('aria-label', lang === 'ru' ? 'Три иллюминатора самолёта: море с корабликом, облака на закате и горы ночью' : 'Three airplane windows: the sea with a little boat, clouds at sunset and mountains at night');
+      const bg = await pic.evaluate((e) => getComputedStyle(e).backgroundImage);
+      const src = /url\("?([^")]+)"?\)/.exec(bg)?.[1];
+      expect(src, 'the picture is a CSS background').toMatch(/subboty-card\.jpg/);
+      expect((await page.request.get(src!)).status()).toBe(200);
+      await expect(card.locator('[data-t=n52]')).toHaveText(lang === 'ru' ? '52 окна' : '52 windows');
+      await expect(card.locator('h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
+    });
+
+  // chip and #mSub by date and data (1a69620, 68c3d69)
+  for (const [when, day, data, chip, mine] of [
+    ['before 2 January', '2026-12-31', {}, 'Старт 2 января 2027', { hint: 'До первого рейса 2 дня' }],
+    ['the day before', '2027-01-01', {}, 'Старт 2 января 2027', { hint: 'Первый рейс завтра' }],
+    ['a weekday of 2027, not joined', '2027-01-05', {}, 'Весь 2027-й год', { hint: 'Ближайший рейс — в субботу, 9 января' }],
+    ['a Saturday, not joined', '2027-01-09', {}, 'Весь 2027-й год', { hint: 'Рейс сегодня' }],
+    ['joined (a boarding pass), no flights', '2027-01-05', subData({ started: true }), 'Весь 2027-й год', { head: 'Твои субботы 2027:', items: ['рейсов без сети: 0'] }],
+    ['two landed flights', '2027-01-20', subData({ landed: 2 }), 'Весь 2027-й год', { head: 'Твои субботы 2027:', items: ['рейсов без сети: 2'] }],
+    ['after the year, not joined', '2028-01-05', {}, '2027', { empty: true }],
+  ] as const)
+    test(`«Офлайн-субботы» card ${when}: «${chip}»`, async ({ page }) => {
+      await openOn(page, STAND, day, data as never);
+      await expect(page.locator('#sSub')).toHaveText(chip);
+      const m = page.locator('#mSub');
+      if ('hint' in mine) { await expect(m).toHaveText(mine.hint); await expect(m).toHaveClass(/\bhint\b/); }
+      else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
+      else await expect(m).toBeEmpty();
+    });
+
+  test('EN: «Your Saturdays in 2027:» and «1 offline flight»', async ({ page }) => {
+    await openOn(page, STAND, '2027-01-20', subData({ landed: 1 }), 'en');
+    await expectProgress(page.locator('#mSub'), 'Your Saturdays in 2027:', ['1 offline flight']);
+  });
+
+  for (const [lang, t] of [
+    ['ru', { p: ['Okoshki — бесплатные веб-календари для разговоров с собой. Каждый день открывается одно окошко, а за ним вопрос или маленькое дело: несколько минут, чтобы заметить, как ты, что для тебя важно и чего хочется дальше.', 'Календари помогают посмотреть на себя со стороны, завести новую привычку и наладить отношения с собой и с миром вокруг. У каждого своя тема, от рефлексии до повседневной жизни, и новые календари появляются регулярно.'], pvH: 'Личные данные', pvP: 'Сайт не собирает и не хранит личные данные: здесь нет регистрации, аккаунтов и рекламы. Ответы хранятся только в браузере на твоём устройстве. Если нужно сохранить копию ответов, то кнопка для этого есть внутри каждого календаря.', inH: 'Установка на телефон' }],
+    ['en', { p: ['Okoshki (Russian for “little windows”) is a collection of free web calendars for conversations with yourself. Each day one window opens with a question or a small task: a few minutes to notice how you are, what matters and what you want next.', 'The calendars help with self-reflection, building new habits and a better relationship with yourself and the world around you. Every calendar has its own theme, from reflection to everyday life, and new ones arrive regularly.'], pvH: 'Personal data', pvP: 'The site doesn’t collect or store personal data: no sign-up, no accounts, no ads. Your answers are kept only in the browser on your device. If you want to save a copy of your answers, every calendar has a button for that.', inH: 'Install on your phone' }],
+  ] as const)
+    test(`${lang.toUpperCase()}: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)`, async ({ page }) => {
+      await openOn(page, STAND, '2027-01-05', {}, lang);
+      const box = page.locator('section.project');
+      expect((await box.locator(':scope > p').allTextContents()).map(sp)).toEqual([...t.p]);
+      await expect(page.locator('[data-t=prP3], [data-t=priv]')).toHaveCount(0);
+      const tiles = box.locator('.pfacts > .pfact');
+      await expect(tiles).toHaveCount(2);
+      expect(sp(await tiles.nth(0).locator('h4[data-t=pvH]').textContent())).toBe(t.pvH);
+      expect(sp(await tiles.nth(0).locator('[data-t=pvP]').textContent())).toBe(t.pvP);
+      expect(sp(await tiles.nth(1).locator('h4[data-t=inH]').textContent())).toBe(t.inH);
+      await expect(tiles.nth(1).locator('.inst[data-t=inst] li')).toHaveCount(2);
+      for (const tile of await tiles.all()) await expect(tile.locator('.pfh svg.pic')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+  for (const [w, row] of [[1280, true], [701, true], [700, false], [390, false]] as const)
+    test(`${w} px: the two tiles sit ${row ? 'side by side' : 'one under the other'}, nothing sticks out`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 900 });
+      await openOn(page, STAND, '2027-01-05', {});
+      const [a, b] = await page.locator('section.project .pfact').evaluateAll((ts) => ts.map((x) => { const r = x.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left) }; }));
+      if (row) { expect(a.top).toBe(b.top); expect(b.left).toBeGreaterThan(a.left); }
+      else { expect(b.top).toBeGreaterThan(a.top); expect(b.left).toBe(a.left); }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    });
 });

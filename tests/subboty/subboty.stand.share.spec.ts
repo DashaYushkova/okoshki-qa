@@ -1,8 +1,8 @@
 import { test, expect } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 import { horizontalOverflow } from '../../src/utils/layout';
-import { copiedSoFar, expectThreeButtons, fakeShareSheet, instagramOnComputer, isCoarse, noShareSheet, SHARE_LABELS, sharedSoFar, storyGrabber, telegramOnClick } from '../../src/utils/share';
-import { openStand, openStarted, T } from './helpers';
+import { copiedSoFar, expectThreeButtons, fakeShareSheet, instagramOnComputer, isCoarse, noShareSheet, pictureOf, pressHidden, SHARE_LABELS, sharedSoFar, storyGrabber, stubInstagram, telegramOnClick } from '../../src/utils/share';
+import { flyAndLand, openStand, openStarted, T } from './helpers';
 
 /**
  * «Поделиться» in «Офлайн-субботы» (site 1f6a2fa; Dasha, 10 Dec 2026, 21:01): «Телеграм», «Инстаграм», «Ещё» on the
@@ -120,4 +120,36 @@ test.describe('Офлайн-субботы · «Поделиться» @e2e', ()
       for (const b of await onBoard(page).locator('[data-sh]').all()) expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'a label fits').toBe(true);
       expect(await horizontalOverflow(page)).toEqual([]);
     });
+
+  /**
+   * Site 195f5b3, 23249ac, 68532af (Dasha, 11 Dec 2026, 12:11–12:25): once a flight has landed, the story picture is the
+   * real pass of the latest landed flight (its times, «ПРИБЫЛ», film and baggage), not the general one; until then the
+   * general pass of the current or nearest flight. File okoshki-subboty-NN.png, NN the flight on the pass.
+   */
+  test('after a landing the story is that flight’s real pass, and it stays the latest landed one', async ({ page }) => {
+    await noShareSheet(page);
+    await stubInstagram(page);
+    const coarse = await isCoarse(page);
+    const grab = async () => {
+      const ig = igIn(onBoard(page));
+      const [d] = await Promise.all([page.waitForEvent('download'), coarse ? ig.click() : pressHidden(ig)]);
+      for (const t of page.context().pages()) if (t !== page) await t.close();
+      return pictureOf(d);
+    };
+    const s = await openStarted(page, T.firstSaturday);
+    await s.tab('Табло').click();
+    const general = await grab();
+    expect([general.name, general.width, general.height]).toEqual(['okoshki-subboty-01.png', 1080, 1920]);
+    await s.tab('Рейс').click();
+    await flyAndLand(s);
+    await s.tab('Табло').click();
+    const landed = await grab();
+    expect([landed.name, landed.width, landed.height]).toEqual(['okoshki-subboty-01.png', 1080, 1920]);
+    expect(landed.bytes.equals(general.bytes), 'the real pass, not the general one').toBe(false);
+    await s.addHours(T.secondSaturday - T.firstSaturday - 3);
+    await s.tab('Табло').click();
+    const later = await grab();
+    expect(later.name, 'on the next Saturday the story is still the latest landed flight').toBe('okoshki-subboty-01.png');
+    expect(later.bytes.equals(landed.bytes)).toBe(true);
+  });
 });

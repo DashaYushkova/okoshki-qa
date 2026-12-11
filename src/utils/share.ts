@@ -70,18 +70,29 @@ export async function stubInstagram(page: Page) {
 /** «Инстаграм» on a computer: the picture is saved and instagram.com opens in a new tab, both from one tap. */
 export async function instagramOnComputer(page: Page, button: Locator) {
   await stubInstagram(page);
-  const [download, tab] = await Promise.all([page.waitForEvent('download'), page.context().waitForEvent('page'), button.click()]);
+  // since site 619178d the button is hidden on a computer; its handler is still there, so it is pressed from script
+  const [download, tab] = await Promise.all([page.waitForEvent('download'), page.context().waitForEvent('page'), pressHidden(button)]);
   await tab.waitForURL(/instagram/, { timeout: 10_000 }).catch(() => undefined);
   const url = tab.url();
   await tab.close();
   return { picture: await pictureOf(download), tab: url };
 }
 
-/** The three buttons inside `root`, in order, with their labels and the Telegram message. */
+/** A click from script, for a control that is hidden on this kind of screen but still wired up. */
+export const pressHidden = (button: Locator) => button.evaluate((e) => (e as HTMLElement).click());
+
+/**
+ * The three buttons inside `root`, in order, with their labels and the Telegram message. Since site 619178d (Dasha,
+ * 11 Dec 2026, 12:01) «Инстаграм» is shown only where there is a touch pointer: on a computer it is hidden.
+ */
 export async function expectThreeButtons(root: Locator, lang: 'ru' | 'en', o: { line: string; site: string; moreLabel?: 'more' | 'link' }) {
   const L = SHARE_LABELS[lang];
   const b = root.locator('[data-sh]');
   await expect(b).toHaveCount(3);
+  await expect(b.nth(0)).toBeVisible();
+  await expect(b.nth(2)).toBeVisible();
+  if (await isCoarse(root.page())) await expect(b.nth(1), 'Instagram on a touch screen').toBeVisible();
+  else await expect(b.nth(1), 'no Instagram on a computer (619178d)').toBeHidden();
   expect(await b.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.sh))).toEqual(['tg', 'ig', 'more']);
   await expect(b.nth(0)).toHaveText(L.tg);
   await expect(b.nth(1)).toHaveText(L.ig);
@@ -106,7 +117,7 @@ export async function storyGrabber(page: Page, button: Locator) {
   return async () => {
     const dl = page.waitForEvent('download');
     const tab = coarse ? null : page.context().waitForEvent('page');
-    await button.click();
+    await (coarse ? button.click() : pressHidden(button));
     const d = await dl;
     if (tab) await (await tab).close();
     return (await pictureOf(d)).bytes;

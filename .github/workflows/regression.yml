@@ -165,7 +165,9 @@ jobs:
                     slovo-dnya/*) dirs="$dirs tests/slovo-dnya" ;;
                     subboty/*) dirs="$dirs tests/subboty" ;;
                     itogi/*) dirs="$dirs tests/itogi" ;;
-                    odna-privychka/*) dirs="$dirs tests/odna-privychka" ;;
+                    # «Одна привычка» is paused (PAUSED_SUITES in playwright.config.ts, Dasha 11 Dec 2026): only the
+                    # stands' hub that links to it is tested, so the commit still gets a verdict for the release lock
+                    odna-privychka/*) dirs="$dirs tests/hub" ;;
                     index.html) dirs="$dirs tests/hub" ;;
                     *.md|.github/*) ;;
                     *) other=1 ;;

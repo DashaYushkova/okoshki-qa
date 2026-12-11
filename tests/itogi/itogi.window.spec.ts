@@ -108,17 +108,19 @@ test.describe('Итоги · a window @e2e', () => {
 });
 
 /**
- * Б-47 (Dasha, 10 Dec 2026, a screen recording): today's window can be opened, but until it is, yesterday's window
- * shows only ‹, so there is no way on to today's window from it. Checked on 2 December with window 1 (yesterday) and
- * window 2 (today, not opened yet), so only window 1 is opened; the buttons are found by their target, never by text.
+ * ‹ › in a window lead only to windows already opened (Б-47, Dasha 11 Dec 2026, 12:56: by design — a new window is
+ * opened from the calendar, with its sparks). Checked on 2 December with window 1 (yesterday) and window 2 (today, not
+ * opened yet), so only window 1 is opened; the buttons are found by their target, never by text.
  */
-test.describe('Итоги · from yesterday’s window on to today’s (Б-47) @e2e', () => {
+test.describe('Итоги · ‹ › lead only to opened windows (Б-47: by design) @e2e', () => {
   for (const [where, path] of [['production', undefined], ['stand', ROUTES.standItogi]] as const)
-    test(`${where}: window 1 leads on to window 2 on 2 December, before window 2 is opened`, async ({ page }) => {
+    test(`${where}: window 1 has no › to window 2 on 2 December while window 2 is not opened`, async ({ page }) => {
       const it = await openItogi(page, at(2026, 12, 2), { path });
       expect(await doorStates(page), 'window 1 can be opened, window 2 is today’s, nothing is opened yet').toMatch(/^ATL{29}$/);
       await it.openDoor(1);
-      await expectKnownBug('Б-47', () => expect(page.locator('#sheet button.nav[data-go="2"]')).toHaveCount(1, { timeout: 1500 }));
+      await expect(page.locator('#sheet')).toBeVisible();
+      await expect(page.locator('#sheet button.nav[data-go="2"]')).toHaveCount(0);
+      expect(await doorStates(page), 'window 2 stays unopened').toMatch(/^.T/);
     });
 });
 

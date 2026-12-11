@@ -473,7 +473,7 @@ test.describe('Одна привычка · backup and reminder @e2e', () => {
     expect(text).toContain('BEGIN:VCALENDAR');
     expect(text).toContain(`DTSTART:20270106T073000`);
     expect(text).toContain('RRULE:FREQ=DAILY;COUNT=30');
-    expect(text).toContain('SUMMARY:Одна привычка: утреннее окно'); // 809a919
+    expect(text).toContain('SUMMARY:Одна привычка: утреннее окошко'); // 809a919
     expect(text).toMatch(/URL:https?:\/\/[^\r\n]+\/test\/odna-privychka\//);
   });
 });

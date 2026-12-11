@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
@@ -421,14 +421,10 @@ test.describe('Одна привычка · line wrapping @ui', () => {
       expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
 
-    test(`${lang.toUpperCase()}: a window${lang === 'ru' ? ' (П-4: «По / минимуму» and «Не / вышло» on a narrow screen)' : ''}`, async ({ page }) => {
+    // П-4 (fixed in 3b4a03a): the check-in labels stay on one line, so no «По ⏎ минимуму» or «Не ⏎ вышло» either
+    test(`${lang.toUpperCase()}: a window`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 4)), { lang, state: STARTED });
-      const found = await hangingAtWidths(page, '#app', TYPO_WIDTHS, o);
-      // П-4: since 035c56e a two-word check-in label may wrap inside its button (data-nonb), leaving «По» or «Не» at the end
-      // of a line; whether that is allowed is Dasha's call. Every other hanging word is an ordinary failure.
-      const p4 = /^\d+px: (По ⏎ минимуму|Не ⏎ вышло)$/;
-      expect(found.filter((x) => !p4.test(x))).toEqual([]);
-      if (lang === 'ru') await expectKnownBug('П-4', () => expect(found.filter((x) => p4.test(x))).toEqual([]));
+      expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
 
     test(`${lang.toUpperCase()}: before the start`, async ({ page }) => {

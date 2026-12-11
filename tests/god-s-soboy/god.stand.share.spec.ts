@@ -23,9 +23,14 @@ test.describe('Год с собой · «Поделиться» @e2e', () => {
       await fakeShareSheet(page);
       await openStand(page, 5, { lang });
       await expect(card(page).locator('h3')).toHaveText(lang === 'ru' ? 'Поделиться' : 'Share');
-      await expect(card(page).locator('p').first()).toHaveText(lang === 'ru'
+      // 1c4509d; since 619178d a computer (no Instagram there) shows it without the part about the story
+      const full = lang === 'ru'
         ? 'Отправь друзьям ссылку на календарь или выложи картинку в сторис. Твои ответы при этом никуда не отправляются.'
-        : 'Send friends a link to the calendar, or post a picture to your story. Your answers stay where they are.'); // 1c4509d
+        : 'Send friends a link to the calendar, or post a picture to your story. Your answers stay where they are.';
+      const short = lang === 'ru'
+        ? 'Отправь друзьям ссылку на календарь. Твои ответы при этом никуда не отправляются.'
+        : 'Send friends a link to the calendar. Your answers stay where they are.';
+      await expect(card(page).locator('p').first()).toHaveText((await isCoarse(page)) ? full : short, { useInnerText: true });
       await expectThreeButtons(card(page), lang, { line: LINE[lang], site: SITE[lang] });
     });
 
@@ -92,7 +97,7 @@ test.describe('Год с собой · «Поделиться» @e2e', () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await openStand(page, 5);
     const box = await card(page).boundingBox();
-    for (const b of await card(page).locator('[data-sh]').all()) {
+    for (const b of await card(page).locator('[data-sh]:visible').all()) { // no Instagram on a computer (619178d)
       const r = (await b.boundingBox())!;
       expect(r.x).toBeGreaterThanOrEqual(box!.x - 0.5);
       expect(r.x + r.width).toBeLessThanOrEqual(box!.x + box!.width + 0.5);

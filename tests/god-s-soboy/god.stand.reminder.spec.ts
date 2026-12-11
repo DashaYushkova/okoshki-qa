@@ -18,7 +18,7 @@ test.describe('Год с собой · daily reminder (.ics) @e2e', () => {
     expect(field(text, 'RRULE')).toBe('FREQ=DAILY');
     expect(field(text, 'DURATION')).toBe('PT10M');
     expect(text).toContain('BEGIN:VALARM');
-    expect(field(text, 'SUMMARY')).toBe('Год с собой: окно дня');
+    expect(field(text, 'SUMMARY')).toBe('Год с собой: окошко дня' /* 9934bee */);
     await expect(god.reminderMsg).toHaveText('Файл скачивается. Открой его, и календарь предложит добавить ежедневное напоминание.');
   });
 
@@ -76,7 +76,7 @@ test.describe('Год с собой · the reminder as a calendar app reads it @
     const god = await openStand(page, 5);
     const { text } = await captureDownload(page, () => god.reminder.click());
     const ics = readIcs(text, 3);
-    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Год с собой: окно дня' }));
+    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Год с собой: окошко дня' /* 9934bee */ }));
     expect(ics.prodid).toBeTruthy();
     expect(ics.uid).toMatch(/@okoshki\.space$/);
     expect(ics.url).toMatch(/\/god-s-soboy\/$/);
@@ -84,5 +84,28 @@ test.describe('Год с собой · the reminder as a calendar app reads it @
     expect(ics.alarm).toEqual({ action: 'DISPLAY', trigger: 'PT0S', description: 'Год с собой' });
     // Б-50 (fixed on the stand in 030179d): lines folded at 75 octets, CRLF at the end
     expect(icsLineProblems(text)).toEqual([]);
+  });
+});
+
+/**
+ * The reminder's time field (site 3b4a03a, Dasha 11 Dec 2026: «криво время», «08:00 AM» below the middle on an iPhone):
+ * a fixed 44 px height with no vertical padding and a 41 px line, so Safari centres the time too. The geometry is
+ * checked on every project: the one text line fills the field between its borders.
+ */
+test.describe('Год с собой · the reminder time sits in the middle of its field (3b4a03a) @ui', () => {
+  test('44 px high, no vertical padding, a 41 px line; the time centred vertically', async ({ page }) => {
+    await openStand(page, 5);
+    const f = page.locator('#rTime');
+    await expect(f).toHaveCSS('height', '44px');
+    await expect(f).toHaveCSS('padding-top', '0px');
+    await expect(f).toHaveCSS('padding-bottom', '0px');
+    await expect(f).toHaveCSS('line-height', '41px');
+    // the one text line fills the field between its borders, so the time cannot sit lower than the middle
+    const spare = await f.evaluate((e) => {
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return r.height - parseFloat(c.borderTopWidth) - parseFloat(c.borderBottomWidth) - parseFloat(c.lineHeight);
+    });
+    expect(spare, 'px left over around the line').toBeGreaterThanOrEqual(0);
+    expect(spare, 'px left over around the line').toBeLessThanOrEqual(2);
   });
 });

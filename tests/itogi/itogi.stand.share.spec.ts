@@ -28,6 +28,10 @@ test.describe('Итоги · stand «Поделиться» @e2e', () => {
       await fakeShareSheet(page);
       await open(page, lang);
       await expectThreeButtons(shr(page), lang, { line: LINE[lang], site: lang === 'ru' ? SITE : SITE_EN });
+      // 1c4509d; since 619178d a computer (no Instagram there) shows it without the part about the story
+      const full = lang === 'ru' ? 'Отправь друзьям ссылку на календарь или выложи картинку в сторис. Твои ответы при этом никуда не отправляются.' : 'Send friends a link to the calendar, or post a picture to your story. Your answers stay where they are.';
+      const short = lang === 'ru' ? 'Отправь друзьям ссылку на календарь. Твои ответы при этом никуда не отправляются.' : 'Send friends a link to the calendar. Your answers stay where they are.';
+      await expect(page.locator('[data-i=tgP]')).toHaveText((await isCoarse(page)) ? full : short, { useInnerText: true });
     });
 
   test('«Ещё» hands the share sheet the same message', async ({ page }) => {

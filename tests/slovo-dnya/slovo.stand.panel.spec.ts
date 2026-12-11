@@ -80,8 +80,8 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
 
   // Б-31 (fixed on the stand 8 Dec 2026, site fcc304e): on short screens (a 1280×720 laptop, 320×568) the panel
   // covered the lower edge of «ещё N листков до сегодня · перейти сразу». Paper and Neon (whose hint sits lower).
-  // П-6 (10 Dec 2026): since the share row (504fec2, e801059) the panel covers «Сразу к сегодняшнему листку» on 320×568
-  // again (the code chat: about 27 px, the calendar is at its smallest; no panel on the real site). Dasha decides.
+  // П-6 (10 Dec 2026; fixed in 3b4a03a): with the share row the panel covered «Сразу к сегодняшнему листку» on 320×568;
+  // below 700 px of height the panel is one compact line now.
   for (const theme of ['paper', 'neon'] as const)
     test(`the panel covers no control of the calendar, ${theme} (fixed 8 Dec 2026, Б-31)`, async ({ page }) => {
       const covered: string[] = [];
@@ -100,8 +100,26 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
         }
       }
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme === 'neon' ? '#12052a' : '#d9ccbb'); // the style really applied
-      expect(covered.filter((c) => c !== '320×568 #catch')).toEqual([]);
-      await expectKnownBug('П-6', () => expect(covered, 'the catch-up button on 320×568').toEqual([]));
+      expect(covered, 'П-6 fixed in 3b4a03a: nothing covered, 320×568 included').toEqual([]);
+    });
+
+  // П-6 (3b4a03a, Dasha 11 Dec 2026: «с нормальным для глаза выравниванием между элементами»): the share row, 12 px,
+  // «Сразу к сегодняшнему листку», 12 px, the stand panel — on short and tall screens, in every style
+  for (const theme of ['paper', 'neon', 'glass'] as const)
+    test(`${theme}: share row → 12 px → «Сразу к сегодняшнему листку» → 12 px → the panel (П-6, Б-51)`, async ({ page }) => {
+      const gaps: string[] = [], under: string[] = [];
+      for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 844], [1280, 720]] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await openStand(page, 31, { idx: 0, seed: { 'slovo-theme': JSON.stringify(theme) } });
+        await expect(page.locator('#catch')).toHaveClass(/\bon\b/);
+        const [row, c, panel] = await Promise.all(['#shTg', '#catch', '#sStand'].map((q) => page.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })));
+        const a = Math.round(c.top - row.bottom), b = Math.round(panel.top - c.bottom);
+        if (Math.abs(a - 12) > 1) gaps.push(`${w}×${h}: share row → catch-up ${a} px`);
+        if (Math.abs(b - 12) > 1) under.push(`${w}×${h}: catch-up → panel ${b} px`);
+      }
+      expect(gaps, 'share row → catch-up').toEqual([]);
+      // Б-51: down to the panel's top edge (its 2 px border included) there are 10 px, not 12
+      await expectKnownBug('Б-51', () => expect(under, 'catch-up → panel').toEqual([]));
     });
 
   test('a mouse click on «перейти сразу» works on a 1280×720 laptop (Б-31)', async ({ page }) => {

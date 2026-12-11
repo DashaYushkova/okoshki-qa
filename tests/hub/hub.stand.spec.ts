@@ -27,7 +27,7 @@ test.describe('Stands hub /test/ @e2e', () => {
     const hub = await openStandHub(page);
     await expect(page).toHaveTitle('Okoshki · Календари для рефлексии · тест');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    await expect(hub.cards).toHaveCount(3);
+    await expect(hub.cards).toHaveCount(4); // «Офлайн-субботы» joined in 1a69620
     await expect(hub.h1).toBeVisible();
   });
 
@@ -44,9 +44,9 @@ test.describe('Stands hub /test/ @e2e', () => {
 
   test('the calendar cards lead to the stands next to it, in the page’s language', async ({ page }) => {
     const hub = await openStandHub(page);
-    expect(await hrefs(page, 'section.live a.cal')).toEqual([abs('/test/itogi/'), abs('/test/god-s-soboy/?lang=ru'), abs('/test/slovo-dnya/?lang=ru')]);
+    expect(await hrefs(page, 'section.live a.cal')).toEqual([abs('/test/itogi/'), abs('/test/god-s-soboy/?lang=ru'), abs('/test/slovo-dnya/?lang=ru'), abs('/test/subboty/?lang=ru')]);
     await hub.langButton('en').click();
-    await expect.poll(() => hrefs(page, 'section.live a.cal')).toEqual([abs('/test/itogi/?lang=en'), abs('/test/god-s-soboy/?lang=en'), abs('/test/slovo-dnya/?lang=en')]);
+    await expect.poll(() => hrefs(page, 'section.live a.cal')).toEqual([abs('/test/itogi/?lang=en'), abs('/test/god-s-soboy/?lang=en'), abs('/test/slovo-dnya/?lang=en'), abs('/test/subboty/?lang=en')]);
   });
 
   test('a card opens its stand', async ({ page }) => {
@@ -202,7 +202,7 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
   for (const [lang, counts] of [['ru', ['31 окно', '365 окон', '365 листков']], ['en', ['31 windows', '365 windows', '365 sheets']]] as const)
     test(`${lang.toUpperCase()}: the chip and the short count share one line on every card, 320–1920 px`, async ({ page }) => {
       await openStandHub(page, lang);
-      expect((await page.locator('section.live .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual(counts);
+      expect((await page.locator('section.live .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual([...counts, lang === 'ru' ? '52 окна' : '52 windows']);
       for (const w of [320, 390, 768, 1280, 1920]) {
         await page.setViewportSize({ width: w, height: 900 });
         const off = await page.locator('section.live .meta').evaluateAll((ms) => ms.map((m) => {
@@ -218,11 +218,12 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
     await openStandHub(page);
     const tops = await page.locator('section.live a.cal').evaluateAll((cards) => cards.map((c) =>
       ['.meta', 'h2', 'p', '.mine', '.go'].map((s) => Math.round(c.querySelector(s)!.getBoundingClientRect().top))));
-    expect(tops).toHaveLength(3);
-    for (const [i, part] of ['.meta', 'h2', 'p', '.mine', '.go'].entries()) {
-      const col = tops.map((t) => t[i]);
-      expect(Math.max(...col) - Math.min(...col), `${part} in the three cards`).toBeLessThanOrEqual(1);
-    }
+    expect(tops).toHaveLength(4); // two rows of two since 1a69620
+    for (const row of [[0, 1], [2, 3]])
+      for (const [i, part] of ['.meta', 'h2', 'p', '.mine', '.go'].entries()) {
+        const col = row.map((r) => tops[r][i]);
+        expect(Math.max(...col) - Math.min(...col), `${part}, cards ${row.join(' and ')}`).toBeLessThanOrEqual(1);
+      }
   });
 
   test('the progress block is quieter: a heading in the title serif, muted 14 px lines', async ({ page }) => {
@@ -233,27 +234,7 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
     expect(li).toEqual(['14px', mine[1]]);
   });
 
-  for (const [lang, texts] of [
-    ['ru', ['О проекте',
-      'Okoshki — бесплатные веб-календари для разговоров с собой. Каждый день открывается одно окошко, а за ним вопрос или маленькое дело: несколько минут, чтобы заметить, как ты, что для тебя важно и чего хочется дальше.',
-      'Календари помогают посмотреть на себя со стороны, завести новую привычку и наладить отношения с собой и с миром вокруг. У каждого своя тема, от рефлексии до повседневной жизни, и новые появляются регулярно.',
-      'Без регистрации, рекламы и сбора личных данных. Сайт не хранит твои ответы: они остаются на твоём устройстве. Календари устанавливаются на телефон как приложение и работают без интернета.']],
-    ['en', ['About the project',
-      'Okoshki (Russian for “little windows”) is a collection of free web calendars for conversations with yourself. Each day one window opens with a question or a small task: a few minutes to notice how you are, what matters and what you want next.',
-      'The calendars help with self-reflection, building new habits and a better relationship with yourself and the world around you. Every calendar has its own theme, from reflection to everyday life, and new ones arrive regularly.',
-      'No sign-up, no ads, no personal data collected: your answers stay on your device. The calendars install on a phone like an app and work offline.']],
-  ] as const)
-    test(`${lang.toUpperCase()}: «О проекте» comes first in the footer, across its whole width`, async ({ page }) => {
-      await openStandHub(page, lang);
-      const box = page.locator('footer > section.project');
-      expect(await box.evaluate((e) => e === e.parentElement!.firstElementChild)).toBe(true);
-      await expect(box).toHaveAttribute('aria-labelledby', 'projH');
-      expect(sp(await box.locator('h3#projH').textContent())).toBe(texts[0]);
-      expect((await box.locator('p').allTextContents()).map(sp)).toEqual(texts.slice(1));
-      const [b, f] = await Promise.all([box, page.locator('footer')].map((l) => l.evaluate((e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { l: r.left + parseFloat(c.paddingLeft) * 0, r: r.right, pl: parseFloat(c.paddingLeft), pr: parseFloat(c.paddingRight), left: r.left }; })));
-      expect(Math.abs(b.left - (f.left + f.pl)), 'starts at the footer’s left edge').toBeLessThanOrEqual(1);
-      expect(Math.abs(b.r - (f.r - f.pr)), 'ends at the footer’s right edge').toBeLessThanOrEqual(1);
-    });
+  // «О проекте»: see hub.cards.spec.ts › «the main page of this release» (two paragraphs and two tiles since ce3b7d9)
 
   test('the TBC beneficiary reads «P/E Darya Yushkova», and Boosty is just «Boosty» (RU and EN)', async ({ page }) => {
     const hub = await openStandHub(page);

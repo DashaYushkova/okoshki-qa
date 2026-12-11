@@ -271,7 +271,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       expect(name).toBe('subboty.ics');
       expect(field(text, 'DTSTART')).toBe('20270102T200000');
       expect(field(text, 'RRULE')).toBe('FREQ=WEEKLY;BYDAY=SA;UNTIL=20271226T000000');
-      expect(field(text, 'SUMMARY')).toBe('Бортовой журнал: как прошла офлайн-суббота?');
+      expect(field(text, 'SUMMARY')).toBe('Офлайн-суббота: как прошёл день?' /* 9934bee */);
       expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
     });
 
@@ -329,7 +329,7 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       await s.tab('Board').click();
       await expect(s.app.getByLabel('Remind me at')).toHaveValue('20:00');
       const { text } = await captureDownload(page, () => s.button('Download the reminder').click());
-      expect(field(text, 'SUMMARY')).toBe('Logbook: how was your offline Saturday?');
+      expect(field(text, 'SUMMARY')).toBe('Offline Saturday: how did the day go?' /* 9934bee */);
     });
 
     test('the backup and reminder block also opens the guide', async ({ page }) => {

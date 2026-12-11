@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { answerDoor, jan, openStand } from './helpers';
 
@@ -214,17 +214,21 @@ test.describe('Год с собой · moving between windows @e2e', () => {
   });
 
   /**
-   * Б-47 (Dasha, 10 Dec 2026, a screen recording of «Итоги»; the same rule is in «Год с собой»): today's window can be
-   * opened, but until it is, yesterday's window shows only ‹. › should lead on to today's window. When Б-47 is fixed,
-   * go on here: › opens today's window and it counts as opened.
+   * ‹ › lead only to windows already opened (Б-47, Dasha 11 Dec 2026, 12:56: by design — a new window is opened from
+   * the calendar, with its sparks): yesterday's window has no › to today's until today's is opened from the grid.
    */
-  test('yesterday’s window leads on to today’s, even before today’s is opened (Б-47)', async ({ page }) => {
+  test('yesterday’s window has no › to today’s until today’s is opened from the calendar (Б-47: by design)', async ({ page }) => {
     const god = await openStand(page, 10);
     for (const d of [8, 9]) { await god.openDoor(jan(d)); await god.closeSheet(); }
     await expect(god.door(jan(10))).not.toHaveClass(/\bopen\b/);
     await god.openDoor(jan(9));
     await expect(prev(page)).toHaveText('‹ 8 января');
-    await expectKnownBug('Б-47', () => expect(next(page)).toHaveText('10 января ›', { timeout: 1500 }));
+    await expect(next(page)).toHaveCount(0);
+    await god.closeSheet();
+    await god.openDoor(jan(10));
+    await god.closeSheet();
+    await god.openDoor(jan(9));
+    await expect(next(page)).toHaveText('10 января ›');
   });
 
   test('there and back: ‹ then › returns to the same window, answers stay in both', async ({ page }) => {

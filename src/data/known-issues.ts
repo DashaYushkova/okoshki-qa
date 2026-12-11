@@ -65,16 +65,8 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-47': {
-    title: '«Итоги» and «Год с собой»: yesterday’s window has no › to today’s window until today’s is opened',
-    where: 'stand+prod',
-  },
-  'П-4': {
-    title: '«Одна привычка»: a check-in label wraps as «По / минимуму», «Не / вышло» on a narrow screen (hanging short word)',
-    where: 'stand',
-  },
-  'П-6': {
-    title: '«Слово дня», stand: the stand panel covers «Сразу к сегодняшнему листку» on a 320×568 screen',
+  'Б-51': {
+    title: '«Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel',
     where: 'stand',
   },
 } satisfies Record<string, KnownBug>;

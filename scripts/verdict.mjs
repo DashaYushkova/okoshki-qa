@@ -66,7 +66,7 @@ try { if (process.env.BASE_VERDICT) base = JSON.parse(readFileSync(process.env.B
 let paused = [];
 try {
   const cfg = readFileSync(new URL('../playwright.config.ts', import.meta.url), 'utf8');
-  const m = /PAUSED_SUITES\s*=\s*\[([^\]]*)\]/.exec(cfg);
+  const m = /PAUSED_SUITES(?:\s*:\s*[^=]+)?\s*=\s*\[([^\]]*)\]/.exec(cfg);
   paused = m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : [];
 } catch { paused = []; }
 if (partial && base) {

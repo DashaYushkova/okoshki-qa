@@ -36,15 +36,17 @@ test.describe('Слово дня · «Поделиться» @e2e', () => {
       await expect(tg(page)).toHaveText(L.tg);
       await expect(ig(page)).toHaveText(L.ig);
       await expect(more(page)).toHaveText(L.more);
-      for (const b of [tg(page), ig(page), more(page)]) {
-        await expect(b).toBeVisible();
-        await expect(b.locator('svg')).toHaveAttribute('aria-hidden', 'true');
-      }
+      // since 619178d «Инстаграм» shows only where there is a touch pointer
+      const coarse = await isCoarse(page);
+      const shown = coarse ? [tg(page), ig(page), more(page)] : [tg(page), more(page)];
+      if (!coarse) await expect(ig(page), 'no Instagram on a computer').toBeHidden();
+      for (const b of [tg(page), ig(page), more(page)]) await expect(b.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+      for (const b of shown) await expect(b).toBeVisible();
       await expect(tg(page)).toHaveAttribute('target', '_blank');
       await expect(tg(page)).toHaveAttribute('rel', /noopener/);
-      const ys = await Promise.all([tg(page), ig(page), more(page), page.locator('#back')].map(async (b) => Math.round((await b.boundingBox())!.y)));
-      expect(new Set(ys.slice(0, 3)).size, 'the three share buttons sit on one line').toBe(1);
-      expect(ys[0], 'below the panel buttons').toBeGreaterThan(ys[3]);
+      const ys = await Promise.all([...shown, page.locator('#back')].map(async (b) => Math.round((await b.boundingBox())!.y)));
+      expect(new Set(ys.slice(0, -1)).size, 'the share buttons sit on one line').toBe(1);
+      expect(ys[0], 'below the panel buttons').toBeGreaterThan(ys[ys.length - 1]);
       // the panel: four round buttons, then the share row (504fec2); no Telegram link on the sheet any more, no counter
       expect(await page.locator('#back, #favs, #snd, #thm, #shTg, #shIg, #shMore').count()).toBe(7);
       await expect(page.locator('#stack .page a.tg, #favn, #shr, #shm')).toHaveCount(0);
@@ -124,7 +126,7 @@ test.describe('Слово дня · «Поделиться» @e2e', () => {
     test(`at ${w} px the row fits: labels whole, nothing sticks out`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 700 });
       await openStand(page, 5, { idx: 2 });
-      for (const b of [tg(page), ig(page), more(page)]) {
+      for (const b of (await isCoarse(page)) ? [tg(page), ig(page), more(page)] : [tg(page), more(page)]) {
         expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'a label fits').toBe(true);
         const r = (await b.boundingBox())!;
         expect(r.x).toBeGreaterThanOrEqual(0);

@@ -150,6 +150,36 @@ test.describe('Одна привычка · «Стереть всё» in the foo
     await expect(wipe(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(wipe(page)).toBeFocused();
   });
+
+  test('EN: the question and its buttons', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 5)), { lang: 'en', state: { later: [{ id: 'l1', t: 'run' }] } });
+    await wipe(page).click();
+    await expect(page.locator('#wpQ')).toHaveText('Erase all your habits, check-ins, and answers on this device? This can’t be undone.');
+    await expect(page.locator('[data-act=wipeyes]')).toHaveText('Yes, erase everything');
+    await expect(page.locator('[data-act=wipeno]')).toHaveText('Cancel');
+  });
+
+  test('after «Да, стереть всё» the focus is on the page, not lost: the first field of the start screen', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)), { state: { h: habit(['d'], { start: day(1, 4) }) } });
+    await wipe(page).click();
+    await page.locator('[data-act=wipeyes]').click();
+    await expect(p.name).toBeVisible();
+    const where = await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'body' : (a.id || a.tagName); });
+    expect(where, 'focus after erasing everything').not.toBe('body');
+  });
+
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()} at 320 px: the open question and both buttons fit, nothing sticks out`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      await openAt(page, noonOf(day(1, 5)), { lang, state: { h: habit(['d'], { start: day(1, 4) }) } });
+      await wipe(page).click();
+      for (const b of await page.locator('[data-act=wipeyes], [data-act=wipeno]').all()) {
+        expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'the label fits its button').toBe(true);
+        const r = (await b.boundingBox())!;
+        expect(r.x + r.width).toBeLessThanOrEqual(320);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    });
 });
 
 /** «‹ Назад к итогам» (ef4ce0f): a way back from the start screen to the final screen, until «Начать». */
@@ -370,7 +400,7 @@ test.describe('Одна привычка · the reminder as a calendar app reads
     await page.locator('#remT').fill('07:30');
     const { text } = await captureDownload(page, () => page.locator('button[data-act=rem]').click());
     const ics = readIcs(text, 40);
-    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Одна привычка: утреннее окно' }));
+    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Одна привычка: утреннее окошко' }));
     expect(ics.uid).toMatch(/@okoshki\.space$/);
     expect(ics.next).toHaveLength(30);
     expect(ics.next[0]).toBe('2027-01-06T07:30:00');
