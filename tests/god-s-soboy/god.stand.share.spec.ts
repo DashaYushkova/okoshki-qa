@@ -63,10 +63,10 @@ test.describe('Год с собой · «Поделиться» @e2e', () => {
       const [s] = await sharedSoFar(page);
       expect(s.files).toEqual([{ name: 'okoshki-god-s-soboy.jpg', type: 'image/jpeg', width: 1080, height: 1920 }]);
     } else {
-      const { picture, tab } = await instagramOnComputer(page, ig);
+      const { picture, tab, labels } = await instagramOnComputer(page, ig);
       expect(picture).toEqual(expect.objectContaining({ name: 'okoshki-god-s-soboy.jpg', type: 'image/jpeg', width: 1080, height: 1920 }));
       expect(tab).toMatch(/^https:\/\/www\.instagram\.com\/?$/);
-      await expect(ig).toHaveText(SHARE_LABELS.ru.saved);
+      expect(labels, 'the button said the picture was saved').toContain(SHARE_LABELS.ru.saved);
       expect(await sharedSoFar(page), 'a computer does not use the share sheet for Instagram').toEqual([]);
     }
   });

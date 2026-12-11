@@ -18,6 +18,8 @@ test.describe('Офлайн-субботы · data entered in the released versi
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
   test('baggage, the logbook answers, the bonus letter and the rating are kept, shown and fit', async ({ page }, info) => {
+    // a long flow (two versions, every field twice): 35–47 s on iPad / desktop Safari, over the 45 s default (11 Dec 2026)
+    test.slow();
     const { release, stand } = await releasedStand('subboty');
     info.annotations.push({ type: 'released', description: `site ${release.slice(0, 7)}, stand ${stand.slice(0, 7)}` });
     const back = await serveReleased(page, 'subboty', ROUTES.standSubboty);

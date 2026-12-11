@@ -14,6 +14,8 @@ test.describe('Слово дня · what was saved in the released version survi
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
   test('favourites, the torn sheets, the style and muted sound are kept, shown and fit', async ({ page }, info) => {
+    // a long flow (two versions, every field twice): 35–47 s on iPad / desktop Safari, over the 45 s default (11 Dec 2026)
+    test.slow();
     const { release, stand } = await releasedStand('slovo-dnya');
     info.annotations.push({ type: 'released', description: `site ${release.slice(0, 7)}, stand ${stand.slice(0, 7)}` });
     const back = await serveReleased(page, 'slovo-dnya', ROUTES.standSlovo);

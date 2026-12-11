@@ -70,12 +70,20 @@ export async function stubInstagram(page: Page) {
 /** «Инстаграм» on a computer: the picture is saved and instagram.com opens in a new tab, both from one tap. */
 export async function instagramOnComputer(page: Page, button: Locator) {
   await stubInstagram(page);
+  // every label the button shows from now on: «Картинка сохранена» flashes for a moment, and in desktop Safari
+  // handling the new tab took longer than the flash (11 Dec 2026), so the label is recorded, not read afterwards
+  await button.evaluate((b) => {
+    const seen: string[] = ((window as unknown as { __igLabels: string[] }).__igLabels = []);
+    new MutationObserver(() => seen.push((b.textContent ?? '').replace(/\s+/g, ' ').trim())).observe(b, { subtree: true, childList: true, characterData: true });
+  });
   // since site 619178d the button is hidden on a computer; its handler is still there, so it is pressed from script
   const [download, tab] = await Promise.all([page.waitForEvent('download'), page.context().waitForEvent('page'), pressHidden(button)]);
   await tab.waitForURL(/instagram/, { timeout: 10_000 }).catch(() => undefined);
   const url = tab.url();
   await tab.close();
-  return { picture: await pictureOf(download), tab: url };
+  const picture = await pictureOf(download);
+  const labels = await page.evaluate(() => (window as unknown as { __igLabels: string[] }).__igLabels);
+  return { picture, tab: url, labels };
 }
 
 /** A click from script, for a control that is hidden on this kind of screen but still wired up. */

@@ -13,6 +13,8 @@ test.describe('Год с собой · data entered in the released version surv
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
   test('answers of six windows, a monthly letter and the form of address are kept, shown and fit', async ({ page }, info) => {
+    // a long flow (two versions, every field twice): 35–47 s on iPad / desktop Safari, over the 45 s default (11 Dec 2026)
+    test.slow();
     const { release, stand } = await releasedStand('god-s-soboy');
     info.annotations.push({ type: 'released', description: `site ${release.slice(0, 7)}, stand ${stand.slice(0, 7)}` });
     const back = await serveReleased(page, 'god-s-soboy', ROUTES.standGod);

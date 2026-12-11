@@ -105,10 +105,10 @@ test.describe('Слово дня · «Поделиться» @e2e', () => {
       await expect.poll(() => sharedSoFar(page), { timeout: 15_000 }).toHaveLength(1);
       expect((await sharedSoFar(page))[0].files).toEqual([{ name: 'slovo-dnya.png', type: 'image/png', width: 1080, height: 1920 }]);
     } else {
-      const { picture, tab } = await instagramOnComputer(page, ig(page));
+      const { picture, tab, labels } = await instagramOnComputer(page, ig(page));
       expect([picture.name, picture.type, picture.width, picture.height]).toEqual(['slovo-dnya.png', 'image/png', 1080, 1920]);
       expect(tab).toMatch(/^https:\/\/www\.instagram\.com\/?$/);
-      await expect(ig(page)).toHaveText(SHARE_LABELS.ru.saved);
+      expect(labels, 'the button said the picture was saved').toContain(SHARE_LABELS.ru.saved);
     }
   });
 

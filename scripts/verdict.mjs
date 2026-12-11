@@ -2,6 +2,7 @@
 // release lock and for the notifications. Test titles only, never error messages (they could quote content).
 // Usage: node scripts/verdict.mjs results.json
 // Env: SITE_SHA (site commit tested), SCOPE (what ran: "full", "affected: …"), RUN_URL,
+//      EXPECTED_PROJECTS (JSON list of devices that must report), STATIC_EXPECTED ("true": the HTTP checks too),
 //      BASE_VERDICT (path to the verdict of the site commit this run was scoped against, if any),
 //      TESTED (the test folders that ran, e.g. "tests/hub tests/slovo-dnya"; empty or "all" for everything).
 // A run that tested only some folders carries over what was red in the others (from BASE_VERDICT): a verdict is
@@ -13,6 +14,7 @@ const report = JSON.parse(readFileSync(process.argv[2] ?? 'results.json', 'utf8'
 const NAMES = { hub: 'Главная', 'god-s-soboy': 'Год с собой', 'slovo-dnya': 'Слово дня', subboty: 'Офлайн-субботы', itogi: 'Итоги года' };
 const out = { stand: blank(), prod: blank() };
 const waits = new Set(); // stand ↔ production: functions waiting for their release (names only)
+const seenProjects = new Set(); // devices that reported any result
 function blank() { return { failed: new Map(), flaky: new Map(), knownApproved: new Set(), knownUnapproved: new Set(), tests: 0, red: new Map(), carried: [] }; }
 const redAdd = (o, folder, reason) => o.red.set(folder, new Set([...(o.red.get(folder) ?? []), reason]));
 
@@ -33,6 +35,7 @@ function walk(suite, titles) {
       const approved = new Set(ann.filter((a) => a.type === 'known-bug-approved').map((a) => a.description.split(':')[0]));
       for (const a of ann) if (a.type === 'waits-for-release' && a.description !== '—') waits.add(`${cal}: ${a.description}`);
       const last = t.results.at(-1)?.status;
+      seenProjects.add(t.projectName);
       for (const e of envs) {
         const o = out[e];
         if (!o) continue;
@@ -91,6 +94,15 @@ if (partial && base) {
   }
 }
 
+// 11 Dec 2026: two WebKit jobs hit the 40-minute limit, were cancelled and sent no report, and the verdict came out
+// green from the other 13 devices. A device that was supposed to run and reported nothing keeps the verdict red.
+let missing = [];
+try {
+  const expected = [...JSON.parse(process.env.EXPECTED_PROJECTS || '[]'), ...(process.env.STATIC_EXPECTED === 'true' ? ['static'] : [])];
+  missing = expected.filter((p) => !seenProjects.has(p));
+} catch { missing = []; }
+if (missing.length) for (const e of ['stand', 'prod']) redAdd(out[e], '*', `не досчитали: ${missing.join(', ')}`);
+
 const verdictOf = (o) => (o.tests === 0 && !o.red.size ? 'not run' : o.failed.size || o.knownUnapproved.size || o.red.size ? 'red' : 'green');
 const list = (m) => [...m.entries()].map(([k, ps]) => `- ${k} (${[...new Set(ps)].join(', ')})`).join('\n');
 const verdict = {
@@ -110,6 +122,7 @@ for (const e of ['stand', 'prod']) {
     knownBugsNotApproved: [...o.knownUnapproved],
     redSuites: Object.fromEntries([...o.red.entries()].map(([k, v]) => [k, [...v]])),
     carried: o.carried,
+    ...(missing.length ? { missingDevices: missing } : {}),
   };
   const where = e === 'stand' ? 'СТЕНД' : 'ПРОД';
   const cals = [...new Set([...o.failed.keys()].map((k) => k.split(':')[0]))].join(', ');
@@ -118,6 +131,7 @@ for (const e of ['stand', 'prod']) {
     verdict.site ? `Коммит сайта: https://github.com/okoshki/okoshki.github.io/commit/${verdict.site}` : '',
     `Что прогоняли: ${verdict.scope}`,
     o.failed.size ? `\n**Упали (${o.failed.size}):**\n${list(o.failed)}` : '',
+    missing.length ? `\n**Не досчитали (нет результатов, прогон оборвался):** ${missing.join(', ')}` : '',
     o.knownUnapproved.size ? `\n**Известные баги без одобрения Даши (блокируют прод):** ${[...o.knownUnapproved].join(', ')}` : '',
     o.carried.length ? `\n**Не перепроверялось в этом прогоне, остаётся красным с прошлого раза:** ${o.carried.join('; ')}` : '',
     o.flaky.size ? `\n**Нестабильные (прошли со второй попытки, не блокируют, QA разбирается):**\n${list(o.flaky)}` : '',
@@ -127,7 +141,7 @@ for (const e of ['stand', 'prod']) {
   ];
   writeFileSync(`issue-${e}.md`, parts.filter(Boolean).join('\n') + '\n');
   console.log(`${e}=${verdictOf(o)}`);
-  console.log(`${e}_title=${where}${cals ? ' · ' + cals : ''} · ${o.failed.size ? `упало ${o.failed.size}` : 'известные баги без одобрения'}`);
+  console.log(`${e}_title=${where}${cals ? ' · ' + cals : ''} · ${o.failed.size ? `упало ${o.failed.size}` : missing.length ? `не досчитали: ${missing.join(', ')}` : 'известные баги без одобрения'}`);
 }
 verdict.waitsForRelease = [...waits];
 writeFileSync('verdict.json', JSON.stringify(verdict, null, 2) + '\n');

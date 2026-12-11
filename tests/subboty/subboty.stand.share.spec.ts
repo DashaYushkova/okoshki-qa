@@ -68,10 +68,10 @@ test.describe('Офлайн-субботы · «Поделиться» @e2e', ()
       await expect.poll(() => sharedSoFar(page), { timeout: 15_000 }).toHaveLength(1);
       expect((await sharedSoFar(page))[0].files).toEqual([{ name: 'okoshki-subboty-01.png', type: 'image/png', width: 1080, height: 1920 }]);
     } else {
-      const { picture, tab } = await instagramOnComputer(page, ig);
+      const { picture, tab, labels } = await instagramOnComputer(page, ig);
       expect([picture.name, picture.type, picture.width, picture.height]).toEqual(['okoshki-subboty-01.png', 'image/png', 1080, 1920]);
       expect(tab).toMatch(/^https:\/\/www\.instagram\.com\/?$/);
-      await expect(ig).toHaveText(SHARE_LABELS.ru.saved);
+      expect(labels, 'the button said the picture was saved').toContain(SHARE_LABELS.ru.saved);
     }
   });
 
