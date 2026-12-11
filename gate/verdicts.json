@@ -1132,5 +1132,46 @@
       },
       "carried": []
     }
+  },
+  "8025185bd94a": {
+    "waitsForRelease": [
+      "Год с собой: applyLang, shAddress (new), shCopy (new), shFlash (new), shIg (new), shLabels (new), shMore (new), shPrep (new), shSave (new)",
+      "Главная: applyLang, statusText",
+      "Слово дня: applyLang, bindCopy, bindDrag, render, toggleFav, updHint, prepStory (new), saveBlob (new), storyPNG (new), svgImg (new), updShare (new), updFavCount (removed)",
+      "Офлайн-субботы: boardTab, cover, ics, render, settings, ovalPath (new), passStory (new), shAddress (new), shCopy (new), shFlash (new), shIg (new), shLabels (new), shMore (new), shPrep (new), shSave (new)"
+    ],
+    "site": "8025185bd94a",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48768097824",
+    "at": "2026-12-11T11:35:44.389Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 3,
+      "flaky": 1,
+      "knownBugsApproved": [
+        "Б-51"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "god-s-soboy": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "П-2"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
