@@ -29,12 +29,14 @@ on:
         default: ''
 
 # One queue per kind of run. GitHub keeps one pending run per group and cancels the older pending one, so a
-# shared queue let a push to this repo drop a waiting site run (and its verdict). Each site commit gets a queue of
-# its own, the night run and the watcher are apart, and pushes to this repo only replace each other.
+# shared queue let a push to this repo drop a waiting site run (and its verdict). Site pushes share one queue
+# (Dasha, 11 Dec 2026: «да», after the release of 15d8711): the run in progress finishes and only the latest site
+# commit waits, instead of a full run for every commit of a burst; the night run and the watcher are apart, and
+# pushes to this repo only replace each other.
 concurrency:
   group: >-
     regression-${{ github.event_name == 'pull_request' && format('pr-{0}', github.head_ref)
-    || github.event_name == 'repository_dispatch' && format('site-{0}', github.event.client_payload.sha || github.run_id)
+    || github.event_name == 'repository_dispatch' && 'site'
     || github.event_name == 'schedule' && format('schedule-{0}', github.event.schedule)
     || github.event_name }}
   cancel-in-progress: false
