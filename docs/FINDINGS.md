@@ -8,8 +8,9 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 ## Open
 
 - **Б-52 — «Слово дня»: «Фраза скопирована» (155 px, one line) is cut by a sheet narrower than that** (11 Dec 2026,
-  stand and production since 75e1982; short phones: 320×460, 320×568, 375×553). "Phrase copied" fits. Test:
-  `slovo.stand.copy.spec.ts` › «RU: «Фраза скопирована» stays inside the sheet …»; EN is a regular check.
+  stand and production since 75e1982; short phones: 320×460, 320×568, 375×553). "Phrase copied" (~130 px in Chrome on
+  Linux) is cut on the smallest sheets too. Approved by Dasha (11 Dec 2026, 16:59: «можно в проде»), fix after the
+  release. Test: `slovo.stand.copy.spec.ts` › ««Фраза скопирована» and "Phrase copied" stay inside the sheet …».
 - **Б-51 — «Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel**
   (11 Dec 2026, stand only, found by the new gap check of П-6). Down to the panel's top edge (its 2 px border included)
   there are 10 px; the share row → button gap is the expected 12. The panel is not on the live site. Approved by Dasha

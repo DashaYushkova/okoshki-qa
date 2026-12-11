@@ -73,6 +73,7 @@ export const KNOWN_BUGS = {
   'Б-52': {
     title: '«Слово дня»: «Фраза скопирована» is cut by a sheet narrower than 155 px (short phones)',
     where: 'stand+prod',
+    approved: 'Dasha, 11 Dec 2026, 16:59: «можно в проде» (live since 75e1982; fix after this release)',
   },
 } satisfies Record<string, KnownBug>;
 
