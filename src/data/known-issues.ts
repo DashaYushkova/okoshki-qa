@@ -70,6 +70,10 @@ export const KNOWN_BUGS = {
     where: 'stand',
     approved: 'Dasha, 11 Dec 2026, 14:36: «норм выглядит, пускаем в прод» (the stand panel is not on the live site)',
   },
+  'Б-52': {
+    title: '«Слово дня»: «Фраза скопирована» is cut by a sheet narrower than 155 px (short phones)',
+    where: 'stand+prod',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

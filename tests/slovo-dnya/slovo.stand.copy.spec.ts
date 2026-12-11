@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -214,4 +214,25 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await openStand(page, 5);
     expect(await page.evaluate(() => getComputedStyle(document.body).userSelect || getComputedStyle(document.body).webkitUserSelect)).toBe('none');
   });
+});
+
+// Б-52 (11 Dec 2026): «Фраза скопирована» is 155 px wide and is cut by a sheet narrower than that — on short phones
+// (iPhone SE and iPhone 8 in Safari, 320×460 / 375×553) on the stand and with the site's own sizes too (live since 75e1982)
+test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: «${lang === 'ru' ? 'Фраза скопирована' : 'Phrase copied'}» stays inside the sheet, short screens included`, async ({ page }) => {
+      const cut: string[] = [];
+      for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true } });
+        await slovo.press(slovo.copy);
+        await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Фраза скопирована' : 'Phrase copied');
+        await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
+        const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width) }; });
+        if (r.left < 0 || r.right < 0) cut.push(`${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet`);
+      }
+      if (lang === 'en') expect(cut, 'the message is cut by the sheet').toEqual([]); // "Phrase copied" is narrower and fits
+      else await expectKnownBug('Б-52', () => expect(cut, 'the message is cut by the sheet').toEqual([]));
+    });
 });
