@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { settle } from '../../src/utils/layout';
+import { holdClock, standDay } from '../../src/utils/dates';
 import { openStand } from './helpers';
 
 test.describe('Слово дня · visual snapshots @visual', () => {
@@ -58,9 +59,12 @@ test.describe('Слово дня · more screens @visual', () => {
 
   test('the copy message', async ({ page }) => {
     const slovo = await openStand(page, 5, { idx: 4, seed: SEED });
+    await settle(page);
+    // the message hides itself after a moment: on a slow phone the shot (and a baseline) caught the sheet without it
+    await holdClock(page, standDay(5));
     await slovo.press(slovo.copy);
     await expect(slovo.copyMsg).toBeVisible();
-    await shot(page, '#stack .page:not(.fly)', 'slovo-copied.png');
+    await expect(page.locator('#stack .page:not(.fly)').first()).toHaveScreenshot('slovo-copied.png', { mask: [page.locator('#sNow')], timeout: 30_000 });
   });
 
   test('the style sheet', async ({ page }) => {

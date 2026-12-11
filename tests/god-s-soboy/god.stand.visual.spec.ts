@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { settle } from '../../src/utils/layout';
+import { holdClock, standDay } from '../../src/utils/dates';
 import { answerDoor, jan, openStand, openStandAt } from './helpers';
 
 /** Pixel snapshots of the stand (placeholder content, January design only). */
@@ -85,6 +86,7 @@ test.describe('Год с собой · more screens @visual', () => {
 
   test('the locked-month message (17eeb75)', async ({ page }) => {
     const god = await openStand(page, 15);
+    await holdClock(page, standDay(15)); // the toast hides itself after 2.8 s: on a slow phone the shot caught the panel behind it
     await god.clickLockedMonth(2);
     await expect(god.toast).toHaveClass(/\bon\b/);
     await expect(god.toast).toHaveScreenshot('god-toast.png');

@@ -187,6 +187,9 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
 
   test('a sheet opened from the favourites has the button alone, at the right edge, and it copies', async ({ page, clipboard }) => {
     const slovo = await openStand(page, 9, { seed: { 'slovo-2027-fav': [3] } });
+    // where the heart sits on the calendar's own sheet: the last button of the top row, the same inset as the sheet's edge
+    await slovo.animationsDone();
+    const heart = await page.locator('#stack .page:not(.fly)').first().evaluate((pg) => { const f = pg.querySelector('button.fav')!.getBoundingClientRect(), r = pg.getBoundingClientRect(); return { inset: r.right - f.right, width: r.width }; });
     await slovo.press(slovo.favs);
     await slovo.press(slovo.favMinis.first());
     const cp = slovo.viewPage.locator('button.cp');
@@ -194,8 +197,13 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await expect(slovo.viewPage.locator('button.fav')).toHaveCount(0);
     await slovo.animationsDone();
     // measured in one go, so the opening animation of the view cannot move one box between two reads
-    const gap = await slovo.viewPage.evaluate((pg) => { const b = pg.querySelector('button.cp')!.getBoundingClientRect(), r = pg.getBoundingClientRect(); return (r.right - b.right) / r.width; });
-    expect(gap).toBeLessThanOrEqual(0.081); // 8 % of the sheet (exactly 8 % on the smaller sheets since 02c9307)
+    const view = await slovo.viewPage.evaluate((pg) => { const b = pg.querySelector('button.cp')!.getBoundingClientRect(), r = pg.getBoundingClientRect(); return { inset: r.right - b.right, width: r.width }; });
+    // the copy button takes the heart's place: as far from the right edge as the heart on a sheet of the same size
+    // (12 px on smaller sheets, 8 px on large ones). Was «8 % of the sheet», true only while the smallest sheet was
+    // ~150 px; since 3b4a03a the stand's sheet on 320×568 is 126 px, where the same 12 px are 9.5 %.
+    expect(Math.abs(view.width - heart.width), 'the saved sheet is as big as the calendar\'s own').toBeLessThanOrEqual(1);
+    expect(Math.abs(view.inset - heart.inset), `copy button ${view.inset} px from the edge, the heart ${heart.inset} px`).toBeLessThanOrEqual(0.5);
+    expect(view.inset).toBeLessThanOrEqual(12.5);
     await slovo.press(cp);
     expect(await clipboard.texts()).toEqual(['Страница 4']);
     await expect(slovo.viewPage.locator('.cpmsg')).toHaveText('Фраза скопирована');
