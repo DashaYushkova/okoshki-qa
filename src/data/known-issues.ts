@@ -68,6 +68,7 @@ export const KNOWN_BUGS = {
   'Б-51': {
     title: '«Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel',
     where: 'stand',
+    approved: 'Dasha, 11 Dec 2026, 14:36: «норм выглядит, пускаем в прод» (the stand panel is not on the live site)',
   },
 } satisfies Record<string, KnownBug>;
 

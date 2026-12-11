@@ -7,16 +7,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **П-6 — «Слово дня», stand: the stand panel covers «Сразу к сегодняшнему листку» on 320×568** (10 Dec 2026, stand only;
-  since the share row, 504fec2 / e801059). Waits for Dasha. Test: `slovo.stand.panel.spec.ts` › «the panel covers no
-  control of the calendar … (Б-31)»: everything else is a regular check there.
-- **П-4 — «Одна привычка»: «По / минимуму», «Не / вышло»** on a narrow screen (035c56e, data-nonb on purpose);
-  waits for Dasha. Test: `privychka.stand.ui.spec.ts` › «RU: a window (П-4 …)».
-- **Б-47 — «Итоги» and «Год с собой»: no › from yesterday's window to today's until today's is opened** (Dasha,
-  10 Dec 2026, a screen recording of «Итоги»; stand and production). ‹ › lead only to windows already opened, so on the
-  day itself, before today's window is opened, yesterday's window has ‹ only. Expected: › leads on to today's window
-  (it can be opened). Tests: `itogi.window.spec.ts` › «from yesterday's window on to today's (Б-47)» (production and
-  stand, window 1 → 2 on 2 December) and `god.stand.window.spec.ts` › «yesterday's window leads on to today's …».
+- **Б-51 — «Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel**
+  (11 Dec 2026, stand only, found by the new gap check of П-6). Down to the panel's top edge (its 2 px border included)
+  there are 10 px; the share row → button gap is the expected 12. The panel is not on the live site. Approved by Dasha
+  (11 Dec 2026, 14:36: «норм выглядит, пускаем в прод»), fix later. Test: `slovo.stand.panel.spec.ts` › «… share row →
+  12 px → «Сразу к сегодняшнему листку» → 12 px → the panel (П-6, Б-51)».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -37,6 +32,12 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **П-6 — «Слово дня», stand: the stand panel covered «Сразу к сегодняшнему листку» on 320×568** (10 Dec 2026). Fixed
+  in 3b4a03a (stand only): below 700 px the panel is one compact line. The Б-31 test is a regular check again.
+- **П-4 — «Одна привычка»: «По / минимуму», «Не / вышло» on a narrow screen.** Fixed in 3b4a03a (stand only); the
+  window test is a regular check (paused with the One Habit suite since 11 Dec 2026).
+- **Б-47 — «Итоги» and «Год с собой»: no › from yesterday's window to today's until today's is opened.** Not a defect:
+  Dasha, 11 Dec 2026, «так задумано» — ‹ › lead only to windows already opened. The tests now check that behaviour.
 - **Б-50 — reminder files bend two line rules of RFC 5545** (10 Dec 2026, stand and production): lines over 75 octets
   are not folded (A Year With Yourself DESCRIPTION 93, Saturdays SUMMARY 87) and the Saturdays and One Habit files do
   not end with CRLF. ical.js reads all three; strict calendar apps may not. Tests: «… as a calendar app reads it». **Fixed on the stand in 030179d (10 Dec 2026); a regular check now.**
