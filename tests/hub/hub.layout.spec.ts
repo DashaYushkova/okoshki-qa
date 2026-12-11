@@ -50,8 +50,8 @@ test.describe('Hub · responsive layout @ui', () => {
     await hub.open();
     const tops = await Promise.all((await hub.cards.all()).map(async (c) => (await c.boundingBox())!.y));
     const vw = page.viewportSize()!.width;
-    if (vw >= 1000) expect(new Set(tops.map(Math.round)).size).toBe(1);
-    if (vw < 620) expect(new Set(tops.map(Math.round)).size).toBe(3);
+    // since the release of 11 Dec 2026 (15d8711): four calendars, two a row above 860 px, one a row below
+    expect(new Set(tops.map(Math.round)).size).toBe(vw > 860 ? 2 : 4);
   });
 
   test('cards fit inside the viewport width', async ({ page }) => {

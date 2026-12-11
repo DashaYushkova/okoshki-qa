@@ -59,7 +59,7 @@ test.describe('Hub · support the project @e2e', () => {
   test('beneficiary names and the Wise BIC are shown', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.payBlocks.nth(0)).toContainText('P/E DARYA YUSHKOVA');
+    await expect(hub.payBlocks.nth(0)).toContainText('P/E Darya Yushkova'); // since 15d8711 (stand 7201ecf), was in capitals
     await expect(hub.payBlocks.nth(1)).toContainText('Darya Yushkova');
     const bic = (await hub.payBlocks.nth(1).locator('.pmeta', { hasText: 'BIC' }).innerText()).replace('BIC', '').trim();
     expect(bic).toBe('TRWIBEB1XXX');

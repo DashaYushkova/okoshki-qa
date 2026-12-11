@@ -62,16 +62,17 @@ test.describe('Hub · privacy promises @privacy', () => {
     expect(foreign.filter((u) => !isDeclaredAnalytics(u))).toEqual([]);
   });
 
-  test('the privacy note discloses the anonymous visit counter, in both languages', async ({ page }) => {
+  // since the release of 11 Dec 2026 (15d8711; stand 08e4f63, Dasha's text): «Личные данные» no longer mentions a visit
+  // counter, and the page loads none (checked above: no foreign script, image or frame)
+  test('the privacy note promises no personal data and mentions no visit counter, in both languages', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open({ lang: 'ru' });
-    await expect(hub.footer).toContainText('посещения считаются только анонимно');
-    await expect(hub.footer).not.toContainText('Cloudflare');
-    await expect(hub.footer).not.toContainText('аналитики');
+    await expect(hub.footer).toContainText('Сайт не собирает и не хранит личные данные');
+    await expect(hub.footer).toContainText('Ответы хранятся только в браузере на твоём устройстве.');
+    for (const w of ['анонимно', 'Cloudflare', 'аналитики', 'посещени']) await expect(hub.footer).not.toContainText(w);
     await hub.switchTo('en');
-    await expect(hub.footer).toContainText('visits are counted only anonymously');
-    await expect(hub.footer).not.toContainText('Cloudflare');
-    await expect(hub.footer).not.toContainText('no analytics');
+    await expect(hub.footer).toContainText('The site doesn’t collect or store personal data');
+    for (const w of ['anonymously', 'Cloudflare', 'analytics', 'visits']) await expect(hub.footer).not.toContainText(w);
   });
 
   test('in production the only analytics is the declared cookieless counter @live', async ({ page, context, network }) => {
@@ -92,7 +93,7 @@ test.describe('Hub · privacy promises @privacy', () => {
     });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.cards).toHaveCount(3);
+    await expect(hub.cards).toHaveCount(4);
     await hub.switchTo('en');
     expect(await hub.htmlLang()).toBe('en');
   });

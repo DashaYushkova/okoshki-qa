@@ -139,7 +139,7 @@ test.describe('Hub · personal progress lines @e2e', () => {
     await seedStorage(page, { 'god-2027': '{not json', 'slovo-2027-fav': 'oops' });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.cards).toHaveCount(3);
+    await expect(hub.cards).toHaveCount(4);
     await expectProgress(hub.mineGod, 'Твой 2027:', ['открыто 0 окон', 'ждут ответа: 60']);
     await expect(hub.mineSlovo).toHaveText('Сердечко на листке сохраняет его в избранное');
   });
@@ -199,12 +199,22 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(4);
     });
 
-    test('in January the picture still shows last December', async ({ page }) => {
-      await page.clock.setSystemTime(at(2027, 1, 20));
+    // «Итоги» stay open until 10 January since the release of 11 Dec 2026 (15d8711; stand 915fb0e, dfe4269)
+    test('until 10 January the picture still shows last December', async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 1, 10, 23, 50));
       await seedStorage(page, { 'itogi-2026': itogiState(5) });
       const hub = new HubPage(page);
       await hub.open();
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(5);
+    });
+
+    test('from 11 January a new December starts dark, and the card says when it opens', async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 1, 11));
+      await seedStorage(page, { 'itogi-2026': itogiState(5) });
+      const hub = new HubPage(page);
+      await hub.open();
+      await expect(hub.mineItogi).toHaveText('Следующие итоги откроются 1 декабря');
+      await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
     });
 
     test('from February a new December starts dark, and the card says when it opens', async ({ page }) => {
@@ -216,8 +226,8 @@ test.describe('Hub · personal progress lines @e2e', () => {
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(0);
     });
 
-    test('in January it still counts last December', async ({ page }) => {
-      await page.clock.setSystemTime(at(2027, 1, 12));
+    test('until 10 January it still counts last December', async ({ page }) => {
+      await page.clock.setSystemTime(at(2027, 1, 10));
       await seedStorage(page, { 'itogi-2026': { opened: { 1: 1 }, ans: {} } });
       const hub = new HubPage(page);
       await hub.open();

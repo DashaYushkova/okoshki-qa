@@ -46,7 +46,7 @@ test.describe('Hub · accessibility @a11y', () => {
     const hub = new HubPage(page);
     await hub.open();
     const region = page.getByRole('region', { name: 'Календари' });
-    await expect(region.getByRole('link')).toHaveCount(3);
+    await expect(region.getByRole('link')).toHaveCount(4); // with «Офлайн-субботы» since 15d8711
     await expect(region.getByRole('link', { name: /Год с собой/ })).toBeVisible();
   });
 

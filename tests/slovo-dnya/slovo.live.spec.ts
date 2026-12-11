@@ -25,7 +25,9 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
     await expect(page).toHaveTitle('Слово дня · 2027');
     await expect(slovo.cover).toHaveCount(1);
     await expect(slovo.cover.locator('.cst')).toHaveText('откроется 1 января');
-    await expect(slovo.hint).toHaveText('календарь откроется 1 января');
+    // since the release of 11 Dec 2026 (15d8711; stand 2ebd0f8): only the cover says it, the hint under the buttons is empty
+    await expect(slovo.hint).toBeEmpty();
+    await expect(slovo.hint).toHaveCSS('opacity', '0');
     await expect(slovo.back).toBeDisabled();
     await expect(page.getByText('Тестовый стенд')).toHaveCount(0);
   });
@@ -38,10 +40,10 @@ test.describe('Слово дня (live) · before 2027 @e2e @smoke', () => {
   test('at midnight on 1 January the cover opens without a reload (no sheet is shown)', async ({ page }) => {
     const slovo = await openReal(page, at(2026, 12, 31, 23, 59));
     await expect(slovo.cover.locator('.cst')).toHaveText('откроется 1 января');
-    await expect(slovo.hint).toHaveText('календарь откроется 1 января');
+    await expect(slovo.hint).toBeEmpty();
     await page.clock.runFor(2 * 60_000);
     await expect(slovo.cover.locator('.cst')).toHaveText('потяни вниз, чтобы начать');
-    await expect(slovo.hint).toHaveText('потяни обложку вниз, чтобы начать год');
+    await expect(slovo.hint).toBeEmpty(); // the cover says it itself (a8741a9)
     await expect(slovo.cover).toHaveCount(1); // nothing is torn here: the first real sheet stays a surprise
   });
 

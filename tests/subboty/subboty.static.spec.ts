@@ -46,10 +46,12 @@ test.describe('Офлайн-субботы · static checks @seo @pwa', () => {
     for (const f of files) expect((await request.get(new URL(f, `${BASE_URL}/subboty/`).toString())).status(), f).toBe(200);
   });
 
-  test('is not linked from the hub yet (it is listed under «Скоро»)', async ({ request }) => {
+  // a full card on the hub since the release of 11 Dec 2026 (15d8711, «(stand 8025185)»), no longer under «Скоро»
+  test('is linked from the hub with its own card', async ({ request }) => {
     const hub = await get(request, '/');
-    expect(hub).not.toMatch(/href="[^"]*subboty/);
-    expect(hub).toContain('Офлайн-субботы');
+    expect(hub).toMatch(/<a[^>]*id="aSub"[^>]*href="subboty\/"|<a[^>]*href="subboty\/"[^>]*id="aSub"/);
+    expect(hub).toContain('subboty-card.jpg');
+    expect((await request.get(new URL('subboty-card.jpg', `${BASE_URL}/`).toString())).status()).toBe(200);
   });
 
   test('the stand is hidden from search engines', async ({ request }) => {

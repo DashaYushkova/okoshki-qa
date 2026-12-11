@@ -122,7 +122,7 @@ test.describe('Hub · languages @i18n', () => {
     await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
     await expect(hub.itogi).toContainText('Year in Review');
     await expect(hub.itogi).not.toContainText(/In Russian only/i);
-    await expect(hub.cards.filter({ visible: true })).toHaveCount(3);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount(4);
   });
 
   test('the English hub opened directly also shows «Year in Review»', async ({ page }) => {
@@ -130,7 +130,7 @@ test.describe('Hub · languages @i18n', () => {
     await hub.open({ lang: 'en' });
     await expect(hub.itogi).toBeVisible();
     await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
-    await expect(hub.cards.filter({ visible: true })).toHaveCount(3);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount(4);
   });
 
   test('calendar links carry the chosen language', async ({ page }) => {

@@ -23,11 +23,12 @@ test.describe('Hub · smoke @smoke', () => {
     await expect(hub.lead).toContainText('Ответы остаются только на твоём устройстве');
   });
 
-  test('lists the three live calendars in order', async ({ page }) => {
+  // four since the release of 11 Dec 2026 (15d8711, «(stand 8025185)»): «Офлайн-субботы» moved from «Скоро»
+  test('lists the four live calendars in order', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.cards).toHaveCount(3);
-    await expect(hub.cards.locator('h2')).toHaveText(['Итоги года', 'Год с собой', 'Слово дня']);
+    await expect(hub.cards).toHaveCount(4);
+    await expect(hub.cards.locator('h2')).toHaveText(['Итоги года', 'Год с собой', 'Слово дня', 'Офлайн-субботы']);
     for (const card of await hub.cards.all()) await expect(card.locator('.go')).toHaveText('Открыть календарь →');
   });
 
@@ -35,13 +36,13 @@ test.describe('Hub · smoke @smoke', () => {
     const hub = new HubPage(page);
     await hub.open();
     await expect(hub.soon.locator('h2')).toHaveText('Скоро');
-    await expect(hub.soonCards.locator('h3')).toHaveText(['Офлайн-субботы', 'Одна привычка', 'Что-то новое', 'Креативность']);
+    await expect(hub.soonCards.locator('h3')).toHaveText(['Одна привычка', 'Что-то новое', 'Креативность', 'ИИ в повседневной жизни']);
   });
 
   test('shows the footer: privacy, install guide, author, contacts, copyright', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.footer).toContainText('Личные данные.');
+    await expect(hub.footer).toContainText('Личные данные'); // a tile of «О проекте» since 15d8711, no full stop
     await expect(hub.footer).toContainText('На экран „Домой“');
     await expect(hub.about.locator('h3')).toHaveText('Об авторе');
     await expect(hub.contacts.locator('h3')).toHaveText('Контакты проекта');

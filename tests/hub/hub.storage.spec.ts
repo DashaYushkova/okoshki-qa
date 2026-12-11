@@ -13,7 +13,7 @@ test.describe('Hub · when the browser can’t save @e2e', () => {
       await breakStorage(page, how);
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.cards).toHaveCount(3);
+      await expect(hub.cards).toHaveCount(4);
       await expect(hub.mineItogi.locator('.mh')).toHaveText('Твои итоги 2026:');
       await expect(hub.mineItogi.locator('ul.ml > li')).toHaveText(['открыто 0 окон из 31', 'ждут ответа: 8']);
       await expect(hub.mineGod).toHaveText('До старта 24 дня');

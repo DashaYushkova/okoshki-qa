@@ -12,6 +12,6 @@ test.describe('Seed', () => {
     await page.clock.install({ time: at(2026, 12, 10) });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.cards).toHaveCount(3);
+    await expect(hub.cards).toHaveCount(4); // four since the release of 11 Dec 2026 (15d8711): «Офлайн-субботы» joined
   });
 });
