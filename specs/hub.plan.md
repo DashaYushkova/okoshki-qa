@@ -4,6 +4,11 @@ The front page: calendar cards and their date-driven status, personal progress r
 
 _Scenarios below are generated from the suite (`npm run docs`); each line is one test._
 
+## General
+
+- Главная: the stand and production run the same code; what waits for its release is listed by name @parity _(HTTP)_
+- Главная: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity _(HTTP)_
+
 ## Hub · static checks @seo
 
 - document basics: doctype, charset, viewport, description, icons _(HTTP)_
@@ -42,6 +47,207 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the tab order starts with the language switch, then the calendars
 - touch targets are at least 24×24 px
 
+## Stands hub /test/ · progress lines: a heading and a list (Б-25) @ui
+
+- «Итоги»: how many are opened, and how many are still waiting (January: all 31 days have come)
+- «Год с собой»: the days of 2027 so far, minus the answered ones
+- a day that has come counts even if its window was never opened
+- when nothing is waiting: «на все есть ответы»
+- Russian agreement: ждут ответа: 21
+- Russian agreement: ждут ответа: 11
+- Russian agreement: ждёт ответа: 1
+- Russian agreement: ждут ответа: 4
+- Russian agreement: ждут ответа: 31
+- in December «Итоги» count only the days of December so far
+- more answers than days so far never goes below zero
+- in English
+- the lines follow the language switch at once
+- a real list: two items with a «•» marker in the card colour; «Слово дня» stays one line
+- on a wide screen the card links line up at the bottom: only «Итоги» has progress (37d6e9f)
+- on a wide screen the card links line up at the bottom: no card has progress (37d6e9f)
+- on a wide screen the card links line up at the bottom: every card has progress (37d6e9f)
+- on a phone the link sits right under what is above it, text or hint (37d6e9f, b77e0bd)
+- nothing yet, January 2027: «Итоги» and «Год с собой» show their progress at zero, «Слово дня» a hint (c2be380)
+- …the same in English (c2be380)
+- …and the zero progress follows the language switch at once (c2be380)
+- December 1: «Итоги» at zero (ждёт ответа: 1), the 2027 calendars count down 31 день (c2be380)
+- December 8: «Итоги» at zero (ждут ответа: 8), the 2027 calendars count down 24 дня (c2be380)
+- December 11: «Итоги» at zero (ждут ответа: 11), the 2027 calendars count down 21 день (c2be380)
+- December 16: «Итоги» at zero (ждут ответа: 16), the 2027 calendars count down 16 дней (c2be380)
+- December 30: «Итоги» at zero (ждут ответа: 30), the 2027 calendars count down 2 дня (c2be380)
+- December 31: «Старт завтра», «Первый листок завтра», all 31 windows waiting (c2be380)
+- December in English: «N days to go», «Starts tomorrow» (c2be380)
+- out of season «Итоги» say when the next review opens; the others keep counting (c2be380)
+- the hints of b77e0bd are gone on 8 December 2026: no «Сегодня открылось окно», no «Все 31 окно открыты» (c2be380)
+- the hints of b77e0bd are gone on 2 January 2027: no «Сегодня открылось окно», no «Все 31 окно открыты» (c2be380)
+- as soon as there are favourites, «Слово дня» shows them in plain style instead of the hint (c2be380)
+- a hint is muted and italic, with the same line on top as the progress block (c2be380)
+- the new description of «Год с собой» (b77e0bd)
+
+## Stands hub /test/ · 2028 (c2be380) @ui
+
+- 1 January 2028: «Твой 2028:» starts from zero, 2027 is not counted, the chips move on
+- …in English
+- in 2028 the favourites of 2027 are still counted
+- on 31 December 2028 all 366 days of the year count, on 31 December 2027 all 365 (Б-34)
+- in 2028 «Слово дня» shows nothing with no favourites, and the link sits at the bottom (Б-35)
+- …and the heart hint stays for the whole of 2027 (Б-35)
+- in 2028 with no favourites the card links still line up at the bottom on a wide screen (Б-35)
+
+## Stands hub /test/ · «Итоги» in January (dfe4269 on the stand) @e2e
+
+- progress until 10 January; from the 11th the stand waits for the next December
+
+## Stands hub /test/ · status chips follow the calendar (dc776d7) @e2e
+
+- 2026-11-30, RU and EN
+- 2026-12-01, RU and EN
+- 2026-12-31, RU and EN
+- 2027-01-01, RU and EN
+- 2027-01-10, RU and EN
+- 2027-01-11, RU and EN
+- 2027-01-31, RU and EN
+- 2027-02-01, RU and EN
+- 2027-12-20, RU and EN
+- 2028-01-10, RU and EN
+- 2028-06-01, RU and EN
+- 2029-01-05, RU and EN
+
+## Stands hub /test/ · «Coming soon» grid (9351392) @ui
+
+- 861 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1100 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1280 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1920 px: two columns, two rows, cards of a row the same height, reading order kept
+- 860 px: one column
+- 390 px: one column
+- 320 px: one column
+
+## Hub, production · progress lines: a heading and a list (Б-25) @ui
+
+- «Итоги»: how many are opened, and how many are still waiting (January: all 31 days have come)
+- «Год с собой»: the days of 2027 so far, minus the answered ones
+- a day that has come counts even if its window was never opened
+- when nothing is waiting: «на все есть ответы»
+- Russian agreement: ждут ответа: 21
+- Russian agreement: ждут ответа: 11
+- Russian agreement: ждёт ответа: 1
+- Russian agreement: ждут ответа: 4
+- Russian agreement: ждут ответа: 31
+- in December «Итоги» count only the days of December so far
+- more answers than days so far never goes below zero
+- in English
+- the lines follow the language switch at once
+- a real list: two items with a «•» marker in the card colour; «Слово дня» stays one line
+- on a wide screen the card links line up at the bottom: only «Итоги» has progress (37d6e9f)
+- on a wide screen the card links line up at the bottom: no card has progress (37d6e9f)
+- on a wide screen the card links line up at the bottom: every card has progress (37d6e9f)
+- on a phone the link sits right under what is above it, text or hint (37d6e9f, b77e0bd)
+- nothing yet, January 2027: «Итоги» and «Год с собой» show their progress at zero, «Слово дня» a hint (c2be380)
+- …the same in English (c2be380)
+- …and the zero progress follows the language switch at once (c2be380)
+- December 1: «Итоги» at zero (ждёт ответа: 1), the 2027 calendars count down 31 день (c2be380)
+- December 8: «Итоги» at zero (ждут ответа: 8), the 2027 calendars count down 24 дня (c2be380)
+- December 11: «Итоги» at zero (ждут ответа: 11), the 2027 calendars count down 21 день (c2be380)
+- December 16: «Итоги» at zero (ждут ответа: 16), the 2027 calendars count down 16 дней (c2be380)
+- December 30: «Итоги» at zero (ждут ответа: 30), the 2027 calendars count down 2 дня (c2be380)
+- December 31: «Старт завтра», «Первый листок завтра», all 31 windows waiting (c2be380)
+- December in English: «N days to go», «Starts tomorrow» (c2be380)
+- out of season «Итоги» say when the next review opens; the others keep counting (c2be380)
+- the hints of b77e0bd are gone on 8 December 2026: no «Сегодня открылось окно», no «Все 31 окно открыты» (c2be380)
+- the hints of b77e0bd are gone on 2 January 2027: no «Сегодня открылось окно», no «Все 31 окно открыты» (c2be380)
+- as soon as there are favourites, «Слово дня» shows them in plain style instead of the hint (c2be380)
+- a hint is muted and italic, with the same line on top as the progress block (c2be380)
+- the new description of «Год с собой» (b77e0bd)
+
+## Hub, production · 2028 (c2be380) @ui
+
+- 1 January 2028: «Твой 2028:» starts from zero, 2027 is not counted, the chips move on
+- …in English
+- in 2028 the favourites of 2027 are still counted
+- on 31 December 2028 all 366 days of the year count, on 31 December 2027 all 365 (Б-34)
+- in 2028 «Слово дня» shows nothing with no favourites, and the link sits at the bottom (Б-35)
+- …and the heart hint stays for the whole of 2027 (Б-35)
+- in 2028 with no favourites the card links still line up at the bottom on a wide screen (Б-35)
+
+## Hub, production · «Итоги» in January (dfe4269 on the stand) @e2e
+
+- progress until 10 January; from the 11th the stand waits for the next December
+
+## Hub, production · status chips follow the calendar (dc776d7) @e2e
+
+- 2026-11-30, RU and EN
+- 2026-12-01, RU and EN
+- 2026-12-31, RU and EN
+- 2027-01-01, RU and EN
+- 2027-01-10, RU and EN
+- 2027-01-11, RU and EN
+- 2027-01-31, RU and EN
+- 2027-02-01, RU and EN
+- 2027-12-20, RU and EN
+- 2028-01-10, RU and EN
+- 2028-06-01, RU and EN
+- 2029-01-05, RU and EN
+
+## Hub, production · «Coming soon» grid (9351392) @ui
+
+- 861 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1100 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1280 px: two columns, two rows, cards of a row the same height, reading order kept
+- 1920 px: two columns, two rows, cards of a row the same height, reading order kept
+- 860 px: one column
+- 390 px: one column
+- 320 px: one column
+
+## Stands hub /test/ · the «Одна привычка» card names its book (809a919) @ui
+
+- RU
+- EN, the title in italics
+
+## Stands hub /test/ · the main page of this release @ui
+
+- four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»
+- RU: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
+- EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
+- RU: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
+- EN: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
+- «Офлайн-субботы» card before 2 January: «Старт 2 января 2027»
+- «Офлайн-субботы» card the day before: «Старт 2 января 2027»
+- «Офлайн-субботы» card a weekday of 2027, not joined: «Весь 2027-й год»
+- «Офлайн-субботы» card a Saturday, not joined: «Весь 2027-й год»
+- «Офлайн-субботы» card joined (a boarding pass), no flights: «Весь 2027-й год»
+- «Офлайн-субботы» card two landed flights: «Весь 2027-й год»
+- «Офлайн-субботы» card after the year, not joined: «2027»
+- EN: «Your Saturdays in 2027:» and «1 offline flight»
+- RU: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- EN: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- 1280 px: the two tiles sit side by side, nothing sticks out
+- 701 px: the two tiles sit side by side, nothing sticks out
+- 700 px: the two tiles sit one under the other, nothing sticks out
+- 390 px: the two tiles sit one under the other, nothing sticks out
+
+## Hub, production · the main page of this release @ui
+
+- four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»
+- RU: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
+- EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
+- RU: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
+- EN: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
+- «Офлайн-субботы» card before 2 January: «Старт 2 января 2027»
+- «Офлайн-субботы» card the day before: «Старт 2 января 2027»
+- «Офлайн-субботы» card a weekday of 2027, not joined: «Весь 2027-й год»
+- «Офлайн-субботы» card a Saturday, not joined: «Весь 2027-й год»
+- «Офлайн-субботы» card joined (a boarding pass), no flights: «Весь 2027-й год»
+- «Офлайн-субботы» card two landed flights: «Весь 2027-й год»
+- «Офлайн-субботы» card after the year, not joined: «2027»
+- EN: «Your Saturdays in 2027:» and «1 offline flight»
+- RU: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- EN: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- 1280 px: the two tiles sit side by side, nothing sticks out
+- 701 px: the two tiles sit side by side, nothing sticks out
+- 700 px: the two tiles sit one under the other, nothing sticks out
+- 390 px: the two tiles sit one under the other, nothing sticks out
+
 ## Hub · languages @i18n
 
 - ?lang=en wins over a Russian browser
@@ -60,7 +266,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - no English UI text is left on the Russian page
 - every translatable element gets a non-empty English text
 - /en/ redirects to the English hub
-- known issue: a language picked on the page survives a reload of a ?lang=en address
+- a language picked on a ?lang=en page survives a reload: the address follows the switch (fixed 8 Dec 2026)
+- switching the language adds no ?lang to an address that had none
 
 ## Hub · languages @i18n › first visit picks the language from the browser
 
@@ -97,7 +304,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - cards fit inside the viewport width
 - pictures repaint after the window is resized
 - the author photo is a 64 px circle
-- upcoming cards use 4 columns on desktop
+- upcoming cards: a 2×2 grid above 860 px, one column up to 860 px
 - long donation numbers wrap instead of overflowing
 
 ## Hub · links and navigation @e2e
@@ -133,25 +340,32 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - stores nothing on a plain visit
 - stores only the language after switching it
 - has no third-party scripts, iframes or trackers in the markup
-- the privacy note discloses the anonymous visit counter, in both languages
+- the privacy note promises no personal data and mentions no visit counter, in both languages
 - in production the only analytics is the declared cookieless counter @live
 - works with JavaScript storage blocked (private mode)
 
 ## Hub · personal progress lines @e2e
 
-- no line when nothing has been opened yet
-- «Год с собой»: 1 opened, 1 answered · RU plural
-- «Год с собой»: 2 opened, 0 answered · RU plural
-- «Год с собой»: 5 opened, 3 answered · RU plural
-- «Год с собой»: 11 opened, 11 answered · RU plural
-- «Год с собой»: 21 opened, 20 answered · RU plural
-- «Год с собой»: 22 opened, 2 answered · RU plural
-- «Год с собой»: 100 opened, 90 answered · RU plural
-- «Год с собой»: 111 opened, 5 answered · RU plural
-- «Год с собой»: 1 opened · EN wording
-- «Год с собой»: 2 opened · EN wording
-- «Год с собой»: 30 opened · EN wording
+- nothing opened yet, 1 March 2027: «Год с собой» at zero, «Итоги» say when they open, «Слово дня» a hint
+- «Год с собой» on 1 June 2027: 1 opened, 1 answered · RU plural
+- «Год с собой» on 1 June 2027: 2 opened, 0 answered · RU plural
+- «Год с собой» on 1 June 2027: 5 opened, 3 answered · RU plural
+- «Год с собой» on 1 June 2027: 11 opened, 11 answered · RU plural
+- «Год с собой» on 1 June 2027: 21 opened, 20 answered · RU plural
+- «Год с собой» on 1 June 2027: 22 opened, 2 answered · RU plural
+- «Год с собой» on 1 June 2027: 100 opened, 90 answered · RU plural
+- «Год с собой» on 1 June 2027: 111 opened, 5 answered · RU plural
+- «Год с собой» on 1 June 2027: 151 opened, 151 answered · RU plural
+- «Год с собой» on 1 June 2027: 152 opened, 151 answered · RU plural
+- «Год с собой» on 1 June 2027: 152 opened, 152 answered · RU plural
+- «Год с собой» on 1 June 2027: 1 opened, 0 answered · EN wording
+- «Год с собой» on 1 June 2027: 2 opened, 2 answered · EN wording
+- «Год с собой» on 1 June 2027: 30 opened, 1 answered · EN wording
+- «Год с собой» on 1 June 2027: 152 opened, 151 answered · EN wording
+- «Год с собой» on 1 June 2027: 152 opened, 152 answered · EN wording
 - blank answers are not counted as answered
+- from 2028 «Год с собой» counts the new year only, and lights only its windows
+- in 2027 a stray 2028 year is not counted
 - lit windows in the card picture match the opened count
 - the card picture never lights more than its 32 windows
 - «Слово дня»: 1 favourites · RU plural
@@ -161,7 +375,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - «Слово дня»: 104 favourites · RU plural
 - «Слово дня»: 1 favourites · EN wording
 - «Слово дня»: 3 favourites · EN wording
-- corrupted stored data does not break the page
+- corrupted stored data does not break the page: it counts as nothing yet
 
 ## Hub · personal progress lines @e2e › in December the «Итоги» line counts this year
 
@@ -170,46 +384,87 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - 4 opened → 4 lit windows in the card picture
 - 12 opened → 12 lit windows in the card picture
 - 31 opened → 31 lit windows in the card picture
-- nothing opened → no line and no lit windows
+- nothing opened → progress at zero and no lit windows
 - answers do not light extra windows
 - the English hub lights the same windows
-- in January the picture still shows last December
-- from February a new December starts dark
-- in January it still counts last December
+- until 10 January the picture still shows last December
+- from 11 January a new December starts dark, and the card says when it opens
+- from February a new December starts dark, and the card says when it opens
+- until 10 January it still counts last December
+
+## Hub · personal progress lines @e2e › opened «Итоги» windows piece together one star
+
+- 1 opened → 1 pieces of the same picture, each in its own place
+- 12 opened → 12 pieces of the same picture, each in its own place
+- 31 opened → 31 pieces of the same picture, each in its own place
+- the picture is a star drawn to the size of the preview
+- after a window resize the pieces still line up
+- nothing opened → no pieces of the star
+- the English hub shows the same pieces
+
+## Hub · progress lines wrap cleanly @ui
+
+- no word hangs at a line end, progress lines and all texts, RU, 320–1920 px (Б-18, Б-20, Б-22)
+- no word hangs at a line end, progress lines and all texts, EN, 320–1920 px (Б-18, Б-20, Б-22)
+- the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)
 
 ## Hub · smoke @smoke
 
 - opens with HTTP 200 and the Russian title
 - shows the main heading and the intro
-- lists the three live calendars in order
+- lists the four live calendars in order
 - lists four upcoming calendars under «Скоро»
 - shows the footer: privacy, install guide, author, contacts, copyright
 - never writes the project name in Cyrillic
 - loads without failed or 4xx/5xx requests
 
+## Stands hub /test/ @e2e
+
+- it is the hub, marked as a test page and kept out of search @smoke
+- no «Поделиться» on the hub: sharing lives in the calendars (site 69346f7)
+- in English too
+- the calendar cards lead to the stands next to it, in the page’s language
+- a card opens its stand
+- a strip at the bottom links every stand, «Итоги» first (site 69346f7)
+- the strip in English
+- the English strip keeps the language when it leads to a stand (fixed 8 Dec 2026, Б-16)
+- switching RU / EN changes the strip at once
+- progress lines count the stands’ data, never the real calendars’
+- …and the real hub keeps counting the real data only
+- it runs on the stands’ clock: «Итоги» can still be finished
+- it has no service worker, like the real hub @pwa
+- every same-site link and asset answers 200
+
+## «Все календари» on the stands leads to /test/ @e2e
+
+- Год с собой
+- Слово дня
+- Офлайн-субботы
+
+## Stands hub /test/ · no word hangs at a line end @ui
+
+- RU: progress lines and all texts, 320–1920 px
+- EN: progress lines and all texts, 320–1920 px
+- the window counts of «Coming soon» keep the number with its word, RU / EN (fixed 8 Dec 2026, Б-22)
+
+## Stands hub /test/ · cards and footer of 10 December @ui
+
+- RU: the chip and the short count share one line on every card, 320–1920 px
+- EN: the chip and the short count share one line on every card, 320–1920 px
+- cards in one row share their rows: chip line, title, text, progress and link start at the same height
+- the progress block is quieter: a heading in the title serif, muted 14 px lines
+- the TBC beneficiary reads «P/E Darya Yushkova», and Boosty is just «Boosty» (RU and EN)
+
 ## Hub · status chips follow the calendar @e2e
 
-- 2026-11-30 · RU
-- 2026-11-30 · EN
-- 2026-12-1 · RU
-- 2026-12-1 · EN
-- 2026-12-31 · RU
-- 2026-12-31 · EN
-- 2027-1-1 · RU
-- 2027-1-1 · EN
-- 2027-1-31 · RU
-- 2027-1-31 · EN
-- 2027-2-1 · RU
-- 2027-2-1 · EN
-- 2027-7-15 · RU
-- 2027-7-15 · EN
-- 2027-12-20 · RU
-- 2027-12-20 · EN
-- 2028-1-10 · RU
-- 2028-1-10 · EN
-- 2028-6-1 · RU
-- 2028-6-1 · EN
 - the chip updates its language when the switch is pressed
+
+## Hub · when the browser can’t save @e2e
+
+- storage blocked: the page shows its calendars as for a new visitor, progress at zero
+- storage blocked: the language switch and ?lang=en still work
+- storage full: the page shows its calendars as for a new visitor, progress at zero
+- storage full: the language switch and ?lang=en still work
 
 ## Hub · support the project @e2e
 
@@ -228,6 +483,18 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the USDT block has a QR code
 - a failing clipboard does not break the page
 
+## /tg/ · the short link to the Telegram channel @e2e
+
+- with JavaScript it lands on the channel
+- without JavaScript it lands on the channel
+- if the jump does not happen, the page says what it opens and links to the channel; it is not indexed
+
+## /test/tg/ · the short link to the Telegram channel @e2e
+
+- with JavaScript it lands on the channel
+- without JavaScript it lands on the channel
+- if the jump does not happen, the page says what it opens and links to the channel; it is not indexed
+
 ## Hub · visual snapshots @visual
 
 - first screen · ru
@@ -238,3 +505,12 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - upcoming calendars
 - footer with contacts and support
 - card with personal progress
+- «Итоги» preview with 12 windows opened
+- «Итоги» preview with 31 windows opened
+
+## Stands hub · visual snapshots @visual
+
+- first screen · ru
+- full page · ru
+- first screen · en
+- full page · en

@@ -4,6 +4,13 @@
 
 _Scenarios below are generated from the suite (`npm run docs`); each line is one test._
 
+## General
+
+- Год с собой: the stand and production run the same code; what waits for its release is listed by name @parity _(HTTP)_
+- Год с собой: production carries nothing from the stand (links, badge, storage prefix, stand helpers, noindex) @parity _(HTTP)_
+- Год с собой: a new service worker takes over at once and cleans only its own old caches @pwa _(HTTP)_
+- Год с собой: a release reaches someone who already has the calendar: new page on the next visit, offline too @pwa
+
 ## Год с собой · static checks @seo @pwa
 
 - page basics and social preview _(HTTP)_
@@ -18,6 +25,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - every scrambled entry of /god-s-soboy/ decodes, in both languages (nothing printed) _(HTTP)_
 - every scrambled entry of /test/god-s-soboy/ decodes, in both languages (nothing printed) _(HTTP)_
+
+## Год с собой · every real window fits the screen @spoiler-guarded
+
+- RU: all 365 windows of 2027 fit (dates only, nothing printed)
+- EN: all 365 windows of 2027 fit (dates only, nothing printed)
 
 ## Год с собой (live) · before launch @e2e @smoke
 
@@ -36,11 +48,30 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the book waits for 1 January
 - install and reminder hints are offered before launch
 - a reminder downloaded early starts on launch day
+- RU: a calendar app reads the reminder «Год с собой: окошко дня», daily from launch day, lines folded (Б-50)
+- EN: a calendar app reads the reminder «A Year With Yourself: today’s window», daily from launch day, lines folded (Б-50)
 - backups from before launch are refused
 - «Все календари» leads to the hub
 - no serious WCAG violations before launch
 - nothing overflows horizontally
 - visual: the calendar before launch @visual
+
+## Год с собой (live) · the «Письмо» card (Б-23) @ui
+
+- it is the first card next to the book, highlighted, with a decorative envelope
+
+## Год с собой (live) · line wrapping before launch (Б-20) @ui
+
+- RU: no word hangs at a line end, 320–1920 px
+- EN: no word hangs at a line end, 320–1920 px
+
+## Год с собой (live) · «Поделиться» @e2e
+
+- RU: the card, its three buttons and a Telegram message with the real address
+- EN: the card, its three buttons and a Telegram message with the real address
+- «Ещё» hands the share sheet the same message
+- without a share sheet «Ещё» reads «Ссылка» and copies the real address
+- «Инстаграм»: the cover as a 1080×1920 story, by the share sheet on a phone, saved plus instagram.com on a computer
 
 ## Год с собой · accessibility and layout @a11y
 
@@ -57,6 +88,18 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - visible text is part of every button name: RU/EN, month tabs and day doors (WCAG 2.5.3)
 - every day door is named with the number it shows (fixed 7 Dec 2026)
 - the grid keeps 7 equal columns on every screen
+
+## Год с собой · keyboard focus in dialogs (fixed 8 Dec 2026, Б-17) @a11y
+
+- Tab and Shift+Tab stay inside an open window, and the page behind it is inert
+- closing the window gives the focus back to its door and wakes the page up
+- Tab and Shift+Tab stay inside the open book; closing it returns to «Открыть книгу»
+- the focus stays on the same month button when another tab saves (fixed 8 Dec 2026, Б-26)
+- …and when the book is redrawn 400 ms after a save in this tab (Б-26)
+- Enter on a month button shows that month and keeps the focus on its button (Б-26)
+- if the focused month disappears, the focus goes to the chosen month (Б-26)
+- the focus stays on the page when the last answer is erased in another tab (fixed 9 Dec 2026, Б-30)
+- with answers left, closing the book gives the focus back to «Открыть книгу» (Б-30)
 
 ## Год с собой · backup and restore @e2e
 
@@ -144,6 +187,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the stand stops at 31 January
 - a new day unlocks the next window without a manual reload
 - the midnight reload waits until an open window is closed
+- each month has its own background scene, redrawn for a new screen size
 
 ## Год с собой · languages and forms of address @i18n
 
@@ -167,7 +211,38 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - «Он» switches every gendered text to the masculine form and is remembered
 - no unresolved {a\|b} template is ever shown
 - the Она / Он switch needs no caption: its group is named for screen readers only
+- in the header RU / EN comes first and Она / Он right after it, both on the left
+- Tab goes through RU, EN, then Она, Он
+- in English RU / EN stays where it was, Она / Он is hidden
 - the switch is hidden in English, which has no gendered forms
+
+## Год с собой · kinds of windows @e2e
+
+- 1 January, Sundays, the 29th–31st and weekdays each carry their own kind
+- 31 January is a Sunday, but the end of the month wins
+- every window kind has its kind in English too
+
+## Год с собой · book month chips and clearing answers @e2e
+
+- the book has a chip for January with the number of answers
+- clearing an answer takes it out of the counters, the door and the book
+
+## Год с собой · far from Tbilisi @e2e
+
+- the new window opens at the visitor’s own midnight (New York)
+
+## Год с собой · the letter card (Б-23) @ui
+
+- it is the first card of the side column
+- on a phone it comes right after the book, above the other cards
+- it is highlighted, with a decorative envelope that does not cover the title
+- the envelope rocks, and stands still with reduced motion
+- before the last day of the month the envelope is closed; on the last day it opens
+- the card keeps its texts and controls in English
+
+## Год с собой · the letter card (Б-23) @ui › with reduced motion
+
+- nothing in the card moves
 
 ## Год с собой · monthly letter @e2e
 
@@ -198,12 +273,72 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the English reminder is in English and opens the English page
 - every UID is unique
 
+## Год с собой · the reminder as a calendar app reads it @e2e
+
+- one event every day at the chosen time, local time, with an alert at that minute
+
+## Год с собой · the reminder time sits in the middle of its field (3b4a03a) @ui
+
+- 44 px high, no vertical padding, a 41 px line; the time centred vertically
+
+## Год с собой · «Поделиться» @e2e
+
+- RU: a card with the three buttons and the Telegram message
+- EN: a card with the three buttons and the Telegram message
+- «Ещё» hands the share sheet the same message
+- without a share sheet «Ещё» reads «Ссылка» and copies the address
+- «Инстаграм»: the cover as a 1080×1920 story, by the share sheet on a phone, saved plus instagram.com on a computer
+- a phone whose share sheet takes no files saves the picture instead
+- nothing of the visitor goes out: the message and the picture are the same with and without answers
+- at 320 px the three buttons stay inside the card and nothing sticks out
+
 ## Год с собой · stand smoke @smoke
 
 - opens on its stand day with the full January grid
 - is clearly marked as a test stand and hidden from search engines
 - a window can be opened, answered and closed
-- «Все календари» leads back to the hub
+- «Все календари» leads back to the stands’ hub /test/ (since site 38ce5eb)
+
+## Год с собой · when the browser can’t save @e2e
+
+- storage blocked: the calendar still opens and windows can be answered
+- storage blocked: the window says it can’t save and suggests copying the answer
+- storage full: the calendar still opens and windows can be answered
+- storage full: the window says it can’t save and suggests copying the answer
+- storage blocked: the warning in English
+- storage blocked: an English link (?lang=en) still opens the English calendar (fixed 8 Dec 2026)
+- storage full: an English link (?lang=en) still opens the English calendar (fixed 8 Dec 2026)
+- storage blocked: Она / Он and RU / EN still switch for this visit
+
+## Год с собой · open in two tabs @e2e
+
+- a tab opened later sees the answers written in the first one
+- answers written in two open tabs are both kept (fixed 8 Dec 2026)
+- an answer written in one tab shows up in the other one right away, without a reload
+- the real calendar and the stand do not mix, even in two tabs
+
+## Год с собой · the locked message layout (stand) @ui
+
+- 320 px, RU: the message about a locked month is centred and uses the width
+- 390 px, RU: the message about a locked month is centred and uses the width
+- 390 px, EN: the message about a locked month is centred and uses the width
+- 1280 px, RU: the message about a locked month is centred and uses the width
+
+## Год с собой · line wrapping (Б-20) @ui
+
+- RU: the calendar page
+- RU: the counter keeps its number with the next word, also after it changes (Б-21)
+- RU: an open window
+- RU: the book
+- EN: the calendar page
+- EN: the counter keeps its number with the next word, also after it changes (Б-21)
+- EN: an open window
+- EN: the book
+- an answer is kept exactly as typed: no no-break spaces get into it
+
+## Год с собой · data entered in the released version survives the update @e2e @upgrade
+
+- answers of six windows, a monthly letter and the form of address are kept, shown and fit
 
 ## Год с собой · visual snapshots @visual
 
@@ -212,6 +347,22 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - an open window
 - the book
 - English calendar
+
+## Год с собой · more screens @visual
+
+- a Sunday window (3 January)
+- a window addressed to «Он»
+- an English window
+- a window with every field filled in and the save line
+- the locked-month message (17eeb75)
+- the letter card on 5 January
+- the letter card on 31 January
+- the cards on the side: take it with you, backup, reminder
+- the stand panel and the month tabs
+- the whole page on 31 January with a month of answers
+- February on the stand
+- the book with three months
+- 2028 with the year switch
 
 ## Год с собой · a window @e2e › with animations
 
@@ -238,3 +389,60 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - several windows can be answered in one session
 - long answers with emoji, quotes and HTML stay plain text
 - every field type in a window can be filled
+
+## Год с собой · moving between windows @e2e
+
+- a single opened window has neither ‹ nor ›
+- the newest opened window has no ›, the oldest no ‹
+- today is the end of the road: yesterday leads to today, today leads nowhere new
+- yesterday’s window has no › to today’s until today’s is opened from the calendar (Б-47: by design)
+- there and back: ‹ then › returns to the same window, answers stay in both
+- windows that were never opened are skipped
+- moving focuses the new window’s heading, and the buttons work from the keyboard
+- in English the buttons carry English dates
+- ‹ › never lead to a window that is still locked (fixed 8 Dec 2026)
+
+## Год с собой · stand date panel @e2e
+
+- the panel shows the stand day and its buttons move it
+- «Сначала» wipes the stand and goes back to 1 January 2027
+- the panel does not cover the bottom of the page
+
+## Год с собой · new months @e2e
+
+- on 1 February the February tab opens, March stays locked, January stays readable
+- February 2027 has 28 windows and none for the 29th–31st
+- the theme of a month shows once it has started
+- a new month starts at midnight while the page stays open (fixed 8 Dec 2026, Б-13)
+- leaving the page keeps the stand time, with seconds, and it opens from there
+- a day with seconds in the key is accepted
+- a button of the panel still sets its day exactly
+- the progress bars fill month by month
+
+## Год с собой · moving between windows over a month border @e2e
+
+- › from 31 January leads to 1 February and switches the month
+
+## Год с собой · windows that look back @e2e
+
+- 1 April shows the answer from 1 January
+- 1 April without an answer on 1 January shows no history
+- 31 December shows all four earlier answers, unfolded
+- 30 December brings back the fourth Sunday of January
+- 30 December without that Sunday’s answer shows no reference
+
+## Год с собой · letters and the book across months @e2e
+
+- on the last day of April the letter offers every month that has ended
+- on 31 December the letter about the whole year is offered too
+- the year letter asks for at least ten answered windows
+- a month letter and the year letter are kept apart and show in the book
+- the book has a chip per month with answers, and a chip shows only its month
+
+## Год с собой · the year switch @e2e
+
+- in 2028 a 2027 / 2028 switch appears and opens last year’s answers
+- on 1 January 2028 the new year starts from zero, out of 366, and 2027 stays one switch away
+- February 2028 has 29 windows, and the 29th opens with its question
+- 31 December 2028 is window 366, and the year letter is about «Весь 2028 год»
+- with answers in one year only there is no year switch
