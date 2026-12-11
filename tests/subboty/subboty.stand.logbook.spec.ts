@@ -150,9 +150,12 @@ test.describe('Офлайн-субботы · logbook @e2e', () => {
     await s.button('Достать конверт').last().click();
     await expect(s.app.locator('.letter')).toBeVisible();
     await s.reload();
-    await s.button(/Поднять шторку|Открыть журнал|Продолжить/).first().click().catch(() => undefined);
-    for (let i = 0; i < 8 && !(await s.app.locator('.letter').isVisible()); i++) await s.button('Дальше').click();
-    await expect(s.app.locator('.letter')).toBeVisible();
+    await s.button('Поднять шторку').click();
+    // Since Б-49 (030179d) the logbook opens on the step where it stopped: the envelope step, already a letter.
+    // The page draws that step a moment after the click, so wait for it; never click «Дальше» here: the old
+    // loop checked `.letter` before the step was drawn and clicked past it to the rating (flaky on Android).
+    await expect(s.app.locator('.dots i.on'), 'the envelope step (after the eight questions)').toHaveCount(9);
+    await expect(s.app.locator('.letter small')).toHaveText('Бонусный вопрос из конверта · Рейс 01');
     await expect(s.app.locator('button.env')).toHaveCount(0);
   });
 
