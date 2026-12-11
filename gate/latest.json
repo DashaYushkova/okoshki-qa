@@ -6,13 +6,13 @@
     "Офлайн-субботы: boardTab, cover, ics, render, settings, ovalPath (new), passStory (new), shAddress (new), shCopy (new), shFlash (new), shIg (new), shLabels (new), shMore (new), shPrep (new), shSave (new)"
   ],
   "site": "e8a00871419c",
-  "scope": "affected: tests/god-s-soboy tests/hub tests/itogi tests/odna-privychka tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48641504931",
-  "at": "2026-12-10T22:56:46.495Z",
+  "scope": "full (watcher)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48684837346",
+  "at": "2026-12-11T01:30:16.724Z",
   "stand": {
     "verdict": "red",
-    "failed": 18,
-    "flaky": 9,
+    "failed": 17,
+    "flaky": 1,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [
       "Б-47",
@@ -47,7 +47,7 @@
   "prod": {
     "verdict": "red",
     "failed": 0,
-    "flaky": 1,
+    "flaky": 0,
     "knownBugsApproved": [
       "П-2"
     ],
