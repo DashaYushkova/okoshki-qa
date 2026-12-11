@@ -2,8 +2,8 @@
   "waitsForRelease": [],
   "site": "15d87118dfab",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48831853803",
-  "at": "2026-12-11T18:01:34.051Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48847246122",
+  "at": "2026-12-11T19:21:29.396Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
@@ -18,23 +18,14 @@
   },
   "prod": {
     "verdict": "red",
-    "failed": 41,
+    "failed": 1,
     "flaky": 0,
     "knownBugsApproved": [
       "П-2"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
-      "hub": [
-        "failed"
-      ],
-      "": [
-        "failed"
-      ],
       "slovo-dnya": [
-        "failed"
-      ],
-      "subboty": [
         "failed"
       ]
     },
