@@ -3,6 +3,7 @@ import { ROUTES } from '../../src/data/routes';
 import { GodPage } from '../../src/pages/GodPage';
 import { at, daysBetween, plural } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
+import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { axeViolations } from '../../src/utils/a11y';
 import { hangingAtWidths, horizontalOverflow, TYPO_WIDTHS } from '../../src/utils/layout';
 import { settle } from '../../src/utils/layout';
@@ -94,6 +95,18 @@ test.describe('Год с собой (live) · before launch @e2e @smoke', () => 
     expect(text).toMatch(/^DTSTART:20270101T210000$/m);
     expect(text).toMatch(/^URL:.*\/god-s-soboy\/$/m);
   });
+
+  // in production since 15d8711 (stand 8025185): the reminder's name «…окошко дня» (9934bee) and lines folded per RFC 5545 (Б-50)
+  for (const [lang, summary] of [['ru', 'Год с собой: окошко дня'], ['en', 'A Year With Yourself: today’s window']] as const)
+    test(`${lang.toUpperCase()}: a calendar app reads the reminder «${summary}», daily from launch day, lines folded (Б-50)`, async ({ page }) => {
+      const god = await openReal(page, at(2026, 12, 15), lang);
+      const { text } = await captureDownload(page, () => god.reminder.click());
+      const ics = readIcs(text, 2);
+      expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, floating: true, summary }));
+      expect(ics.next).toEqual(['2027-01-01T21:00:00', '2027-01-02T21:00:00']);
+      expect(ics.url).toMatch(lang === 'ru' ? /\/god-s-soboy\/$/ : /\/god-s-soboy\/\?lang=en$/);
+      expect(icsLineProblems(text)).toEqual([]);
+    });
 
   test('backups from before launch are refused', async ({ page }) => {
     const god = await openReal(page);

@@ -1,0 +1,85 @@
+import { test, expect } from '../../src/fixtures/test';
+import type { Page } from '@playwright/test';
+import { ROUTES } from '../../src/data/routes';
+import { SubbotyPage } from '../../src/pages/SubbotyPage';
+import { at } from '../../src/utils/dates';
+import { copiedSoFar, expectThreeButtons, fakeShareSheet, instagramOnComputer, isCoarse, noShareSheet, SHARE_LABELS, sharedSoFar, telegramOnClick } from '../../src/utils/share';
+
+/**
+ * «Поделиться» on the REAL «Офлайн-субботы» (in production since 15d8711, stand 8025185): on the cover under «Как это
+ * работает» and in the board's «Копия ответов и напоминание» card. Before the first boarding the story picture is the
+ * general pass of flight 01. Spoiler-safe: the clock stays in December 2026, nothing is flown, no logbook is opened.
+ */
+const LINE = {
+  ru: '«Офлайн-субботы» — каждую субботу 2027 года телефон в режиме полёта, а вечером короткий бортовой журнал: как прошёл день без сети.',
+  en: 'Offline Saturdays: every Saturday in 2027, your phone goes into airplane mode, and in the evening there’s a short flight log about how the day went offline.',
+};
+const SITE = { ru: 'https://okoshki.space/subboty/', en: 'https://okoshki.space/subboty/?lang=en' };
+const onCover = (page: Page) => page.locator('section.card:has(button[data-act=start]) .shr');
+const onBoard = (page: Page) => page.locator('section.card.set .shr');
+
+async function openReal(page: Page, lang?: 'ru' | 'en') {
+  await page.clock.install({ time: at(2026, 12, 20, 12) });
+  const s = new SubbotyPage(page, ROUTES.subboty);
+  await s.open({ lang });
+  await s.closeGuide();
+  return s;
+}
+
+test.describe('Офлайн-субботы (live) · «Поделиться» @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: on the cover, three buttons and a Telegram message with the real address`, async ({ page }) => {
+      await fakeShareSheet(page);
+      await openReal(page, lang);
+      const root = onCover(page);
+      await expectThreeButtons(root, lang, { line: LINE[lang], site: SITE[lang] });
+      const how = page.locator('section.card:has(button[data-act=start]) [data-act=how]');
+      expect((await root.boundingBox())!.y, 'below «Как это работает»').toBeGreaterThan((await how.boundingBox())!.y);
+      expect((await telegramOnClick(page, root.locator('[data-sh=tg]'))).url).toBe(`${LINE[lang]}\n\n${SITE[lang]}`);
+    });
+
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: in «Копия ответов и напоминание» on the board`, async ({ page }) => {
+      await fakeShareSheet(page);
+      const s = await openReal(page, lang);
+      await s.start();
+      await s.tab(lang === 'ru' ? 'Табло' : /^Board$/).click();
+      await expectThreeButtons(onBoard(page), lang, { line: LINE[lang], site: SITE[lang] });
+    });
+
+  test('«Ещё» hands the share sheet the same message', async ({ page }) => {
+    await fakeShareSheet(page);
+    await openReal(page);
+    await onCover(page).locator('[data-sh=more]').click();
+    await expect.poll(() => sharedSoFar(page)).toEqual([expect.objectContaining({ text: `${LINE.ru}\n\n${SITE.ru}` })]);
+  });
+
+  test('without a share sheet «Ещё» reads «Ссылка» and copies the real address', async ({ page, clipboard }) => {
+    void clipboard;
+    await noShareSheet(page);
+    await openReal(page);
+    const more = onCover(page).locator('[data-sh=more]');
+    await expect(more).toHaveText(SHARE_LABELS.ru.link);
+    await more.click();
+    await expect(more).toHaveText(SHARE_LABELS.ru.copied);
+    expect(await copiedSoFar(page)).toEqual([SITE.ru]);
+  });
+
+  test('«Инстаграм» before the first boarding: flight 01’s general pass, 1080×1920', async ({ page }) => {
+    await fakeShareSheet(page);
+    await openReal(page);
+    const ig = onCover(page).locator('[data-sh=ig]');
+    if (await isCoarse(page)) {
+      await ig.click();
+      await expect.poll(() => sharedSoFar(page), { timeout: 15_000 }).toHaveLength(1);
+      expect((await sharedSoFar(page))[0].files).toEqual([{ name: 'okoshki-subboty-01.png', type: 'image/png', width: 1080, height: 1920 }]);
+    } else {
+      const { picture, tab, labels } = await instagramOnComputer(page, ig);
+      expect([picture.name, picture.type, picture.width, picture.height]).toEqual(['okoshki-subboty-01.png', 'image/png', 1080, 1920]);
+      expect(tab).toMatch(/^https:\/\/www\.instagram\.com\/?$/);
+      expect(labels, 'the button said the picture was saved').toContain(SHARE_LABELS.ru.saved);
+    }
+  });
+});

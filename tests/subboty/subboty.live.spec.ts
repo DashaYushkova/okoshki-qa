@@ -3,6 +3,8 @@ import { ROUTES } from '../../src/data/routes';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
+import { captureDownload } from '../../src/utils/files';
+import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS } from '../../src/utils/layout';
 
 /**
@@ -108,6 +110,24 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await expect(s.app.getByRole('heading', { level: 2 })).toHaveText('52 offline flights');
     await expect(s.home).toHaveAttribute('href', '../?lang=en');
   });
+
+  // in production since 15d8711 (stand 8025185): the reminder's new name (9934bee) and lines folded per RFC 5545 (Б-50)
+  for (const [lang, board, button, summary] of [
+    ['ru', 'Табло', 'Скачать напоминание', 'Офлайн-суббота: как прошёл день?'],
+    ['en', 'Board', 'Download the reminder', 'Offline Saturday: how did the day go?'],
+  ] as const)
+    test(`${lang.toUpperCase()}: a reminder taken before boarding is «${summary}» on each of the 52 Saturdays of 2027, lines folded (Б-50)`, async ({ page }) => {
+      const s = await openReal(page, at(2026, 12, 20, 12), lang);
+      await s.start();
+      await s.tab(new RegExp(`^${board}$`)).click();
+      const { name, text } = await captureDownload(page, () => s.button(button).click());
+      expect(name).toBe('subboty.ics');
+      const ics = readIcs(text, 60);
+      expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, floating: true, summary }));
+      expect(ics.next).toHaveLength(52);
+      expect([ics.next[0], ics.next.at(-1)]).toEqual(['2027-01-02T20:00:00', '2027-12-25T20:00:00']);
+      expect(icsLineProblems(text)).toEqual([]);
+    });
 
   test('cover: no serious WCAG violations and no overflow', async ({ page }, testInfo) => {
     await openReal(page, at(2026, 12, 20));
