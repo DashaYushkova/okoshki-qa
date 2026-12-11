@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { settle } from '../utils/layout';
+import { fontsAndFrames } from '../utils/layout';
 
 export type Lang = 'ru' | 'en';
 
@@ -14,13 +14,13 @@ export abstract class BasePage {
     const qs = q.toString();
     const url = this.path + (qs ? (this.path.includes('?') ? '&' : '?') + qs : '');
     const res = await this.page.goto(url, { waitUntil: 'load' });
-    await settle(this.page);
+    await fontsAndFrames(this.page);
     return res;
   }
 
   async reload() {
     await this.page.reload({ waitUntil: 'load' });
-    await settle(this.page);
+    await fontsAndFrames(this.page);
   }
 
   htmlLang() {

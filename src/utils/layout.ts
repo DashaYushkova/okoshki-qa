@@ -70,11 +70,79 @@ export async function smallTapTargets(page: Page, root = 'body', min = 24): Prom
   );
 }
 
-/** Wait for web fonts and two animation frames, so screenshots and measurements are stable. */
-export async function settle(page: Page) {
+/** Wait for web fonts and two animation frames. Page objects use it after every load; it does not look at which font is drawn. */
+export async function fontsAndFrames(page: Page) {
   await page.evaluate(async () => {
     await (document as Document & { fonts?: FontFaceSet }).fonts?.ready;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
+
+/**
+ * Call before a screenshot or a measurement: waits for web fonts and two animation frames, and in Chrome refuses to go
+ * on while the page draws a fallback font instead of its own (see `fontsNotApplied`); the retry loads the page again.
+ * Safari projects are not held to it yet: the check has only been tried in Chrome (12 Dec 2026).
+ */
+export async function settle(page: Page) {
+  await fontsAndFrames(page);
+  if (page.context().browser()?.browserType().name() !== 'chromium') return;
+  const missing = await fontsNotApplied(page);
+  if (missing.length) throw new Error(`The page draws a fallback font instead of: ${missing.join(', ')} (a slow font load; with font-display: fallback a late font is never swapped in). A screenshot or a measurement now would be of the wrong font.`);
+}
+
+/**
+ * Web fonts the page asks for but does not draw with. The calendars declare `font-display: fallback`: a font that
+ * takes longer than about three seconds is not swapped in for the rest of that page view, although it still loads and
+ * `document.fonts.ready` resolves. Found 12 Dec 2026: one production baseline had been shot that way and kept the
+ * production verdict red. For every family + weight + style of visible text that has an @font-face covering its
+ * letters, a hidden probe with the same letters is measured with and without the family: equal widths mean the
+ * fallback is what gets drawn. Returns names like "Oswald 600"; reads letters only to measure them, returns none.
+ */
+export function fontsNotApplied(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (!fonts || !document.body) return [];
+    const clean = (s: string) => s.trim().replace(/^["']|["']$/g, '');
+    const ranges = (r: string) => r.split(',').map((p) => {
+      const [a, b] = p.trim().replace(/^U\+/i, '').split('-');
+      return [parseInt(a.replace(/\?/g, '0'), 16), parseInt((b ?? a).replace(/\?/g, 'F'), 16)] as const;
+    }).filter(([a, b]) => !Number.isNaN(a) && !Number.isNaN(b));
+    const declared = new Map<string, (readonly [number, number])[]>();
+    for (const f of fonts) declared.set(clean(f.family), [...(declared.get(clean(f.family)) ?? []), ...ranges(f.unicodeRange || 'U+0-10FFFF')]);
+    if (!declared.size) return [];
+    // one sample per family + weight + style: the letters and digits of visible text that the family has glyph ranges for
+    const samples = new Map<string, { family: string; weight: string; style: string; text: string }>();
+    for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('');
+      if (!/[\p{L}\p{N}]/u.test(own) || !el.getClientRects().length) continue;
+      const cs = getComputedStyle(el), family = clean(cs.fontFamily.split(',')[0]), covered = declared.get(family);
+      if (!covered) continue;
+      const key = `${family}|${cs.fontWeight}|${cs.fontStyle}`, had = samples.get(key)?.text ?? '';
+      if (had.length >= 16) continue;
+      const add = [...new Set(own)].filter((ch) => /[\p{L}\p{N}]/u.test(ch) && !had.includes(ch) && covered.some(([a, b]) => ch.codePointAt(0)! >= a && ch.codePointAt(0)! <= b));
+      if (had || add.length) samples.set(key, { family, weight: cs.fontWeight, style: cs.fontStyle, text: (had + add.join('')).slice(0, 16) });
+    }
+    const probe = document.createElement('span');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-size:72px;letter-spacing:0;text-transform:none;font-variant:normal';
+    document.body.appendChild(probe);
+    const width = (family: string) => { probe.style.fontFamily = family; return probe.getBoundingClientRect().width; };
+    const measure = () => {
+      const out: string[] = [];
+      for (const s of samples.values()) {
+        if (!s.text) continue;
+        probe.style.fontWeight = s.weight;
+        probe.style.fontStyle = s.style;
+        probe.textContent = s.text;
+        if (width(`"${s.family}", monospace`) === width('monospace') && width(`"${s.family}", serif`) === width('serif')) out.push(`${s.family} ${s.weight}${s.style === 'normal' ? '' : ` ${s.style}`}`);
+      }
+      return out;
+    };
+    let out = measure();
+    // if the probe itself made a font start loading (text that was laid out but never drawn), wait for it and look again
+    if (out.length && fonts.status === 'loading') { await fonts.ready; out = measure(); }
+    probe.remove();
+    return out;
   });
 }
 
