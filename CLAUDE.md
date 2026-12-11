@@ -69,6 +69,3 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   "Lint & typecheck" workflow enforce it; never rewrite published history to get around it.
 - Visual baselines live in `snapshots/` and come from CI (Linux). Update them with the
   "Update visual baselines" workflow, not locally.
-- The original «Итоги» (dashayushkova.github.io/itogi/) is tested too, read-only, by the "Year in Review original"
-  workflow (Dasha, 12 Dec 2026): the same suite with `ITOGI_URL` set to it, outside the release verdict. Reading it is
-  fine; rule 2 (never change or unarchive its repository, spoiler-safe runs) stays as it is.
