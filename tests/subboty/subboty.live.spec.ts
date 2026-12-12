@@ -193,3 +193,51 @@ test.describe('Офлайн-субботы (live) · line wrapping before the fi
     });
   }
 });
+
+/**
+ * The board on the real site (site 915fb0e, dfe4269; audit item 6, 13 Dec 2026): until now only the stand checked it.
+ * Weekdays only, so no Saturday is open and no envelope or logbook is ever shown: the board, its rows and its clock.
+ */
+test.describe('Офлайн-субботы (live) · the board around the current flight @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const flightNo = (n: number) => `Рейс ${String(n).padStart(2, '0')}`;
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => flightNo(a + i));
+  const shown = (s: SubbotyPage) => s.app.locator('.br > span:nth-child(2)').allTextContents();
+
+  for (const [when, date, cur, first, last] of [
+    ['Wednesday 6 January', at(2027, 1, 6, 12), 2, 1, 6],
+    ['Monday 27 September, between flights 39 and 40', at(2027, 9, 27, 12), 40, 35, 44],
+    ['Friday 31 December, after the last flight', at(2027, 12, 31, 12), 52, 47, 52],
+  ] as const)
+    test(`folded on ${when}: flights ${first}–${last}, ${cur} highlighted`, async ({ page }) => {
+      const s = await openReal(page, date);
+      await s.start();
+      await s.tab('Табло').click();
+      expect(await shown(s)).toEqual(range(first, last));
+      await expect(s.app.locator('.br.cur')).toHaveCount(1);
+      await expect(s.app.locator('.br.cur > span:nth-child(2)')).toHaveText(flightNo(cur));
+    });
+
+  test('«Все 52 рейса» unfolds with the current flight near the middle of the screen; «Свернуть» brings the board back', async ({ page }) => {
+    const s = await openReal(page, at(2027, 9, 27, 12)); // flight 40 is next
+    await s.start();
+    await s.tab('Табло').click();
+    await s.button('Все 52 рейса').click();
+    await expect(s.app.locator('.br')).toHaveCount(52);
+    const vh = page.viewportSize()!.height;
+    await expect.poll(async () => {
+      const r = (await s.app.locator('.br.cur').boundingBox())!;
+      return r.y >= 0 && r.y + r.height <= vh && Math.abs(r.y + r.height / 2 - vh / 2) <= vh * 0.25;
+    }, { message: 'flight 40 is on screen, near the middle' }).toBe(true);
+    await s.button('Свернуть').click();
+    await expect(s.app.locator('.br')).toHaveCount(10);
+  });
+
+  for (const [lang, word, tab] of [['ru', 'Сейчас', 'Табло'], ['en', 'Now', 'Board']] as const)
+    test(`${lang.toUpperCase()}: the board’s clock says «${word} HH:MM», the visitor’s own time`, async ({ page }) => {
+      const s = await openReal(page, at(2027, 1, 6, 14, 5), lang);
+      await s.start();
+      await s.tab(tab).click();
+      await expect(s.app.locator('.board > .row > span').nth(1)).toHaveText(`${word} 14:05`);
+    });
+});
