@@ -1,4 +1,5 @@
 import { test, expect } from "../../src/fixtures/test";
+import { blockVisitCounter } from "../../src/utils/visits";
 import type { Browser } from "@playwright/test";
 
 /**
@@ -14,6 +15,7 @@ async function landsOn(browser: Browser, js: boolean, PATH: string) {
     javaScriptEnabled: js,
     baseURL: test.info().project.use.baseURL,
   });
+  await blockVisitCounter(ctx);
   await ctx.route(/^https:\/\/t\.me\//, (r) =>
     r.fulfill({
       contentType: "text/html",

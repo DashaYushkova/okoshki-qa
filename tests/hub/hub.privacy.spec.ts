@@ -5,6 +5,7 @@ import { DECLARED_ANALYTICS, isDeclaredAnalytics } from '../../src/data/known-is
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { storageKeys } from '../../src/utils/storage';
+import { isVisitCounter, visitsSent } from '../../src/utils/visits';
 
 /**
  * The hub promises: no sign-up, no accounts, no ads, and visits counted only anonymously (technically:
@@ -84,6 +85,21 @@ test.describe('Hub · privacy promises @privacy', () => {
     const trackers = network.requests.map((r) => r.url()).filter((u) => /analytics|insights|rum|collect|beacon|pixel|metrika|gtag/i.test(u));
     expect(trackers.filter((u) => !isDeclaredAnalytics(u))).toEqual([]);
     expect(await context.cookies()).toEqual([]);
+  });
+
+  // Dasha, 12 Dec 2026, 00:07: test runs must not count as visits. The page still asks for the counter (Cloudflare
+  // puts it into every page), but the suite answers it inside the browser (src/utils/visits.ts): every counter
+  // request got that answer and none reached Cloudflare. The same check runs after every test, in the shared fixture.
+  test('a test run sends no visits to the counter @live', async ({ page, context, network }) => {
+    test.skip(!IS_LIVE, 'the counter is added by the Cloudflare proxy in production only');
+    for (const path of ['/', '/test/', '/god-s-soboy/', '/slovo-dnya/', '/subboty/']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+    }
+    const counter = network.requests.filter((r) => isVisitCounter(r.url()));
+    expect(counter.length, 'the pages still ask for the counter script').toBeGreaterThan(0);
+    for (const r of counter) expect((await r.response())?.headers()['x-okoshki-qa'], r.url()).toBe('visit counter');
+    expect(visitsSent(context)).toEqual([]);
   });
 
   test('works with JavaScript storage blocked (private mode)', async ({ page }) => {

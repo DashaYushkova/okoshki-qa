@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { blockVisitCounter } from '../../src/utils/visits';
 import { readStorage } from '../../src/utils/storage';
 import { jan, openStand } from './helpers';
 
@@ -10,6 +11,7 @@ test.describe('Год с собой · languages and forms of address @i18n', ()
   test('Russian is the default, whatever the browser language', async ({ page, browser }) => {
     void page;
     const ctx = await browser.newContext({ locale: 'en-US', timezoneId: 'Asia/Tbilisi' });
+    await blockVisitCounter(ctx);
     const p = await ctx.newPage();
     const god = await openStand(p, 3);
     expect(await god.htmlLang()).toBe('ru');

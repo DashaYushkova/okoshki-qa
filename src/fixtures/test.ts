@@ -2,6 +2,7 @@ import { test as base, expect, type APIRequestContext, type Page, type Request }
 import { BASE_URL } from '../config/env';
 import { isDeclaredAnalytics, KNOWN_BUGS, type KnownBugId } from '../data/known-issues';
 import { GOOGLE_FONTS } from '../data/routes';
+import { blockVisitCounter, visitsSent } from '../utils/visits';
 
 /**
  * Project-wide test fixtures.
@@ -10,6 +11,8 @@ import { GOOGLE_FONTS } from '../data/routes';
  *   a JS error or an uncaught exception. Opt out per test with `test.use({ allowConsoleErrors: [...] })`.
  * - network (automatic): records every request, so privacy tests can assert who the page talks to.
  * - clipboard: records what the page copies, in every browser (WebKit has no clipboard read API).
+ * - context: the site's visit counter is answered inside the browser and never reaches Cloudflare
+ *   (src/utils/visits.ts; Dasha, 12 Dec 2026); a counter response from the real server fails the test.
  * - env (automatic): notes which environment a test touched, from the pages it opened and the URLs it fetched:
  *   the stands (/test/…) or production. It becomes an `env` annotation (stand, prod or stand+prod), so CI can
  *   report stand and production failures separately (scripts/verdict.mjs).
@@ -85,6 +88,12 @@ export async function expectKnownBug(id: KnownBugId, check: () => Promise<void> 
 
 export const test = base.extend<Fixtures & Options>({
   allowConsoleErrors: [[], { option: true }],
+
+  context: async ({ context }, use, testInfo) => {
+    await blockVisitCounter(context);
+    await use(context);
+    if (testInfo.status === testInfo.expectedStatus) expect(visitsSent(context), 'visits reached the real visit counter').toEqual([]);
+  },
 
   /**
    * On a failure Playwright attaches error-context.md with an ARIA snapshot of the whole page, so every text on it

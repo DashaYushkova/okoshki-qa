@@ -1,4 +1,5 @@
 import { expect, type Browser } from '@playwright/test';
+import { blockVisitCounter } from './visits';
 
 /**
  * A release for someone who already has the calendar (opened before or installed on the phone; Dasha, 8 Dec 2026:
@@ -13,6 +14,7 @@ export async function expectReleaseReachesReturningVisitor(browser: Browser, bas
   const before = process.env[FLAG];
   process.env[FLAG] = '1';
   const context = await browser.newContext({ baseURL, serviceWorkers: 'allow' });
+  await blockVisitCounter(context);
   try {
     const page = await context.newPage();
     let release = 0;
