@@ -7,13 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-57 — «Одна привычка», stand: after «Да, стереть всё» the focus falls to the page body** (12 Dec 2026, stand
-  e49c70b; the stand page last changed in 010763f). The handler wipes the state and redraws the page, and the pressed
-  button goes with the question, but nothing takes the focus: a keyboard or screen reader user is thrown back to the
-  top of the document with no landmark. Expected: the first field of the start screen («Какая привычка?», #q1), as the
-  test said since fdc2272. «Отмена» already gives the focus back to «Стереть всё». Not on the live site (the calendar
-  is stand only). Approved by Dasha until it is fixed (12 Dec 2026, 22:36: «Разрешить Б-57 — да»). Test: `privychka.stand.features.spec.ts` › «after «Да, стереть всё» the focus is on
-  the page, not lost: the first field of the start screen».
 - **П-9 — «Одна привычка», stand: the check-in buttons keep 8 px between them up to 340 px too** (12 Dec 2026). The
   3b4a03a record says 6 px up to 340 px; the page has `@media (max-width:340px){.marks{gap:6px}}`, but a later
   `.marks{flex-wrap:wrap;gap:8px}` wins. Nothing sticks out either way. A question, not a known bug: the gap is
@@ -46,6 +39,8 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-57 — «Одна привычка», stand: after «Да, стереть всё» the focus fell to the page body** (12 Dec 2026). Fixed in
+  378b8ad (stand only): the first field of the start screen takes the focus. The test is a regular check again.
 - **Б-52 — «Слово дня»: «Фраза скопирована» (155 px) was cut by a sheet narrower than that on short phones** (11 Dec
   2026). Fixed on the stand in e49c70b (Dasha, 11 Dec 2026, 23:00): «Скопировано» / "Copied"; production gets it with
   the next release. The test is a regular check: one line inside the sheet, 320×460 to 1280×720, RU and EN, every style.
