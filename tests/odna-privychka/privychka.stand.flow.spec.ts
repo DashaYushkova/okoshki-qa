@@ -835,19 +835,22 @@ test.describe('Одна привычка · picture captions @i18n', () => {
       await expect(page.locator('#stage .note')).toHaveText(en);
     });
 
+  // one test per design and language: all 24 page loads in one test did not fit the 45 s limit on the iPad mini
+  // (run 48997317759, 12 Dec 2026)
   for (const design of ['camellia', 'crystal', 'pet'] as const)
-    test(`${design}: captions on windows 1–25 and the final screen are English on the English page and Russian on the Russian one`, async ({ page }) => {
-      await openAt(page, noonOf(day(1, 1)));
-      for (const n of [1, 2, 3, 4, 8, 18, 19, 21, 22, 24, 25, 26]) {
-        const h = habit(Array(Math.min(n - 1, 25)).fill(n % 3 ? 'd' : 'm'), { start: day(1, 1), design });
-        const iso = noonOf(addDays(day(1, 1), n - 1));
-        const en = await show(page, h, iso, 'en');
-        expect(en.trim(), `${design} ${n} EN`).not.toBe('');
-        expect(en, `${design} ${n} EN`).not.toMatch(/[а-яё]/i);
-        const ru = await show(page, h, iso, 'ru');
-        expect(ru, `${design} ${n} RU`).not.toMatch(/[a-z]/i);
-      }
-    });
+    for (const lang of ['en', 'ru'] as const)
+      test(`${design}: captions on windows 1–25 and the final screen are ${lang === 'en' ? 'English on the English page' : 'Russian on the Russian one'}`, async ({ page, browserName }) => {
+        test.slow(browserName === 'webkit', 'twelve page loads in one test');
+        await openAt(page, noonOf(day(1, 1)));
+        for (const n of [1, 2, 3, 4, 8, 18, 19, 21, 22, 24, 25, 26]) {
+          const h = habit(Array(Math.min(n - 1, 25)).fill(n % 3 ? 'd' : 'm'), { start: day(1, 1), design });
+          const text = await show(page, h, noonOf(addDays(day(1, 1), n - 1)), lang);
+          if (lang === 'en') {
+            expect(text.trim(), `${design} ${n} EN`).not.toBe('');
+            expect(text, `${design} ${n} EN`).not.toMatch(/[а-яё]/i);
+          } else expect(text, `${design} ${n} RU`).not.toMatch(/[a-z]/i);
+        }
+      });
 
   // 1b4278d: the arrows are drawn (svg.arw, mirrored svg.arw.r on the left), no arrow characters (they became emoji on phones)
   test('crystal, «Вчерашний»: a drawn arrow; the mirrored one means the caption sits to the left, aligned right', async ({ page }) => {
@@ -868,7 +871,8 @@ test.describe('Одна привычка · picture captions @i18n', () => {
     expect(sides.size, 'both sides seen in windows 2, 3, 4 and 8').toBe(2);
   });
 
-  test('no arrow characters in any caption; «Камелия зацвела» has a drawn arrow', async ({ page }) => {
+  test('no arrow characters in any caption; «Камелия зацвела» has a drawn arrow', async ({ page, browserName }) => {
+    test.slow(browserName === 'webkit', 'twenty-four page loads in one test (flaky on the iPad mini, run 48997317759)');
     await openAt(page, noonOf(day(1, 1)));
     for (const design of ['camellia', 'crystal', 'pet'] as const)
       for (const n of [1, 2, 3, 18, 19, 24, 25, 26]) {

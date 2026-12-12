@@ -139,6 +139,7 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
 
 /** Where the captions sit, in the picture's 390 × 600 units (eefcde2, 4a07570; Dasha, 10 Dec 2026, 13:12–13:28). */
 test.describe('Одна привычка · where the captions sit @ui', () => {
+  test.slow(({ browserName }) => browserName === 'webkit', 'up to twelve page loads in one test');
   /** The page places a caption in percent of the 390 × 600 picture; back to its units, rounded to 0.1. */
   const style = (page: Page) => page.locator('#stage .note').evaluate((n) => {
     const st = (n as HTMLElement).style, u = (v: string, of: number) => (v.endsWith('%') ? Math.round(parseFloat(v) * of / 10) / 10 : v.endsWith('px') ? parseFloat(v) : NaN);
@@ -195,6 +196,7 @@ test.describe('Одна привычка · where the captions sit @ui', () => {
 
 /** Camellia flowers (d79be4c, Dasha, 10 Dec 2026, 12:56–13:08): the first starts on window 13, full bloom only on 25. */
 test.describe('Одна привычка · the camellia opens slowly @e2e', () => {
+  test.slow(({ browserName }) => browserName === 'webkit', 'up to twelve page loads in one test');
   const flowers = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#stage svg g')]
     .filter((g) => /scale\(1 \.8\)/.test(g.getAttribute('transform') ?? '') && g.querySelector('[fill$="_cpA)"]'))
     .map((g) => ({ width: (g as SVGGElement).getBBox().width, stamens: g.querySelectorAll('[fill$="_cst)"]').length })));

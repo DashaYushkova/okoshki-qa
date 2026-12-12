@@ -324,7 +324,8 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
       expect(await caption(page, h, iso, 'en')).toBe(en);
     });
 
-  test('the camellia never says «Распустился …» any more, in any window', async ({ page }) => {
+  test('the camellia never says «Распустился …» any more, in any window', async ({ page, browserName }) => {
+    test.slow(browserName === 'webkit', 'twenty-six page loads in one test');
     await openAt(page, noonOf(day(1, 1)));
     for (let n = 1; n <= 26; n++) {
       const [h, iso] = at('camellia', n);
@@ -334,7 +335,8 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
 
   for (const lang of ['ru', 'en'] as const)
     for (const w of [320, 390])
-      test(`${lang.toUpperCase()} at ${w} px: every caption stays inside the picture and off the heading`, async ({ page }) => {
+      test(`${lang.toUpperCase()} at ${w} px: every caption stays inside the picture and off the heading`, async ({ page, browserName }) => {
+        test.slow(browserName === 'webkit', 'eleven page loads in one test');
         await page.setViewportSize({ width: w, height: 800 });
         await openAt(page, noonOf(day(1, 1)));
         for (const [design, n] of [['camellia', 1], ['camellia', 13], ['camellia', 15], ['camellia', 17], ['camellia', 20], ['camellia', 25], ['crystal', 2], ['crystal', 20], ['crystal', 25], ['pet', 20], ['pet', 26]] as const) {
