@@ -51,7 +51,9 @@ if (process.env.FORCE_CHROMIUM) {
  * failures never reach the stand verdict. Dasha, 10 Dec 2026, 00:06: «Одна привычка» until she says to test it again.
  * RUN_PAUSED=1 runs them anyway (locally, on purpose).
  */
-export const PAUSED_SUITES: string[] = ['odna-privychka']; // «Одна привычка»: paused 10 Dec 2026, 00:06–19:59, and again from 11 Dec 2026, 14:00 (Dasha: not in this release, still being decided)
+// «Одна привычка» was paused 10 Dec 2026, 00:06–19:59, and 11 Dec 2026, 14:00 – 12 Dec 2026, 20:40; back in the runs on
+// Dasha's word (12 Dec 2026, 19:44: «пусть будут в прогонах»)
+export const PAUSED_SUITES: string[] = [];
 const paused = process.env.RUN_PAUSED ? [] : PAUSED_SUITES.map((s) => new RegExp(`[\\/]${s}[\\/]`));
 
 const reporter: PlaywrightTestConfig['reporter'] = IS_CI

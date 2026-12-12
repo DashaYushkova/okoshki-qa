@@ -30,9 +30,9 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
   `tests/odna-privychka` (One Habit, stand only for now).
 - Paused suites (`PAUSED_SUITES` in playwright.config.ts) run neither in CI nor locally; `RUN_PAUSED=1` runs them.
-  Paused now: «Одна привычка» (Dasha, 11 Dec 2026, 13:59: not in this release, still being worked on and decided;
-  it is left out of the stand verdict; earlier paused 10 Dec, 00:06–19:59). Pause or unpause a suite only when
-  Dasha says so.
+  Paused now: none. «Одна привычка» is back in the runs and in the stand verdict (Dasha, 12 Dec 2026, 19:44: «пусть будут
+  в прогонах»; paused before 10 Dec, 00:06–19:59, and 11 Dec, 14:00 – 12 Dec, 20:40). The calendar itself is still
+  stand only. Pause or unpause a suite only when Dasha says so.
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
