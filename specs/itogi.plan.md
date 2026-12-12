@@ -135,7 +135,14 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - on 31 December 31 window(s) can be opened and today is marked
 - a locked window keeps its label free of the question
 - knocking on a locked window shakes it and says when it opens
-- in January the past December stays fully open to finish it
+- in January the past December stays fully open until 10 January, 23:59
+- on 11 January, 00:01 the next year already waits for its December
+- on 31 January the next year already waits for its December
+- an open page moves from the past December to the next year at midnight of 11 January
+- the «open until 10 January» line is hidden on 10 December
+- the «open until 10 January» line is shown on 1 January
+- the «open until 10 January» line is shown on 10 January, 23:59
+- the «open until 10 January» line is hidden on 11 January, 00:01
 - from February a new year waits for its December
 - a new year keeps last year’s answers separately
 - the she/he switch is Она / Он, like in the other calendars, named for screen readers

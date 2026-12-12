@@ -206,6 +206,10 @@ jobs:
       - name: Run
         env:
           CHANGED: ${{ needs.watch.outputs.changed }}
+          # the stand ↔ production checks (@parity) read the released stand pages through the GitHub API; without a
+          # token it allows 60 requests an hour per runner address, shared with others (403 in run 48950638268)
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_SHA: ${{ needs.watch.outputs.site }}
         run: npx playwright test ${{ needs.watch.outputs.paths }} --project=static ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}

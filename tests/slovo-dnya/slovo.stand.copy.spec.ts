@@ -222,26 +222,30 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
 // gets it with the next release; there are no sheets there before 1 January, so it is checked on the stand only.
 test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('«Скопировано» and "Copied" stay inside the sheet on one line, short screens and every style included', async ({ page }) => {
+  // one test per style and language, six screens each: all 36 in one test did not fit the 45 s limit in WebKit
+  // (run 48950638268, 12 Dec 2026), the six screens of one style do
+  for (const theme of ['paper', 'neon', 'glass'] as const)
+  for (const lang of ['ru', 'en'] as const)
+  test(`${lang === 'ru' ? '«Скопировано»' : '"Copied"'} stays inside the sheet on one line, short screens included: ${theme} ${lang.toUpperCase()}`, async ({ page, browserName }) => {
+    test.slow(browserName === 'webkit', 'six page loads in one test');
     const cut: string[] = [], cutShortRu: string[] = [];
-    for (const theme of ['paper', 'neon', 'glass'] as const)
-    for (const lang of ['ru', 'en'] as const)
-      for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
-        await page.setViewportSize({ width: w, height: h });
-        const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
-        await slovo.press(slovo.copy);
-        await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Скопировано' : 'Copied');
-        await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
-        const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width), lines: m.getClientRects().length, over: m.scrollWidth > m.clientWidth + 1 }; });
-        const miss = r.left < 0 || r.right < 0 || r.over || r.lines !== 1;
-        const short = lang === 'ru' && h < 600; // 320×460, 320×568, 375×553: the stand panel leaves a 118–124 px sheet
-        if (miss) (short ? cutShortRu : cut).push(`${theme} ${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet, ${r.lines} line(s)${r.over ? ', text overflows' : ''}`);
-      }
+    for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
+      await slovo.press(slovo.copy);
+      await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Скопировано' : 'Copied');
+      await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
+      const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width), lines: m.getClientRects().length, over: m.scrollWidth > m.clientWidth + 1 }; });
+      const miss = r.left < 0 || r.right < 0 || r.over || r.lines !== 1;
+      const short = lang === 'ru' && h < 600; // 320×460, 320×568, 375×553: the stand panel leaves a 118–124 px sheet
+      if (miss) (short ? cutShortRu : cut).push(`${theme} ${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet, ${r.lines} line(s)${r.over ? ', text overflows' : ''}`);
+    }
     expect(cut, 'the message is cut by the sheet (bug 52)').toEqual([]);
     // Б-56 (12 Dec 2026, found by this check in CI): the message is set in the system font (system-ui, 13 px, 600), so
     // its width depends on the platform: 125 px with the Linux font of CI, 113 px in a local container. On the stand
     // the panel leaves a 118–124 px sheet on the three short screens. Without the panel (the live site) a sheet is at
     // least 150 px wide. Checked as a known bug in CI only, where the font is the one the bug shows with.
+    if (lang !== 'ru') return;
     if (process.env.CI) await expectKnownBug('Б-56', () => expect(cutShortRu, '«Скопировано» on the short screens of the stand').toEqual([]));
     else test.info().annotations.push({ type: 'note', description: `Б-56 is checked in CI only (system font); here: ${cutShortRu.length ? cutShortRu.join('; ') : 'fits'}` });
   });
