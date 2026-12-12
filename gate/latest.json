@@ -3,13 +3,13 @@
     "Главная: statusText"
   ],
   "site": "e49c70b1f970",
-  "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48956953009",
-  "at": "2026-12-12T10:07:05.477Z",
+  "scope": "full (night)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48992756545",
+  "at": "2026-12-12T16:36:43.064Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
-    "flaky": 1,
+    "flaky": 0,
     "knownBugsApproved": [
       "Б-56"
     ],
@@ -20,7 +20,7 @@
   "prod": {
     "verdict": "green",
     "failed": 0,
-    "flaky": 0,
+    "flaky": 1,
     "knownBugsApproved": [
       "П-2"
     ],
