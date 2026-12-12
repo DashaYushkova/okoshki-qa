@@ -6,9 +6,10 @@ import { day, habit, noonOf, openAt, startHabit, type Mark } from './helpers';
  * автотестами»), as the stand works since 4f97719:
  *  1. a check-in can be changed until 4:00 the next day (a day on the site starts at 4:00);
  *  2. from 4:00 the next window is on and yesterday's check-in can no longer be changed: there is no way back to it;
- *  3. an unchecked yesterday can still be checked in late today, and today's window opens at once (Б-41, 9ee65c8).
+ *  3. an unchecked yesterday can still be checked in late today, and today's window opens at once (Б-41, 9ee65c8);
+ *     the late check-in is final: from then on the buttons check in today's window (Dasha, 12 Dec 2026, 23:36, rule 10,
+ *     which replaces «опоздавшую отметку тоже можно менять» of the 23:32 note).
  * Written on «Сделано» and «По минимуму» only: «Не вышло» changes on 13 Dec 2026 (the same window again the next day).
- * Whether a late check-in can still be changed is asked in П-10 and left out until Dasha decides.
  * The stand's clock is the key privychka-stand-day; every move reloads the page, so a reload changes nothing either.
  */
 test.use({ reducedMotion: 'reduce' });
@@ -76,7 +77,7 @@ for (const lang of ['ru', 'en'] as const)
         await expect(p.cells.nth(0)).toHaveClass(new RegExp(`\\b${mark}\\b`));
       });
 
-      test('rule 3: an unchecked yesterday can be checked in late today, and today’s window opens at once', async ({ page }) => {
+      test('rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final', async ({ page }) => {
         const p = await openAt(page, noonOf(day(1, 5)), { lang });
         await startHabit(p);
         await p.goTo(`${day(1, 6)}T09:00`);
@@ -88,8 +89,11 @@ for (const lang of ['ru', 'en'] as const)
         await expect(p.cells.nth(0)).toHaveClass(new RegExp(`\\b${mark}\\b`));
         const w = (await p.state())?.h?.w;
         expect(w).toEqual([expect.objectContaining({ d: day(1, 5), m: mark, md: day(1, 6) }), expect.objectContaining({ d: day(1, 6), m: null })]);
-        // and today's window keeps rule 1: checked in today, changeable until 3:59, the next one from 4:00
+        await p.cells.nth(0).click({ force: true });
+        await expect(p.kicker, 'no way back to the late window').toHaveText(t.kick(2));
+        // the buttons now check in today's window, which keeps rule 1: changeable until 3:59, the next one from 4:00
         await p.mark(mark).click();
+        expect((await p.state())?.h?.w.map((x) => x.m), 'the late check-in did not change').toEqual([mark, mark]);
         await p.goTo(`${day(1, 7)}T03:59`);
         await expect(p.kicker).toHaveText(t.kick(2));
         await p.mark(other(mark)).click();
