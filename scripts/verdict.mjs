@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const report = JSON.parse(readFileSync(process.argv[2] ?? 'results.json', 'utf8'));
-const NAMES = { hub: 'Главная', 'god-s-soboy': 'Год с собой', 'slovo-dnya': 'Слово дня', subboty: 'Офлайн-субботы', itogi: 'Итоги года' };
+const NAMES = { hub: 'Главная', 'god-s-soboy': 'Год с собой', 'slovo-dnya': 'Слово дня', subboty: 'Офлайн-субботы', itogi: 'Итоги года', 'odna-privychka': 'Одна привычка', gate: 'Замок выкладки' };
 const out = { stand: blank(), prod: blank() };
 const waits = new Set(); // stand ↔ production: functions waiting for their release (names only)
 const seenProjects = new Set(); // devices that reported any result
