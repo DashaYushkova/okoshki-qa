@@ -4,52 +4,38 @@
   ],
   "site": "e49c70b1f970",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48943684447",
-  "at": "2026-12-12T08:06:51.739Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48950638268",
+  "at": "2026-12-12T09:11:05.893Z",
   "stand": {
     "verdict": "red",
-    "failed": 0,
-    "flaky": 0,
+    "failed": 4,
+    "flaky": 2,
     "knownBugsApproved": [
       "Б-56"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
-      "*": [
-        "не досчитали: desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini"
+      "slovo-dnya": [
+        "failed"
+      ],
+      "god-s-soboy": [
+        "failed"
+      ],
+      "subboty": [
+        "failed"
       ]
     },
-    "carried": [],
-    "missingDevices": [
-      "desktop-safari",
-      "iphone-se",
-      "iphone-se-3",
-      "iphone-15",
-      "iphone-17-pro-max",
-      "ipad-mini"
-    ]
+    "carried": []
   },
   "prod": {
-    "verdict": "red",
+    "verdict": "green",
     "failed": 0,
-    "flaky": 0,
+    "flaky": 2,
     "knownBugsApproved": [
       "П-2"
     ],
     "knownBugsNotApproved": [],
-    "redSuites": {
-      "*": [
-        "не досчитали: desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini"
-      ]
-    },
-    "carried": [],
-    "missingDevices": [
-      "desktop-safari",
-      "iphone-se",
-      "iphone-se-3",
-      "iphone-15",
-      "iphone-17-pro-max",
-      "ipad-mini"
-    ]
+    "redSuites": {},
+    "carried": []
   }
 }
