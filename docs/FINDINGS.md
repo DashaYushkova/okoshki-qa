@@ -7,15 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-52 — «Слово дня»: «Фраза скопирована» (155 px, one line) is cut by a sheet narrower than that** (11 Dec 2026,
-  stand and production since 75e1982; short phones: 320×460, 320×568, 375×553). "Phrase copied" (~130 px in Chrome on
-  Linux) is cut on the smallest sheets too. Approved by Dasha (11 Dec 2026, 16:59: «можно в проде»), fix after the
-  release. Test: `slovo.stand.copy.spec.ts` › ««Фраза скопирована» and "Phrase copied" stay inside the sheet …».
-- **Б-51 — «Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel**
-  (11 Dec 2026, stand only, found by the new gap check of П-6). Down to the panel's top edge (its 2 px border included)
-  there are 10 px; the share row → button gap is the expected 12. The panel is not on the live site. Approved by Dasha
-  (11 Dec 2026, 14:36: «норм выглядит, пускаем в прод»), fix later. Test: `slovo.stand.panel.spec.ts` › «… share row →
-  12 px → «Сразу к сегодняшнему листку» → 12 px → the panel (П-6, Б-51)».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -36,6 +27,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-52 — «Слово дня»: «Фраза скопирована» (155 px) was cut by a sheet narrower than that on short phones** (11 Dec
+  2026). Fixed on the stand in e49c70b (Dasha, 11 Dec 2026, 23:00): «Скопировано» / "Copied"; production gets it with
+  the next release. The test is a regular check: one line inside the sheet, 320×460 to 1280×720, RU and EN, every style.
+- **Б-51 — «Слово дня», stand: 10 px instead of 12 between «Сразу к сегодняшнему листку» and the stand panel** (11 Dec
+  2026). Fixed in e49c70b (stand only): 12 px to the panel's outer edge. The gap check is a regular check (±1 px).
 - **П-6 — «Слово дня», stand: the stand panel covered «Сразу к сегодняшнему листку» on 320×568** (10 Dec 2026). Fixed
   in 3b4a03a (stand only): below 700 px the panel is one compact line. The Б-31 test is a regular check again.
 - **П-4 — «Одна привычка»: «По / минимуму», «Не / вышло» on a narrow screen.** Fixed in 3b4a03a (stand only); the

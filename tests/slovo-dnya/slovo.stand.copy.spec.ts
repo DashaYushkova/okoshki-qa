@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -58,14 +58,14 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     expect(await clipboard.texts()).toEqual(['здесь будет СЛОВО фраза дня']);
   });
 
-  test('«Фраза скопирована» for two seconds, the icon turns into a tick and back', async ({ page }) => {
+  test('«Скопировано» for two seconds, the icon turns into a tick and back (bug 52: was «Фраза скопирована»)', async ({ page }) => {
     const slovo = await openStand(page, 5);
     await expect(slovo.copyMsg).toHaveAttribute('role', 'status');
     await expect(slovo.copyMsg).toBeEmpty();
     await slovo.press(slovo.copy);
     await expect(slovo.copy).toHaveClass(/\bok\b/);
     await expect(slovo.copy.locator('path')).toHaveAttribute('d', CHECK_PATH);
-    await expect(slovo.copyMsg).toHaveText('Фраза скопирована');
+    await expect(slovo.copyMsg).toHaveText('Скопировано');
     await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
     await expect(slovo.copyMsg).toBeVisible();
     await page.clock.runFor(2_400);
@@ -91,7 +91,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     const slovo = await openStand(page, 6, { idx: 2 });
     await slovo.copy.focus();
     await page.keyboard.press('Enter');
-    await expect(slovo.copyMsg).toHaveText('Фраза скопирована');
+    await expect(slovo.copyMsg).toHaveText('Скопировано');
     // let the browser render a few frames inside the two seconds of the tick: that is when it drops the focus
     await page.evaluate(async () => { const t = performance.now(); while (performance.now() - t < 1200) await new Promise((r) => requestAnimationFrame(r)); });
     expect(await slovo.copy.evaluate((b) => b === document.activeElement)).toBe(true);
@@ -103,7 +103,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
   test('copying never tears the sheet and never sets the heart', async ({ page, clipboard }) => {
     const slovo = await openStand(page, 6, { idx: 2 });
     await slovo.press(slovo.copy);
-    await expect(slovo.copyMsg).toHaveText('Фраза скопирована');
+    await expect(slovo.copyMsg).toHaveText('Скопировано');
     expect(await slovo.topIndex()).toBe(2);
     await expect(slovo.date).toHaveText(/^3\s*января/);
     await expect(slovo.fav).toHaveAttribute('aria-pressed', 'false');
@@ -142,7 +142,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     await noClipboardApi(page);
     const slovo = await openStand(page, 3, { idx: 1 });
     await slovo.press(slovo.copy);
-    await expect(slovo.copyMsg).toHaveText('Фраза скопирована');
+    await expect(slovo.copyMsg).toHaveText('Скопировано');
     expect(await clipboard.texts()).toEqual(['Страница 2']);
     await expect(page.locator('body > textarea')).toHaveCount(0); // the helper field is removed again
   });
@@ -160,7 +160,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     const slovo = await openStand(page, 5, { lang: 'en' });
     await expect(slovo.copy).toHaveAttribute('aria-label', 'Copy the phrase');
     await slovo.press(slovo.copy);
-    await expect(slovo.copyMsg).toHaveText('Phrase copied');
+    await expect(slovo.copyMsg).toHaveText('Copied');
   });
 
   test('in English a failed copy says «Couldn’t copy»', async ({ page }) => {
@@ -206,7 +206,7 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
     expect(view.inset).toBeLessThanOrEqual(12.5);
     await slovo.press(cp);
     expect(await clipboard.texts()).toEqual(['Страница 4']);
-    await expect(slovo.viewPage.locator('.cpmsg')).toHaveText('Фраза скопирована');
+    await expect(slovo.viewPage.locator('.cpmsg')).toHaveText('Скопировано');
     await expect(slovo.view).toHaveClass(/\bon\b/);
   });
 
@@ -216,24 +216,25 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
   });
 });
 
-// Б-52 (11 Dec 2026): «Фраза скопирована» is 155 px on one line and is cut by a sheet narrower than that — on short phones
-// (iPhone SE and iPhone 8 in Safari, 320×460 / 375×553) on the stand and with the site's own sizes too (live since 75e1982).
-// "Phrase copied" (~130 px in Chrome on Linux) is cut on the smallest sheets too, in some browsers: one check for both.
-// Dasha, 11 Dec 2026, 16:59: can go to production as it is, fix after the release.
+// Б-52 (11 Dec 2026): «Фраза скопирована» was 155 px on one line and was cut by a sheet narrower than that on short
+// phones (iPhone SE and iPhone 8 in Safari, 320×460 / 375×553). Fixed on the stand in e49c70b (Dasha, 11 Dec 2026, 23:00):
+// «Скопировано» / "Copied" (about 113 / 71 px), now an ordinary check on the same screens, in every style. Production
+// gets it with the next release; there are no sheets there before 1 January, so it is checked on the stand only.
 test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('«Фраза скопирована» and "Phrase copied" stay inside the sheet, short screens included', async ({ page }) => {
+  test('«Скопировано» and "Copied" stay inside the sheet on one line, short screens and every style included', async ({ page }) => {
     const cut: string[] = [];
+    for (const theme of ['paper', 'neon', 'glass'] as const)
     for (const lang of ['ru', 'en'] as const)
       for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
         await page.setViewportSize({ width: w, height: h });
-        const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true } });
+        const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
         await slovo.press(slovo.copy);
-        await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Фраза скопирована' : 'Phrase copied');
+        await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Скопировано' : 'Copied');
         await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
-        const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width) }; });
-        if (r.left < 0 || r.right < 0) cut.push(`${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet`);
+        const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width), lines: m.getClientRects().length, over: m.scrollWidth > m.clientWidth + 1 }; });
+        if (r.left < 0 || r.right < 0 || r.over || r.lines !== 1) cut.push(`${theme} ${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet, ${r.lines} line(s)${r.over ? ', text overflows' : ''}`);
       }
-    await expectKnownBug('Б-52', () => expect(cut, 'the message is cut by the sheet').toEqual([]));
+    expect(cut, 'the message is cut by the sheet (bug 52)').toEqual([]);
   });
 });

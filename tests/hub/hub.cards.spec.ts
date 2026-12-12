@@ -444,6 +444,22 @@ const subData = (o: { started?: boolean; landed?: number }) => {
   return { 'subboty-2027': { started: !!o.started || (o.landed ?? 0) > 0, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} } };
 };
 const sp = (s: string | null) => (s ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+const SUB_P = {
+  old: {
+    ru: 'Каждую субботу 2027 года выключить интернет на телефоне и компьютере, а вечером ответить на несколько вопросов о том, как прошёл день. Всё, что захочется найти в интернете, можно записать в список на воскресенье.',
+    en: 'Every Saturday of 2027, switch off the internet on your phone and computer, and in the evening answer a few questions about how the day went. Anything you want to look up online goes on a list for Sunday.',
+  },
+  b53: {
+    ru: 'Каждая суббота 2027 года — рейс в режиме полёта: интернет выключен на телефоне и компьютере, а вечером несколько вопросов о том, как прошёл день. Всё, что захочется найти в интернете, сдаётся в багаж до воскресенья.',
+    en: 'Every Saturday of 2027 is a flight in airplane mode: the internet is off on your phone and computer, and in the evening you answer a few questions about how the day went. Anything you want to look up online goes in your luggage until Sunday.',
+  },
+} as const;
+/**
+ * Bugs 53, 54 and 55 (site e49c70b, 12 Dec 2026): the Saturdays card in the flight theme, the new «Скоро» line and the
+ * About icons centred on their headings. On the stands' hub since e49c70b; production gets them with the release that
+ * names stand e49c70b or later: then this returns true for both.
+ */
+const hasBugs53to55 = (t: { env: 'stand' | 'prod' }) => t.env === 'stand';
 
 for (const H of TARGETS) {
   test.describe(`${H.title} · the main page of this release @ui`, () => {
@@ -461,8 +477,8 @@ for (const H of TARGETS) {
     });
 
     for (const [lang, soon] of [
-      ['ru', { heads: ['Одна привычка', 'Что-то новое', 'Креативность', 'ИИ в повседневной жизни'], ai: 'Каждый день новый способ, как ИИ может помочь в обычной жизни: в делах, покупках, учёбе и отдыхе. Без программирования и технических знаний.', intro: 'Январь — время новых начинаний: одна привычка и что-то новое. А февраль — переходный месяц: самое время посмотреть на знакомое под новым углом и разобраться, как ИИ может помогать в обычной жизни.' }],
-      ['en', { heads: ['One Habit', 'Something New', 'Creativity', 'AI in Everyday Life'], ai: 'Each day, a new way to use AI for the little things: errands, shopping, learning and downtime. No coding or tech skills needed.', intro: 'January is a time for new beginnings: one habit and something new. And February is a month of transition, the right time to look at familiar things from a new angle and figure out how AI can help in everyday life.' }],
+      ['ru', { heads: ['Одна привычка', 'Что-то новое', 'Креативность', 'ИИ в повседневной жизни'], ai: 'Каждый день новый способ, как ИИ может помочь в обычной жизни: в делах, покупках, учёбе и отдыхе. Без программирования и технических знаний.', intro: 'Январь — время новых начинаний: одна привычка и что-то новое. А февраль — переходный месяц: самое время посмотреть на знакомое под новым углом и разобраться, как ИИ может помогать в обычной жизни.', intro54: 'Январь — время новых начинаний: одна привычка и эксперименты с новым. А февраль — переходный месяц: самое время посмотреть на знакомое под новым углом, а также разобраться, как ИИ может помогать в обычной жизни.' }],
+      ['en', { heads: ['One Habit', 'Something New', 'Creativity', 'AI in Everyday Life'], ai: 'Each day, a new way to use AI for the little things: errands, shopping, learning and downtime. No coding or tech skills needed.', intro: 'January is a time for new beginnings: one habit and something new. And February is a month of transition, the right time to look at familiar things from a new angle and figure out how AI can help in everyday life.', intro54: 'January is a time for new beginnings: one habit and trying new things. And February is a month of transition, the right time to look at familiar things from a new angle, and also to figure out how AI can help in everyday life.' }],
     ] as const)
       test(`${lang.toUpperCase()}: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»`, async ({ page }) => {
         await openOn(page, H, '2027-01-05', {}, lang);
@@ -470,12 +486,12 @@ for (const H of TARGETS) {
         expect(heads.slice(0, 1).concat(heads.slice(2))).toEqual([soon.heads[0], soon.heads[2], soon.heads[3]]);
         expect(heads).toHaveLength(4);
         expect(sp(await page.locator('[data-t=aiP]').textContent())).toBe(soon.ai);
-        expect(sp(await page.locator('[data-t=soonP]').textContent())).toBe(soon.intro);
+        expect(sp(await page.locator('[data-t=soonP]').textContent()), 'the line above the cards (bug 54)').toBe(hasBugs53to55(H) ? soon.intro54 : soon.intro);
         await expect(page.locator('.idea [data-t=stH]')).toHaveCount(0);
       });
 
     for (const lang of ['ru', 'en'] as const)
-      test(`${lang.toUpperCase()}: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language`, async ({ page }) => {
+      test(`${lang.toUpperCase()}: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language`, async ({ page }) => {
         await openOn(page, H, '2027-01-05', {}, lang);
         const card = page.locator('a.cal#aSub');
         await expect(card).toHaveAttribute('href', new RegExp(`subboty/\\?lang=${lang}$`));
@@ -486,28 +502,43 @@ for (const H of TARGETS) {
         const src = /url\("?([^")]+)"?\)/.exec(bg)?.[1];
         expect(src, 'the picture is a CSS background').toMatch(/subboty-card\.jpg/);
         expect((await page.request.get(src!)).status()).toBe(200);
-        await expect(card.locator('[data-t=n52]')).toHaveText(lang === 'ru' ? '52 окна' : '52 windows');
+        const b53 = hasBugs53to55(H);
+        await expect(card.locator('[data-t=n52]')).toHaveText(b53 ? (lang === 'ru' ? '52 рейса' : '52 flights') : (lang === 'ru' ? '52 окна' : '52 windows'));
         await expect(card.locator('h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
+        expect(sp(await card.locator('[data-t=stP]').textContent()), 'the description (bug 53 on the stand)').toBe(SUB_P[b53 ? 'b53' : 'old'][lang]);
       });
 
-    // chip and #mSub by date and data (1a69620, 68c3d69)
-    for (const [when, day, data, chip, mine] of [
-      ['before 2 January', '2026-12-31', {}, 'Старт 2 января 2027', { hint: 'До первого рейса 2 дня' }],
-      ['the day before', '2027-01-01', {}, 'Старт 2 января 2027', { hint: 'Первый рейс завтра' }],
-      ['a weekday of 2027, not joined', '2027-01-05', {}, 'Весь 2027-й год', { hint: 'Ближайший рейс — в субботу, 9 января' }],
-      ['a Saturday, not joined', '2027-01-09', {}, 'Весь 2027-й год', { hint: 'Рейс сегодня' }],
-      ['joined (a boarding pass), no flights', '2027-01-05', subData({ started: true }), 'Весь 2027-й год', { head: 'Твои субботы 2027:', items: ['рейсов без сети: 0'] }],
-      ['two landed flights', '2027-01-20', subData({ landed: 2 }), 'Весь 2027-й год', { head: 'Твои субботы 2027:', items: ['рейсов без сети: 2'] }],
-      ['after the year, not joined', '2028-01-05', {}, '2027', { empty: true }],
-    ] as const)
-      test(`«Офлайн-субботы» card ${when}: «${chip}»`, async ({ page }) => {
-        await openOn(page, H, day, data as never);
-        await expect(page.locator('#sSub')).toHaveText(chip);
-        const m = page.locator('#mSub');
-        if ('hint' in mine) { await expect(m).toHaveText(mine.hint); await expect(m).toHaveClass(/\bhint\b/); }
-        else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
-        else await expect(m).toBeEmpty();
-      });
+    // chip and #mSub by date and data (1a69620, 68c3d69), RU and EN; the hint wording of bug 53 (e49c70b) on the stand;
+    // a Sunday at the end of a month and a Friday before a new month (audit item 16)
+    const nextSat = (b53: boolean, lang: 'ru' | 'en', d: number, mRu: string, mEn: string) => (lang === 'ru'
+      ? (b53 ? `Ближайший рейс без сети — в субботу, ${d} ${mRu}` : `Ближайший рейс — в субботу, ${d} ${mRu}`)
+      : (b53 ? `Next offline flight: Saturday, ${mEn} ${d}` : `Next flight: Saturday, ${mEn} ${d}`));
+    const today = (b53: boolean, lang: 'ru' | 'en') => (lang === 'ru' ? (b53 ? 'Рейс без сети — сегодня' : 'Рейс сегодня') : (b53 ? 'Your offline flight is today' : 'Your flight is today'));
+    type Mine = { hint: string } | { head: string; items: string[] } | { empty: true };
+    for (const lang of ['ru', 'en'] as const) {
+      const en = lang === 'en', b53 = hasBugs53to55(H);
+      const start = en ? 'Starts January 2, 2027' : 'Старт 2 января 2027', all = en ? 'All of 2027' : 'Весь 2027-й год';
+      const rows: [string, string, unknown, string, Mine][] = [
+        ['before 2 January', '2026-12-31', {}, start, { hint: en ? '2 days to the first flight' : 'До первого рейса 2 дня' }],
+        ['the day before', '2027-01-01', {}, start, { hint: en ? 'The first flight is tomorrow' : 'Первый рейс завтра' }],
+        ['a weekday of 2027, not joined', '2027-01-05', {}, all, { hint: nextSat(b53, lang, 9, 'января', 'January') }],
+        ['a Sunday at the end of a month', '2027-01-31', {}, all, { hint: nextSat(b53, lang, 6, 'февраля', 'February') }],
+        ['a Friday before a new month', '2027-04-30', {}, all, { hint: nextSat(b53, lang, 1, 'мая', 'May') }],
+        ['a Saturday, not joined', '2027-01-09', {}, all, { hint: today(b53, lang) }],
+        ['joined (a boarding pass), no flights', '2027-01-05', subData({ started: true }), all, { head: en ? 'Your Saturdays in 2027:' : 'Твои субботы 2027:', items: [en ? '0 offline flights' : 'рейсов без сети: 0'] }],
+        ['two landed flights', '2027-01-20', subData({ landed: 2 }), all, { head: en ? 'Your Saturdays in 2027:' : 'Твои субботы 2027:', items: [en ? '2 offline flights' : 'рейсов без сети: 2'] }],
+        ['after the year, not joined', '2028-01-05', {}, '2027', { empty: true }],
+      ];
+      for (const [when, day, data, chip, mine] of rows)
+        test(`${lang.toUpperCase()}: «Офлайн-субботы» card ${when} (${day}): «${chip}»`, async ({ page }) => {
+          await openOn(page, H, day, data as never, lang);
+          await expect(page.locator('#sSub')).toHaveText(chip);
+          const m = page.locator('#mSub');
+          if ('hint' in mine) { await expect(m).toHaveText(mine.hint); await expect(m).toHaveClass(/\bhint\b/); }
+          else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
+          else await expect(m).toBeEmpty();
+        });
+    }
 
     test('EN: «Your Saturdays in 2027:» and «1 offline flight»', async ({ page }) => {
       await openOn(page, H, '2027-01-20', subData({ landed: 1 }), 'en');
@@ -531,6 +562,27 @@ for (const H of TARGETS) {
         await expect(tiles.nth(1).locator('.inst[data-t=inst] li')).toHaveCount(2);
         for (const tile of await tiles.all()) await expect(tile.locator('.pfh svg.pic')).toHaveAttribute('aria-hidden', 'true');
       });
+
+    // bug 55 (e49c70b): the round icon of each About tile is 34x34, centred on its heading (one line or two), 12 px before it
+    for (const lang of ['ru', 'en'] as const)
+      for (const w of [320, 390, 700, 701, 1280, 1920])
+        test(`${lang.toUpperCase()} ${w} px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)`, async ({ page }) => {
+          test.skip(!hasBugs53to55(H), 'production gets bug 55 with the next release');
+          await page.setViewportSize({ width: w, height: 900 });
+          await openOn(page, H, '2027-01-05', {}, lang);
+          const rows = await page.locator('section.project .pfact .pfh').evaluateAll((hs) => hs.map((h) => {
+            const i = h.querySelector('svg.pic')!.getBoundingClientRect(), t = h.querySelector('h4')!.getBoundingClientRect(), r = h.getBoundingClientRect();
+            return { iw: i.width, ih: i.height, dy: (i.top + i.bottom) / 2 - (t.top + t.bottom) / 2, gap: t.left - i.right, box: r.height, head: t.height };
+          }));
+          expect(rows).toHaveLength(2);
+          for (const [n, r] of rows.entries()) {
+            const at = `tile ${n + 1}`;
+            expect([r.iw, r.ih], `${at}: icon size`).toEqual([34, 34]);
+            expect(Math.abs(r.dy), `${at}: icon centre vs heading centre`).toBeLessThanOrEqual(1);
+            expect(Math.abs(r.gap - 12), `${at}: icon → heading (${r.gap.toFixed(1)} px)`).toBeLessThanOrEqual(1);
+            expect(Math.abs(r.box - Math.max(34, r.head)), `${at}: the row is as tall as the icon or the heading`).toBeLessThanOrEqual(1);
+          }
+        });
 
     for (const [w, row] of [[1280, true], [701, true], [700, false], [390, false]] as const)
       test(`${w} px: the two tiles sit ${row ? 'side by side' : 'one under the other'}, nothing sticks out`, async ({ page }) => {

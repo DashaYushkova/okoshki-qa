@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -118,8 +118,9 @@ test.describe('Слово дня · the stand panel (Б-29) @e2e', () => {
         if (Math.abs(b - 12) > 1) under.push(`${w}×${h}: catch-up → panel ${b} px`);
       }
       expect(gaps, 'share row → catch-up').toEqual([]);
-      // Б-51: down to the panel's top edge (its 2 px border included) there are 10 px, not 12
-      await expectKnownBug('Б-51', () => expect(under, 'catch-up → panel').toEqual([]));
+      // Б-51, fixed on the stand in e49c70b: 12 px down to the panel's outer edge, its 2 px border included (±1 px:
+      // 11.3 px in «Неон» at 320×568, where the sheet stops at its 188 px minimum)
+      expect(under, 'catch-up → panel (bug 51)').toEqual([]);
     });
 
   test('a mouse click on «перейти сразу» works on a 1280×720 laptop (Б-31)', async ({ page }) => {
