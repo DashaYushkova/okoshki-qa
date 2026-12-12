@@ -229,6 +229,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
 - EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
 - EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
 - «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
 - «Офлайн-субботы» card: a takeoff without a landing, with a boarding pass: joined, 0 flights (2027-01-05)
@@ -283,6 +284,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
 - EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
 - EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
 - «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
 - «Офлайн-субботы» card: a takeoff without a landing, with a boarding pass: joined, 0 flights (2027-01-05)
@@ -471,6 +473,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - no word hangs at a line end, progress lines and all texts, RU, 320–1920 px (Б-18, Б-20, Б-22)
 - no word hangs at a line end, progress lines and all texts, EN, 320–1920 px (Б-18, Б-20, Б-22)
+- RU: a dash never starts a line, it is glued to the word before it (Б-58)
 - the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)
 
 ## Hub · smoke @smoke
@@ -510,6 +513,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 - RU: progress lines and all texts, 320–1920 px
 - EN: progress lines and all texts, 320–1920 px
+- RU: a dash never starts a line, it is glued to the word before it (Б-58)
 - the window counts of «Coming soon» keep the number with its word, RU / EN (fixed 8 Dec 2026, Б-22)
 
 ## Stands hub /test/ · cards and footer of 10 December @ui

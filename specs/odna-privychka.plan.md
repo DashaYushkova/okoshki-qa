@@ -419,6 +419,38 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - crystal: the highlights follow the tilt of the phone, 10 px at 30° and no further
 - camellia and tamagotchi: nothing follows the pointer
 
+## Одна привычка · when a check-in can be changed · RU, «Сделано» @e2e
+
+- rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
+- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
+- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+
+## Одна привычка · when a check-in can be changed · RU, «По минимуму» @e2e
+
+- rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
+- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
+- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+
+## Одна привычка · when a check-in can be changed · EN, «Сделано» @e2e
+
+- rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
+- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
+- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+
+## Одна привычка · when a check-in can be changed · EN, «По минимуму» @e2e
+
+- rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
+- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
+- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+
+## Одна привычка · when a check-in can be changed · a saved habit @e2e
+
+- a window checked in yesterday: at 3:59 still changeable, at 4:00 the next one, on any later day the next one waits
+
 ## Одна привычка · «Поделиться» @e2e @privacy
 
 - RU: a row of its own at the bottom, three buttons, the calendar’s line for Telegram and nothing of the visitor

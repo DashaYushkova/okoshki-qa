@@ -70,6 +70,16 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - RU: the guide, no word hangs at a line end, 320–1920 px
 - EN: the cover, no word hangs at a line end, 320–1920 px
 - EN: the guide, no word hangs at a line end, 320–1920 px
+- RU: a dash never starts a line on the cover and in the guide (Б-58)
+
+## Офлайн-субботы (live) · the board around the current flight @e2e
+
+- folded on Wednesday 6 January: flights 1–6, 2 highlighted
+- folded on Monday 27 September, between flights 39 and 40: flights 35–44, 40 highlighted
+- folded on Friday 31 December, after the last flight: flights 47–52, 52 highlighted
+- «Все 52 рейса» unfolds with the current flight near the middle of the screen; «Свернуть» brings the board back
+- RU: the board’s clock says «Сейчас HH:MM», the visitor’s own time
+- EN: the board’s clock says «Now HH:MM», the visitor’s own time
 
 ## Офлайн-субботы · baggage @e2e
 
@@ -399,6 +409,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - EN: the guide
 - EN: the flight, the board and the baggage
 - EN: the logbook after landing
+- RU: a dash never starts a line on the cover and in the guide (Б-58)
 - a logbook answer is kept exactly as typed
 
 ## Офлайн-субботы · data entered in the released version survives the update @e2e @upgrade
