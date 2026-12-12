@@ -73,6 +73,7 @@ export const KNOWN_BUGS = {
   'Б-57': {
     title: '«Одна привычка», stand: after «Да, стереть всё» the focus falls to <body> instead of the first field of the start screen',
     where: 'stand',
+    approved: 'Dasha, 12 Dec 2026, 22:36: «Разрешить Б-57 — да» (until it is fixed; the calendar is stand only)',
   },
 } satisfies Record<string, KnownBug>;
 

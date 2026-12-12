@@ -12,7 +12,7 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   button goes with the question, but nothing takes the focus: a keyboard or screen reader user is thrown back to the
   top of the document with no landmark. Expected: the first field of the start screen («Какая привычка?», #q1), as the
   test said since fdc2272. «Отмена» already gives the focus back to «Стереть всё». Not on the live site (the calendar
-  is stand only). Not approved yet. Test: `privychka.stand.features.spec.ts` › «after «Да, стереть всё» the focus is on
+  is stand only). Approved by Dasha until it is fixed (12 Dec 2026, 22:36: «Разрешить Б-57 — да»). Test: `privychka.stand.features.spec.ts` › «after «Да, стереть всё» the focus is on
   the page, not lost: the first field of the start screen».
 - **П-9 — «Одна привычка», stand: the check-in buttons keep 8 px between them up to 340 px too** (12 Dec 2026). The
   3b4a03a record says 6 px up to 340 px; the page has `@media (max-width:340px){.marks{gap:6px}}`, but a later
