@@ -282,9 +282,12 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - camellia, window 1: «Камелия будет расти вместе с привычкой», no arrow; EN «The camellia will grow along with your habit»
 - crystal, window 1: «Первый кристалл, а вместе с привычкой вырастут и другие», no arrow; EN «Your first crystal; more will grow along with your habit»
 - pet, window 1: «Вот-вот вылупится и будет расти вместе с привычкой», no arrow; EN «About to hatch, and it’ll grow along with your habit»
-- camellia: captions on windows 1–25 and the final screen are English on the English page and Russian on the Russian one
-- crystal: captions on windows 1–25 and the final screen are English on the English page and Russian on the Russian one
-- pet: captions on windows 1–25 and the final screen are English on the English page and Russian on the Russian one
+- camellia: captions on windows 1–25 and the final screen are English on the English page
+- camellia: captions on windows 1–25 and the final screen are Russian on the Russian one
+- crystal: captions on windows 1–25 and the final screen are English on the English page
+- crystal: captions on windows 1–25 and the final screen are Russian on the Russian one
+- pet: captions on windows 1–25 and the final screen are English on the English page
+- pet: captions on windows 1–25 and the final screen are Russian on the Russian one
 - crystal, «Вчерашний»: a drawn arrow; the mirrored one means the caption sits to the left, aligned right
 - no arrow characters in any caption; «Камелия зацвела» has a drawn arrow
 
