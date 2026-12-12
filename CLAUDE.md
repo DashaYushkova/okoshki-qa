@@ -28,7 +28,7 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 ## Conventions
 
 - One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
-  `tests/odna-privychka` (One Habit, stand only for now).
+  `tests/odna-privychka` (One Habit, stand only for now), `tests/gate` (the release lock's own logic, no site).
 - Paused suites (`PAUSED_SUITES` in playwright.config.ts) run neither in CI nor locally; `RUN_PAUSED=1` runs them.
   Paused now: none. «Одна привычка» is back in the runs and in the stand verdict (Dasha, 12 Dec 2026, 19:44: «пусть будут
   в прогонах»; paused before 10 Dec, 00:06–19:59, and 11 Dec, 14:00 – 12 Dec, 20:40). The calendar itself is still
