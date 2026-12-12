@@ -545,6 +545,29 @@ for (const H of TARGETS) {
       await expectProgress(page.locator('#mSub'), 'Your Saturdays in 2027:', ['1 offline flight']);
     });
 
+    // what counts as a flight and when the block is empty (1a69620, 68c3d69; audit item 2): a flight counts when it is
+    // done or has both a takeoff and a landing time; a landed flight joins even without a boarding pass; after 2027 the
+    // block stays while there are flights; the hint stops at the last Saturday of 2027
+    const raw = (e: Record<number, unknown>, started = false) => ({ 'subboty-2027': { started, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} } });
+    for (const [when, day, data, mine] of [
+      ['a takeoff without a landing neither counts nor joins', '2027-01-05', raw({ 0: { t1: 600 } }), { hint: nextSat(hasBugs53to55(H), 'ru', 9, 'января', 'January') }],
+      ['a takeoff without a landing, with a boarding pass: joined, 0 flights', '2027-01-05', raw({ 0: { t1: 600 } }, true), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 0'] }],
+      ['takeoff and landing times without «done» count, and join without a boarding pass', '2027-01-05', raw({ 0: { t1: 600, t2: 900 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
+      ['«done» alone counts', '2027-01-20', raw({ 0: { done: true }, 1: { t1: 600 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
+      ['after 2027 the block stays while there are flights', '2028-01-05', subData({ landed: 2 }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 2'] }],
+      ['after 2027 with a boarding pass but no flights: empty', '2028-01-05', subData({ started: true }), { empty: true }],
+      ['25 December 2027, the last Saturday', '2027-12-25', {}, { hint: today(hasBugs53to55(H), 'ru') }],
+      ['26 December 2027: no Saturday of 2027 is left, empty', '2027-12-26', {}, { empty: true }],
+      ['31 December 2027, empty', '2027-12-31', {}, { empty: true }],
+    ] as [string, string, unknown, Mine][])
+      test(`«Офлайн-субботы» card: ${when} (${day})`, async ({ page }) => {
+        await openOn(page, H, day, data as never);
+        const m = page.locator('#mSub');
+        if ('hint' in mine) { await expect(m).toHaveText(mine.hint); await expect(m).toHaveClass(/\bhint\b/); }
+        else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
+        else await expect(m).toBeEmpty();
+      });
+
     for (const [lang, t] of [
       ['ru', { p: ['Okoshki — бесплатные веб-календари для разговоров с собой. Каждый день открывается одно окошко, а за ним вопрос или маленькое дело: несколько минут, чтобы заметить, как ты, что для тебя важно и чего хочется дальше.', 'Календари помогают посмотреть на себя со стороны, завести новую привычку и наладить отношения с собой и с миром вокруг. У каждого своя тема, от рефлексии до повседневной жизни, и новые календари появляются регулярно.'], pvH: 'Личные данные', pvP: 'Сайт не собирает и не хранит личные данные: здесь нет регистрации, аккаунтов и рекламы. Ответы хранятся только в браузере на твоём устройстве. Если нужно сохранить копию ответов, то кнопка для этого есть внутри каждого календаря.', inH: 'Установка на телефон' }],
       ['en', { p: ['Okoshki (Russian for “little windows”) is a collection of free web calendars for conversations with yourself. Each day one window opens with a question or a small task: a few minutes to notice how you are, what matters and what you want next.', 'The calendars help with self-reflection, building new habits and a better relationship with yourself and the world around you. Every calendar has its own theme, from reflection to everyday life, and new ones arrive regularly.'], pvH: 'Personal data', pvP: 'The site doesn’t collect or store personal data: no sign-up, no accounts, no ads. Your answers are kept only in the browser on your device. If you want to save a copy of your answers, every calendar has a button for that.', inH: 'Install on your phone' }],
