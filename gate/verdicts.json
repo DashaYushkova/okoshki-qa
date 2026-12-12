@@ -1232,5 +1232,42 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "4f97719a74ab": {
+    "waitsForRelease": [
+      "Главная: statusText"
+    ],
+    "site": "4f97719a74ab",
+    "scope": "affected: tests/hub tests/odna-privychka tests/slovo-dnya ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49013554081",
+    "at": "2026-12-12T20:10:36.916Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 9,
+      "flaky": 2,
+      "knownBugsApproved": [
+        "Б-56"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 5,
+      "flaky": 1,
+      "knownBugsApproved": [],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ]
+      },
+      "carried": []
+    }
   }
 }
