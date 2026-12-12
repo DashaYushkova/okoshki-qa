@@ -11,7 +11,8 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   e49c70b, found in CI). The message is set in the system font (system-ui, 13 px, 600): 125 px with the Linux font of
   CI, 113 px in a local container, so the check runs as a known bug in CI only. With the stand panel the sheet is
   118 px on 320×460 and 375×553 and 124 px on 320×568, in every style; "Copied" fits. Without the panel (the live
-  site) a sheet is at least 150 px wide. Not approved yet. Test: `slovo.stand.copy.spec.ts` › ««Скопировано» and
+  site) a sheet is at least 150 px wide. Approved for production by Dasha (12 Dec 2026, 10:49: «пустить в прод
+  сегодня, завтра пофиксить»); the fix is chosen from mockups. Test: `slovo.stand.copy.spec.ts` › ««Скопировано» and
   "Copied" stay inside the sheet …».
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
