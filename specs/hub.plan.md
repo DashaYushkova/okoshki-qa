@@ -209,18 +209,50 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»
 - RU: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
 - EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
-- RU: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
-- EN: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
-- «Офлайн-субботы» card before 2 January: «Старт 2 января 2027»
-- «Офлайн-субботы» card the day before: «Старт 2 января 2027»
-- «Офлайн-субботы» card a weekday of 2027, not joined: «Весь 2027-й год»
-- «Офлайн-субботы» card a Saturday, not joined: «Весь 2027-й год»
-- «Офлайн-субботы» card joined (a boarding pass), no flights: «Весь 2027-й год»
-- «Офлайн-субботы» card two landed flights: «Весь 2027-й год»
-- «Офлайн-субботы» card after the year, not joined: «2027»
+- RU: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
+- EN: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
+- RU: «Офлайн-субботы» card before 2 January (2026-12-31): «Старт 2 января 2027»
+- RU: «Офлайн-субботы» card the day before (2027-01-01): «Старт 2 января 2027»
+- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card two landed flights (2027-01-20): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- EN: «Офлайн-субботы» card before 2 January (2026-12-31): «Starts January 2, 2027»
+- EN: «Офлайн-субботы» card the day before (2027-01-01): «Starts January 2, 2027»
+- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «All of 2027»
+- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «All of 2027»
+- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «All of 2027»
+- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «All of 2027»
+- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
+- EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
+- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
+- «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
+- «Офлайн-субботы» card: a takeoff without a landing, with a boarding pass: joined, 0 flights (2027-01-05)
+- «Офлайн-субботы» card: takeoff and landing times without «done» count, and join without a boarding pass (2027-01-05)
+- «Офлайн-субботы» card: «done» alone counts (2027-01-20)
+- «Офлайн-субботы» card: after 2027 the block stays while there are flights (2028-01-05)
+- «Офлайн-субботы» card: after 2027 with a boarding pass but no flights: empty (2028-01-05)
+- «Офлайн-субботы» card: 25 December 2027, the last Saturday (2027-12-25)
+- «Офлайн-субботы» card: 26 December 2027: no Saturday of 2027 is left, empty (2027-12-26)
+- «Офлайн-субботы» card: 31 December 2027, empty (2027-12-31)
 - RU: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
 - EN: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- RU 320 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 390 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 700 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 701 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 1280 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 1920 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 320 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 390 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 700 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 701 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 1280 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 1920 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
 - 1280 px: the two tiles sit side by side, nothing sticks out
 - 701 px: the two tiles sit side by side, nothing sticks out
 - 700 px: the two tiles sit one under the other, nothing sticks out
@@ -231,18 +263,50 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»
 - RU: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
 - EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
-- RU: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
-- EN: the «Офлайн-субботы» card — picture, chip, «52 окна», texts and a link with the language
-- «Офлайн-субботы» card before 2 January: «Старт 2 января 2027»
-- «Офлайн-субботы» card the day before: «Старт 2 января 2027»
-- «Офлайн-субботы» card a weekday of 2027, not joined: «Весь 2027-й год»
-- «Офлайн-субботы» card a Saturday, not joined: «Весь 2027-й год»
-- «Офлайн-субботы» card joined (a boarding pass), no flights: «Весь 2027-й год»
-- «Офлайн-субботы» card two landed flights: «Весь 2027-й год»
-- «Офлайн-субботы» card after the year, not joined: «2027»
+- RU: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
+- EN: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
+- RU: «Офлайн-субботы» card before 2 January (2026-12-31): «Старт 2 января 2027»
+- RU: «Офлайн-субботы» card the day before (2027-01-01): «Старт 2 января 2027»
+- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card two landed flights (2027-01-20): «Весь 2027-й год»
+- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- EN: «Офлайн-субботы» card before 2 January (2026-12-31): «Starts January 2, 2027»
+- EN: «Офлайн-субботы» card the day before (2027-01-01): «Starts January 2, 2027»
+- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «All of 2027»
+- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «All of 2027»
+- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «All of 2027»
+- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «All of 2027»
+- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
+- EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
+- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
+- «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
+- «Офлайн-субботы» card: a takeoff without a landing, with a boarding pass: joined, 0 flights (2027-01-05)
+- «Офлайн-субботы» card: takeoff and landing times without «done» count, and join without a boarding pass (2027-01-05)
+- «Офлайн-субботы» card: «done» alone counts (2027-01-20)
+- «Офлайн-субботы» card: after 2027 the block stays while there are flights (2028-01-05)
+- «Офлайн-субботы» card: after 2027 with a boarding pass but no flights: empty (2028-01-05)
+- «Офлайн-субботы» card: 25 December 2027, the last Saturday (2027-12-25)
+- «Офлайн-субботы» card: 26 December 2027: no Saturday of 2027 is left, empty (2027-12-26)
+- «Офлайн-субботы» card: 31 December 2027, empty (2027-12-31)
 - RU: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
 - EN: «О проекте» — two paragraphs and two tiles, «Личные данные» and «Установка на телефон» (ce3b7d9, 08e4f63)
+- RU 320 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 390 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 700 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 701 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 1280 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- RU 1920 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 320 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 390 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 700 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 701 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 1280 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
+- EN 1920 px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)
 - 1280 px: the two tiles sit side by side, nothing sticks out
 - 701 px: the two tiles sit side by side, nothing sticks out
 - 700 px: the two tiles sit one under the other, nothing sticks out
@@ -342,6 +406,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - has no third-party scripts, iframes or trackers in the markup
 - the privacy note promises no personal data and mentions no visit counter, in both languages
 - in production the only analytics is the declared cookieless counter @live
+- a test run sends no visits to the counter @live
 - works with JavaScript storage blocked (private mode)
 
 ## Hub · personal progress lines @e2e

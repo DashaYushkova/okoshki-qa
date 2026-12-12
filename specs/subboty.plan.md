@@ -51,6 +51,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the guide «Как это работает» opens by itself on the first visit
 - a real take-off and landing on the first Saturday
 - a first Saturday skipped before any take-off shows «—» and nothing is counted
+- «Отменить взлёт» on the first Saturday leaves «—» and nothing counted
 - from the first take-off on, a skipped Saturday is cancelled and counted; the one before stays «—»
 - English cover
 - RU: a reminder taken before boarding is «Офлайн-суббота: как прошёл день?» on each of the 52 Saturdays of 2027, lines folded (Б-50)
@@ -177,6 +178,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - …its flight card says it was before the calendar started (0ffbbb3)
 - from the first take-off on, a skipped Saturday is cancelled and counted; earlier ones stay «—» (0ffbbb3)
 - «Отменить взлёт» on the first flight moves the start back: no take-off left, nothing counted (0ffbbb3)
+- after a landing, «Ещё в полёте?» and «Отменить взлёт» leave no «ПРИБЫЛ», no hours and no pass
+- after «Отменить взлёт» on flight 01 the count starts with flight 02, the first that really took off
 
 ## Офлайн-субботы · the last flight of the year @e2e
 

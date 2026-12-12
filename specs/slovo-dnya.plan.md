@@ -104,7 +104,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a copy button sits left of the heart, the same size, with a name
 - it copies the phrase only, in one line
 - the key word goes in capitals and the three parts are joined by single spaces
-- «Фраза скопирована» for two seconds, the icon turns into a tick and back
+- «Скопировано» for two seconds, the icon turns into a tick and back (bug 52: was «Фраза скопирована»)
 - the tick stays visible in place of the copy icon (fixed 8 Dec 2026, Б-15)
 - the button keeps the keyboard focus after copying, so Space does not tear the sheet (fixed 8 Dec 2026, Б-15)
 - copying never tears the sheet and never sets the heart
@@ -123,7 +123,12 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Слово дня · the copy message fits the sheet (Б-52) @ui
 
-- «Фраза скопирована» and "Phrase copied" stay inside the sheet, short screens included
+- «Скопировано» stays inside the sheet on one line, short screens included: paper RU
+- "Copied" stays inside the sheet on one line, short screens included: paper EN
+- «Скопировано» stays inside the sheet on one line, short screens included: neon RU
+- "Copied" stays inside the sheet on one line, short screens included: neon EN
+- «Скопировано» stays inside the sheet on one line, short screens included: glass RU
+- "Copied" stays inside the sheet on one line, short screens included: glass EN
 
 ## Слово дня · favourites @e2e
 
