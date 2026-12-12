@@ -1,6 +1,7 @@
 import { test, expect } from '../../src/fixtures/test';
 import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
+import { at } from '../../src/utils/dates';
 import { GodPage } from '../../src/pages/GodPage';
 import { captureDownload } from '../../src/utils/files';
 import { horizontalOverflow } from '../../src/utils/layout';
@@ -36,10 +37,10 @@ const tabs = (page: Page) => page.$$eval('#mtabs button', (bs) => bs.map((b) => 
 
 test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e @smoke', () => {
   test('at midnight the page reloads by itself: window 1 is today’s, the other 30 and February stay locked', async ({ page }) => {
-    const god = await openReal(page, new Date(2026, 11, 31, 23, 59, 30));
+    const god = await openReal(page, at(2026, 12, 31, 23, 59));
     expect(count(await states(page))).toEqual({ lock: 31 });
     await expect(god.soon).toBeVisible();
-    await page.clock.runFor(60_000);
+    await page.clock.runFor(2 * 60_000);
     await page.waitForLoadState('load');
     await expect(god.door(k(1, 1))).toHaveClass(/\btoday\b/);
     expect(count(await states(page))).toEqual({ 'avail today': 1, lock: 30 });
@@ -50,7 +51,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
 
   for (const lang of ['ru', 'en'] as const)
     test(`${lang.toUpperCase()}: on 1 January window 1 opens, saves the answer by itself and counts as opened and answered`, async ({ page }) => {
-      const god = await openReal(page, new Date(2027, 0, 1, 12), lang);
+      const god = await openReal(page, at(2027, 1, 1, 12), lang);
       expect(await page.evaluate(() => document.documentElement.lang)).toBe(lang);
       expect(count(await states(page))).toEqual({ 'avail today': 1, lock: 30 });
       await god.openDoor(k(1, 1));
@@ -71,7 +72,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
     });
 
   test('the answer survives a reload and the window opens again with it', async ({ page }) => {
-    const god = await openReal(page, new Date(2027, 0, 1, 12));
+    const god = await openReal(page, at(2027, 1, 1, 12));
     await god.openDoor(k(1, 1));
     await god.answer(ANSWER);
     await god.closeSheet();
@@ -82,7 +83,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('a locked window answers a knock with a message and opens nothing', async ({ page }) => {
-    const god = await openReal(page, new Date(2027, 0, 1, 12));
+    const god = await openReal(page, at(2027, 1, 1, 12));
     await god.door(k(1, 2)).click();
     await expect(god.toast).toHaveClass(/\bon\b/);
     await expect(god.veil).not.toHaveClass(/\bon\b/);
@@ -90,7 +91,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('on 2 January window 2 is today’s and window 1, missed, can still be opened', async ({ page }) => {
-    const god = await openReal(page, new Date(2027, 0, 2, 12));
+    const god = await openReal(page, at(2027, 1, 2, 12));
     expect(await states(page)).toEqual(['early', 'avail today', ...Array(29).fill('lock')]);
     await god.openDoor(k(1, 1));
     await expect(god.sheet).toBeVisible();
@@ -100,7 +101,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('yesterday’s window has no › to today’s until today’s is opened from the calendar (Б-47: by design)', async ({ page }) => {
-    const god = await openReal(page, new Date(2027, 0, 2, 12));
+    const god = await openReal(page, at(2027, 1, 2, 12));
     await god.openDoor(k(1, 1));
     await expect(page.locator('#sheet button.nav[data-go]')).toHaveCount(0);
     await god.closeSheet();
@@ -111,13 +112,13 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('on 1 February the February tab opens with 28 windows, the 1st today’s and the rest locked', async ({ page }) => {
-    await openReal(page, new Date(2027, 1, 1, 12));
+    await openReal(page, at(2027, 2, 1, 12));
     expect(await tabs(page)).toBe('ooxxxxxxxxxx');
     expect(count(await states(page))).toEqual({ 'avail today': 1, lock: 27 });
   });
 
   test('the book: after one answer it opens with one entry and closes again', async ({ page }) => {
-    const god = await openReal(page, new Date(2027, 0, 1, 12));
+    const god = await openReal(page, at(2027, 1, 1, 12));
     await god.openDoor(k(1, 1));
     await god.answer(ANSWER);
     await god.closeSheet();
@@ -131,7 +132,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('a backup taken on 1 January holds the answer and the start date, and a new device takes it back', async ({ page, browser }) => {
-    const god = await openReal(page, new Date(2027, 0, 1, 12));
+    const god = await openReal(page, at(2027, 1, 1, 12));
     await god.openDoor(k(1, 1));
     await god.answer(ANSWER);
     await god.closeSheet();
@@ -144,7 +145,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
     const ctx = await browser.newContext({ reducedMotion: 'reduce' });
     await blockVisitCounter(ctx);
     const other = await ctx.newPage();
-    const god2 = await openReal(other, new Date(2027, 0, 1, 13));
+    const god2 = await openReal(other, at(2027, 1, 1, 13));
     await god2.importInput.setInputFiles({ name: 'kopiya.json', mimeType: 'application/json', buffer: Buffer.from(text) });
     await expect(god2.door(k(1, 1))).toHaveClass(/\bans\b/);
     await expect(god2.answered).toHaveText('1');
@@ -152,7 +153,7 @@ test.describe('Год с собой (live) · the launch on 1 January 2027 @e2e 
   });
 
   test('with window 1 open nothing sticks out sideways, and the page asks no other site for anything', async ({ page, network }) => {
-    const god = await openReal(page, new Date(2027, 0, 1, 12));
+    const god = await openReal(page, at(2027, 1, 1, 12));
     for (const w of [320, 390, 1280]) {
       await page.setViewportSize({ width: w, height: 800 });
       await god.reload();
