@@ -11,4 +11,5 @@ site change. The hand-written suites in `tests/` follow these plans one-to-one.
 | [slovo-dnya.plan.md](slovo-dnya.plan.md) | `tests/slovo-dnya` |
 | [subboty.plan.md](subboty.plan.md) | `tests/subboty` |
 | [odna-privychka.plan.md](odna-privychka.plan.md) | `tests/odna-privychka` |
+| [gate.plan.md](gate.plan.md) | `tests/gate` |
 | [itogi.plan.md](itogi.plan.md) | `tests/itogi` |
