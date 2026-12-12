@@ -510,9 +510,12 @@ for (const H of TARGETS) {
 
     // chip and #mSub by date and data (1a69620, 68c3d69), RU and EN; the hint wording of bug 53 (e49c70b) on the stand;
     // a Sunday at the end of a month and a Friday before a new month (audit item 16)
-    const nextSat = (b53: boolean, lang: 'ru' | 'en', d: number, mRu: string, mEn: string) => (lang === 'ru'
-      ? (b53 ? `Ближайший рейс без сети — в субботу, ${d} ${mRu}` : `Ближайший рейс — в субботу, ${d} ${mRu}`)
-      : (b53 ? `Next offline flight: Saturday, ${mEn} ${d}` : `Next flight: Saturday, ${mEn} ${d}`));
+    // the shorter hint of 4f97719 (Dasha, 12 Dec 2026, 22:59: «убрать без сети… одной строчкой»): on the stands' hub;
+    // production keeps the bug 53 wording until the release that names stand 4f97719 or later
+    const nextSat = (short: boolean, lang: 'ru' | 'en', d: number, mRu: string, mEn: string) => (lang === 'ru'
+      ? (short ? `Ближайший рейс в субботу, ${d} ${mRu}` : `Ближайший рейс без сети — в субботу, ${d} ${mRu}`)
+      : (short ? `Next flight: Saturday, ${mEn} ${d}` : `Next offline flight: Saturday, ${mEn} ${d}`));
+    const short = H.env === 'stand';
     const today = (b53: boolean, lang: 'ru' | 'en') => (lang === 'ru' ? (b53 ? 'Рейс без сети — сегодня' : 'Рейс сегодня') : (b53 ? 'Your offline flight is today' : 'Your flight is today'));
     type Mine = { hint: string } | { head: string; items: string[] } | { empty: true };
     for (const lang of ['ru', 'en'] as const) {
@@ -521,9 +524,9 @@ for (const H of TARGETS) {
       const rows: [string, string, unknown, string, Mine][] = [
         ['before 2 January', '2026-12-31', {}, start, { hint: en ? '2 days to the first flight' : 'До первого рейса 2 дня' }],
         ['the day before', '2027-01-01', {}, start, { hint: en ? 'The first flight is tomorrow' : 'Первый рейс завтра' }],
-        ['a weekday of 2027, not joined', '2027-01-05', {}, all, { hint: nextSat(b53, lang, 9, 'января', 'January') }],
-        ['a Sunday at the end of a month', '2027-01-31', {}, all, { hint: nextSat(b53, lang, 6, 'февраля', 'February') }],
-        ['a Friday before a new month', '2027-04-30', {}, all, { hint: nextSat(b53, lang, 1, 'мая', 'May') }],
+        ['a weekday of 2027, not joined', '2027-01-05', {}, all, { hint: nextSat(short, lang, 9, 'января', 'January') }],
+        ['a Sunday at the end of a month', '2027-01-31', {}, all, { hint: nextSat(short, lang, 6, 'февраля', 'February') }],
+        ['a Friday before a new month', '2027-04-30', {}, all, { hint: nextSat(short, lang, 1, 'мая', 'May') }],
         ['a Saturday, not joined', '2027-01-09', {}, all, { hint: today(b53, lang) }],
         ['joined (a boarding pass), no flights', '2027-01-05', subData({ started: true }), all, { head: en ? 'Your Saturdays in 2027:' : 'Твои субботы 2027:', items: [en ? '0 offline flights' : 'рейсов без сети: 0'] }],
         ['two landed flights', '2027-01-20', subData({ landed: 2 }), all, { head: en ? 'Your Saturdays in 2027:' : 'Твои субботы 2027:', items: [en ? '2 offline flights' : 'рейсов без сети: 2'] }],
@@ -540,6 +543,15 @@ for (const H of TARGETS) {
         });
     }
 
+    // 60560f4 (Dasha, 12 Dec 2026, 22:54: «попадала в тон голубого окошка»): the card's accent, its «Открыть календарь →»
+    // included, is the blue of the sea porthole on the stands' hub; production keeps #6fd6c2 until the next release
+    test('the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)', async ({ page }) => {
+      await openOn(page, H, '2027-01-05', {});
+      await expect(page.locator('#aSub .go')).toHaveCSS('color', H.env === 'stand' ? 'rgb(122, 180, 236)' : 'rgb(111, 214, 194)');
+      for (const [id, rgb] of [['#aItogi', 'rgb(255, 106, 76)'], ['#aGod', 'rgb(143, 176, 255)'], ['#aSlovo', 'rgb(240, 178, 122)']] as const)
+        if (await page.locator(`${id} .go`).count()) await expect(page.locator(`${id} .go`), `${id} keeps its colour`).toHaveCSS('color', rgb);
+    });
+
     test('EN: «Your Saturdays in 2027:» and «1 offline flight»', async ({ page }) => {
       await openOn(page, H, '2027-01-20', subData({ landed: 1 }), 'en');
       await expectProgress(page.locator('#mSub'), 'Your Saturdays in 2027:', ['1 offline flight']);
@@ -550,7 +562,7 @@ for (const H of TARGETS) {
     // block stays while there are flights; the hint stops at the last Saturday of 2027
     const raw = (e: Record<number, unknown>, started = false) => ({ 'subboty-2027': { started, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} } });
     for (const [when, day, data, mine] of [
-      ['a takeoff without a landing neither counts nor joins', '2027-01-05', raw({ 0: { t1: 600 } }), { hint: nextSat(hasBugs53to55(H), 'ru', 9, 'января', 'January') }],
+      ['a takeoff without a landing neither counts nor joins', '2027-01-05', raw({ 0: { t1: 600 } }), { hint: nextSat(short, 'ru', 9, 'января', 'January') }],
       ['a takeoff without a landing, with a boarding pass: joined, 0 flights', '2027-01-05', raw({ 0: { t1: 600 } }, true), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 0'] }],
       ['takeoff and landing times without «done» count, and join without a boarding pass', '2027-01-05', raw({ 0: { t1: 600, t2: 900 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
       ['«done» alone counts', '2027-01-20', raw({ 0: { done: true }, 1: { t1: 600 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
