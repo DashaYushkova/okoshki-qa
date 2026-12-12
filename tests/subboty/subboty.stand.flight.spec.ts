@@ -285,6 +285,43 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.app.locator('.figs')).toContainText('0 из 0');
     await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
   });
+
+  // audit item 3 (118ffe6, 0ffbbb3): a landing taken back and the take-off cancelled leave nothing behind
+  test('after a landing, «Ещё в полёте?» and «Отменить взлёт» leave no «ПРИБЫЛ», no hours and no pass', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.addHours(6);
+    await s.button('Посадка').click();
+    await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
+    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await s.button('Отменить взлёт').click();
+    await expect(s.button('Взлёт: —')).toBeVisible();
+    await s.addHours(42); // Monday 4 January, 16:00
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /Рейс 01 ПРИБЫЛ/i })).toHaveCount(0);
+    await expect(s.app.locator('.figs')).toContainText('0 из 0');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
+    await expect(s.app.locator('.figs')).not.toContainText('6 ч');
+    await expect(s.app).not.toContainText('Мои посадочные талоны · 1');
+  });
+
+  test('after «Отменить взлёт» on flight 01 the count starts with flight 02, the first that really took off', async ({ page }) => {
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.button('Отменить взлёт').click();
+    await s.addHours(7 * 24); // Saturday 9 January, 10:00: flight 02
+    await s.button('Взлёт').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.addHours(42); // Monday 11 January
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('1 из 1');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
+    await expect(s.app.locator('.figs')).toContainText('3 чНалёт без сети');
+  });
 });
 
 /** The end of the year: flight 52 on 25 December 2027, then nothing left to board. */

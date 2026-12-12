@@ -91,6 +91,21 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
   });
 
+  // audit item 3 (0ffbbb3, production fd004b0): «Отменить взлёт» takes the start back; no landing, no logbook here
+  test('«Отменить взлёт» on the first Saturday leaves «—» and nothing counted', async ({ page }) => {
+    const s = await openReal(page, at(2027, 1, 2, 10));
+    await s.start();
+    await s.button('Взлёт').click();
+    await s.button('Отменить взлёт').click();
+    await expect(s.button('Взлёт: —')).toBeVisible();
+    await page.clock.fastForward('42:00:00'); // Monday 4 January, 04:00
+    await s.reload();
+    await s.tab('Табло').click();
+    await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
+    await expect(s.app.locator('.figs')).toContainText('0 из 0');
+    await expect(s.app.locator('.figs')).toContainText('Рейсов, отменено 0');
+  });
+
   test('from the first take-off on, a skipped Saturday is cancelled and counted; the one before stays «—»', async ({ page }) => {
     const s = await openReal(page, at(2027, 1, 9, 10)); // flight 01 (2 January) is already past
     await s.start();
