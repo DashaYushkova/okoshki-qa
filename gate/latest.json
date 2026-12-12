@@ -3,32 +3,53 @@
     "Главная: statusText"
   ],
   "site": "e49c70b1f970",
-  "scope": "affected: tests/hub tests/slovo-dnya ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48935849351",
-  "at": "2026-12-12T05:53:36.445Z",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/48943684447",
+  "at": "2026-12-12T08:06:51.739Z",
   "stand": {
     "verdict": "red",
-    "failed": 28,
-    "flaky": 1,
-    "knownBugsApproved": [],
-    "knownBugsNotApproved": [],
-    "redSuites": {
-      "hub": [
-        "failed"
-      ],
-      "slovo-dnya": [
-        "failed"
-      ]
-    },
-    "carried": []
-  },
-  "prod": {
-    "verdict": "green",
     "failed": 0,
     "flaky": 0,
-    "knownBugsApproved": [],
+    "knownBugsApproved": [
+      "Б-56"
+    ],
     "knownBugsNotApproved": [],
-    "redSuites": {},
-    "carried": []
+    "redSuites": {
+      "*": [
+        "не досчитали: desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini"
+      ]
+    },
+    "carried": [],
+    "missingDevices": [
+      "desktop-safari",
+      "iphone-se",
+      "iphone-se-3",
+      "iphone-15",
+      "iphone-17-pro-max",
+      "ipad-mini"
+    ]
+  },
+  "prod": {
+    "verdict": "red",
+    "failed": 0,
+    "flaky": 0,
+    "knownBugsApproved": [
+      "П-2"
+    ],
+    "knownBugsNotApproved": [],
+    "redSuites": {
+      "*": [
+        "не досчитали: desktop-safari, iphone-se, iphone-se-3, iphone-15, iphone-17-pro-max, ipad-mini"
+      ]
+    },
+    "carried": [],
+    "missingDevices": [
+      "desktop-safari",
+      "iphone-se",
+      "iphone-se-3",
+      "iphone-15",
+      "iphone-17-pro-max",
+      "ipad-mini"
+    ]
   }
 }
