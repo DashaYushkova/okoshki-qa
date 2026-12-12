@@ -69,11 +69,42 @@ test.describe('Итоги года · read-only, spoiler-safe @e2e', () => {
     await expect(it.opened).toHaveText('0');
   });
 
-  test('in January the past December stays fully open to finish it', async ({ page }) => {
-    const it = await openItogi(page, at(2027, 1, 10));
+  // site dfe4269 (Dasha, 10 Dec 2026, 20:58), in production since 15d8711: the past December stays open until
+  // 10 January, 23:59, not the whole of January; from the 11th the page waits for the next December
+  test('in January the past December stays fully open until 10 January, 23:59', async ({ page }) => {
+    const it = await openItogi(page, at(2027, 1, 10, 23, 59));
     await expect(it.h1).toHaveText('Итоги 2026');
     expect(await doorStates(page)).toBe('A'.repeat(31));
   });
+
+  for (const [when, d] of [['11 January, 00:01', at(2027, 1, 11, 0, 1)], ['31 January', at(2027, 1, 31, 12, 0)]] as const)
+    test(`on ${when} the next year already waits for its December`, async ({ page }) => {
+      const it = await openItogi(page, d);
+      await expect(it.h1).toHaveText('Итоги 2027');
+      expect(await doorStates(page)).toBe('L'.repeat(31));
+    });
+
+  test('an open page moves from the past December to the next year at midnight of 11 January', async ({ page }) => {
+    const it = await openItogi(page, at(2027, 1, 10, 23, 59));
+    await expect(it.h1).toHaveText('Итоги 2026');
+    await page.clock.setSystemTime(at(2027, 1, 11, 0, 1));
+    await page.reload();
+    await expect(it.h1).toHaveText('Итоги 2027');
+    expect(await doorStates(page)).toBe('L'.repeat(31));
+  });
+
+  // site 1c4509d, in production since 15d8711: the line under the book that says the calendar is open until 10 January
+  // shows only 1–10 January. Checked by visibility, never by its words.
+  for (const [when, d, shown] of [
+    ['10 December', at(2026, 12, 10, 23, 0), false], ['1 January', at(2027, 1, 1, 12, 0), true],
+    ['10 January, 23:59', at(2027, 1, 10, 23, 59), true], ['11 January, 00:01', at(2027, 1, 11, 0, 1), false],
+  ] as const)
+    test(`the «open until 10 January» line is ${shown ? 'shown' : 'hidden'} on ${when}`, async ({ page }) => {
+      await openItogi(page, d);
+      const jan = page.locator('p#jan.jan[data-i=janP]');
+      await expect(jan).toHaveCount(1);
+      if (shown) await expect(jan).toBeVisible(); else await expect(jan).toBeHidden();
+    });
 
   test('from February a new year waits for its December', async ({ page }) => {
     const it = await openItogi(page, at(2027, 2, 1));
