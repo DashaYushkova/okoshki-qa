@@ -135,7 +135,7 @@ test.describe('Одна привычка · «Поделиться» @e2e @priva
       test(`${lang.toUpperCase()} at ${w} px: the row fits, labels whole, nothing sticks out`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: 700 });
         await openAt(page, today, { lang, state: secretState() });
-        for (const b of await row(page).locator('[data-sh]').all()) {
+        for (const b of await row(page).locator('[data-sh]:visible').all()) { // no Instagram on a computer (619178d)
           expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'a label fits').toBe(true);
           const r = (await b.boundingBox())!;
           expect(r.x + r.width).toBeLessThanOrEqual(w);

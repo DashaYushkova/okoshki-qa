@@ -381,34 +381,59 @@ test.describe('Одна привычка · fonts @ui', () => {
 });
 
 /**
- * Check-in buttons (site 035c56e, Dasha 10 Dec 2026, 14:01: «По минимуму» was pressed against the edges): each button is
- * as wide as its label plus 8 px a side; on a narrow screen a two-word label wraps inside its button. The text never
- * leaves its button and keeps 5 px from its edges at 320 px, 8 px from 360 px; camellia and crystal keep RU on one line
- * from 360 px.
+ * Check-in buttons (site 3b4a03a, П-4; Dasha, 11 Dec 2026, 12:56: «можно крупнее, просто чтобы не впиливалось в края
+ * кнопки»): 16 px labels in every design, always on one line, padding 8 px 12 px, 44 px tall, 8 px apart. If the three
+ * do not fit in a row, the third («Не вышло» / "Didn't happen") takes the next row whole: so on screens below ~430 px
+ * (measured: one row from 400–430 px, depending on the design and language), one row from 430 px.
+ * The record also says 6 px apart up to 340 px; the page keeps 8 px there (a later `.marks{gap:8px}` wins over the
+ * media rule), asked about in П-9, so the gap is checked from 341 px only.
  */
 test.describe('Одна привычка · check-in buttons @ui', () => {
   const measure = (page: import('@playwright/test').Page) =>
-    page.locator('.marks button').evaluateAll((bs) => bs.map((b) => {
-      const r = document.createRange(); r.selectNodeContents(b);
-      const rects = [...r.getClientRects()], box = b.getBoundingClientRect();
-      const left = Math.min(...rects.map((x) => x.left)), right = Math.max(...rects.map((x) => x.right));
-      return { label: b.textContent!.trim(), lines: new Set(rects.map((x) => Math.round(x.top))).size, gap: Math.round(Math.min(left - box.left, box.right - right)), out: b.scrollWidth > b.clientWidth + 1 };
-    }));
+    page.locator('.marks').evaluate((m) => {
+      const box = m.getBoundingClientRect();
+      const bs = [...m.querySelectorAll('button')].map((b) => {
+        const r = document.createRange(); r.selectNodeContents(b);
+        const rects = [...r.getClientRects()], br = b.getBoundingClientRect(), cs = getComputedStyle(b);
+        return {
+          label: b.textContent!.replace(/\u00a0/g, ' ').trim(), left: br.left, right: br.right, top: Math.round(br.top), width: br.width, height: br.height,
+          lines: new Set(rects.map((x) => Math.round(x.top))).size, font: cs.fontSize, wrap: cs.whiteSpace, pad: `${cs.paddingTop} ${cs.paddingLeft}`,
+          room: Math.min(Math.min(...rects.map((x) => x.left)) - br.left, br.right - Math.max(...rects.map((x) => x.right))),
+          out: b.scrollWidth > b.clientWidth + 1,
+        };
+      });
+      return { left: box.left, width: box.width, gap: getComputedStyle(m).columnGap, bs };
+    });
 
   for (const design of ['camellia', 'crystal', 'pet'] as const)
     for (const lang of ['ru', 'en'] as const)
-      for (const w of [320, 360, 390, 430])
-        test(`${design}, ${lang.toUpperCase()} at ${w} px: labels stay inside their buttons with room to spare`, async ({ page }) => {
+      for (const w of [320, 360, 390, 430, 768, 1280])
+        test(`${design}, ${lang.toUpperCase()} at ${w} px: 16 px labels on one line, 44 px buttons, ${w < 400 ? 'the third on a row of its own' : w >= 430 ? 'one row' : ''} (П-4)`, async ({ page }) => {
           await page.setViewportSize({ width: w, height: 800 });
           await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['d'], { start: day(1, 1), design }) } });
-          const bs = await measure(page);
-          expect(bs).toHaveLength(3);
+          const { left, width, gap, bs } = await measure(page);
+          expect(bs.map((b) => b.label)).toEqual(lang === 'ru' ? ['Сделано', 'По минимуму', 'Не вышло'] : ['Done', 'The minimum', 'Didn’t happen']);
           for (const b of bs) {
+            expect(b.font, `«${b.label}»: 16 px`).toBe('16px');
+            expect(b.wrap, `«${b.label}»: never wraps`).toBe('nowrap');
+            expect(b.lines, `«${b.label}»: one line`).toBe(1);
+            expect(b.pad, `«${b.label}»: padding`).toBe('8px 12px');
+            expect(Math.round(b.height), `«${b.label}»: 44 px tall`).toBe(44);
             expect(b.out, `«${b.label}» does not stick out`).toBe(false);
-            expect(b.gap, `«${b.label}»: room between the text and the edge`).toBeGreaterThanOrEqual(w < 360 ? 5 : 8);
-            expect(b.lines, `«${b.label}» takes at most two lines`).toBeLessThanOrEqual(2);
+            expect(b.room, `«${b.label}»: air between the text and the edge`).toBeGreaterThanOrEqual(11);
+            expect(b.left, `«${b.label}» inside the row`).toBeGreaterThanOrEqual(left - 0.5);
+            expect(b.right, `«${b.label}» inside the row`).toBeLessThanOrEqual(left + width + 0.5);
           }
-          if (lang === 'ru' && w >= 360 && design !== 'pet') expect(bs.map((b) => b.lines), 'RU on one line from 360 px').toEqual([1, 1, 1]);
+          if (w > 340) expect(gap, '8 px between the buttons').toBe('8px');
+          const rows = new Set(bs.map((b) => b.top)).size;
+          if (w < 400) expect(rows, 'two rows').toBe(2);
+          if (w >= 430) expect(rows, 'one row').toBe(1);
+          if (rows === 2) {
+            expect(bs[0].top, 'the first two share the first row').toBe(bs[1].top);
+            expect(bs[2].top, 'the third goes below').toBeGreaterThan(bs[0].top);
+            expect(Math.abs(bs[2].width - width), 'the third takes the row whole').toBeLessThanOrEqual(1);
+            expect(Math.abs(bs[0].left - left) + Math.abs(bs[1].right - (left + width)), 'the first row is filled').toBeLessThanOrEqual(2);
+          } else expect(Math.abs(bs[2].right - (left + width)), 'one row, filled').toBeLessThanOrEqual(1);
         });
 });
 
