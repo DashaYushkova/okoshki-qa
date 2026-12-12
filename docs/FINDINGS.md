@@ -10,10 +10,11 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 - **Б-56 — «Слово дня», stand: «Скопировано» does not fit the sheet on the three short screens** (12 Dec 2026, stand
   e49c70b, found in CI). The message is set in the system font (system-ui, 13 px, 600): 125 px with the Linux font of
   CI, 113 px in a local container, so the check runs as a known bug in CI only. With the stand panel the sheet is
-  118 px on 320×460 and 375×553 and 124 px on 320×568, in every style; "Copied" fits. Without the panel (the live
+  118 px on 320×460 and 375×553 and 124 px on 320×568 in the paper and glass styles; the neon sheet is wider and the
+  message fits there on every device (run 48956541524, an ordinary check); "Copied" fits. Without the panel (the live
   site) a sheet is at least 150 px wide. Approved for production by Dasha (12 Dec 2026, 10:49: «пустить в прод
-  сегодня, завтра пофиксить»); the fix is chosen from mockups. Test: `slovo.stand.copy.spec.ts` › ««Скопировано» and
-  "Copied" stay inside the sheet …».
+  сегодня, завтра пофиксить»); the fix is chosen from mockups. Test: `slovo.stand.copy.spec.ts` › ««Скопировано» stays
+  inside the sheet …: paper RU / glass RU» (one test per style and language since 8190106).
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
