@@ -456,10 +456,10 @@ const SUB_P = {
 } as const;
 /**
  * Bugs 53, 54 and 55 (site e49c70b, 12 Dec 2026): the Saturdays card in the flight theme, the new «Скоро» line and the
- * About icons centred on their headings. On the stands' hub since e49c70b; production gets them with the release that
- * names stand e49c70b or later: then this returns true for both.
+ * About icons centred on their headings. On the stands' hub since e49c70b, in production since the release 9b71511
+ * «(stand e49c70b)», 12 Dec 2026, 22:40: both hubs have them.
  */
-const hasBugs53to55 = (t: { env: 'stand' | 'prod' }) => t.env === 'stand';
+const hasBugs53to55 = (_t: { env: 'stand' | 'prod' }) => true;
 
 for (const H of TARGETS) {
   test.describe(`${H.title} · the main page of this release @ui`, () => {
@@ -590,7 +590,6 @@ for (const H of TARGETS) {
     for (const lang of ['ru', 'en'] as const)
       for (const w of [320, 390, 700, 701, 1280, 1920])
         test(`${lang.toUpperCase()} ${w} px: the About icons are 34×34, centred on their headings, 12 px before them (bug 55)`, async ({ page }) => {
-          test.skip(!hasBugs53to55(H), 'production gets bug 55 with the next release');
           await page.setViewportSize({ width: w, height: 900 });
           await openOn(page, H, '2027-01-05', {}, lang);
           const rows = await page.locator('section.project .pfact .pfh').evaluateAll((hs) => hs.map((h) => {
