@@ -27,12 +27,14 @@ export const KNOWN_LAYOUT = {} satisfies Record<string, KnownLayoutIssue>;
 /**
  * Known hanging words (a number or a one- or two-letter word left at a line end, see `hangingWords`).
  * `match` is tested against a report line of the general checks, «<width>px <block>: <word> ⏎ <next word>»;
- * each entry has its own `test.fail()` test that checks the markup, so it flips on every machine.
+ * each entry has its own markup test with `expectKnownBug`, so it flips on every machine.
  */
 export type KnownHangingIssue = { id: string; match: RegExp; why: string };
 
-export const KNOWN_HANGING: Record<'hub', KnownHangingIssue[]> = {
-  hub: [],
+const DASH_WHY = 'Б-58: a spaced dash goes to the start of the line, its space is not a no-break one';
+export const KNOWN_HANGING: Record<'hub' | 'subboty', KnownHangingIssue[]> = {
+  hub: [{ id: 'Б-58', match: /: (А\sфевраль|а\sOkoshki) ⏎ —$/, why: DASH_WHY }],
+  subboty: [{ id: 'Б-58', match: /: одно ⏎ —$/, why: DASH_WHY }],
 };
 
 /** Report lines of a hanging-words check minus the known issues of `page`. */
@@ -69,6 +71,10 @@ export const KNOWN_BUGS = {
     title: '«Слово дня», stand: «Скопировано» (125 px) is cut by the 118–124 px sheet the stand panel leaves on 320×460, 320×568, 375×553 (paper and glass styles)',
     where: 'stand',
     approved: 'Dasha, 12 Dec 2026, 10:49: «пустить в прод сегодня, завтра пофиксить» (the stand panel is not on the live site)',
+  },
+  'Б-58': {
+    title: 'Russian texts: a spaced dash can start a line (the hub, «Скоро» and «О проекте»; the Saturdays cover), the space before it is not U+00A0',
+    where: 'stand+prod',
   },
 } satisfies Record<string, KnownBug>;
 

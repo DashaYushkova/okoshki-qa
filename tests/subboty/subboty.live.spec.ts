@@ -1,11 +1,12 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { withoutKnownHanging } from '../../src/data/known-issues';
 import { ROUTES } from '../../src/data/routes';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
 import { icsLineProblems, readIcs } from '../../src/utils/ics';
-import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS } from '../../src/utils/layout';
+import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS, unGluedDashes } from '../../src/utils/layout';
 
 /**
  * The REAL «Офлайн-субботы». Spoiler-safe: the weekly surprise is decoded only when its Saturday
@@ -182,16 +183,25 @@ test.describe('Офлайн-субботы (live) · line wrapping before the fi
   for (const lang of ['ru', 'en'] as const) {
     test(`${lang.toUpperCase()}: the cover, no word hangs at a line end, 320–1920 px`, async ({ page }) => {
       await openReal(page, at(2026, 12, 20), lang);
-      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+      expect(withoutKnownHanging('subboty', await hangingAtWidths(page, 'body', TYPO_WIDTHS, { shortWords: lang === 'ru' }))).toEqual([]);
     });
 
     test(`${lang.toUpperCase()}: the guide, no word hangs at a line end, 320–1920 px`, async ({ page }) => {
       await openReal(page, at(2026, 12, 20), lang, { guide: true });
       const guide = page.getByRole('dialog');
       await expect(guide).toBeVisible();
-      expect(await hangingAtWidths(page, '[role="dialog"]', TYPO_WIDTHS, { shortWords: lang === 'ru' })).toEqual([]);
+      expect(withoutKnownHanging('subboty', await hangingAtWidths(page, '[role="dialog"]', TYPO_WIDTHS, { shortWords: lang === 'ru' }))).toEqual([]);
     });
   }
+
+  // Б-58 (13 Dec 2026): on the cover a dash goes to the start of a line at 430 px. A markup check (a count only,
+  // no text), the same on every machine: each spaced dash of the cover and the guide is glued to the word before it.
+  test('RU: a dash never starts a line on the cover and in the guide (Б-58)', async ({ page }) => {
+    await openReal(page, at(2026, 12, 20), 'ru', { guide: true });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const n = await unGluedDashes(page.locator('body'));
+    await expectKnownBug('Б-58', () => expect(n, 'spaced dashes after a breakable space').toBe(0));
+  });
 });
 
 /**
