@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { addDays, day, DAY_KEY, fresh, habit, KEY, noonOf, openAt, startHabit, type Design, type Habit } from './helpers';
@@ -165,7 +165,8 @@ test.describe('Одна привычка · «Стереть всё» in the foo
     await page.locator('[data-act=wipeyes]').click();
     await expect(p.name).toBeVisible();
     const where = await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'body' : (a.id || a.tagName); });
-    expect(where, 'focus after erasing everything').not.toBe('body');
+    // Б-57: the pressed button is gone with the question and nothing takes the focus, so it falls to <body>
+    await expectKnownBug('Б-57', () => expect(where, 'focus after erasing everything').toBe('q1'));
   });
 
   for (const lang of ['ru', 'en'] as const)

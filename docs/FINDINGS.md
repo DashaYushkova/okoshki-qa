@@ -7,6 +7,17 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-57 — «Одна привычка», stand: after «Да, стереть всё» the focus falls to the page body** (12 Dec 2026, stand
+  e49c70b; the stand page last changed in 010763f). The handler wipes the state and redraws the page, and the pressed
+  button goes with the question, but nothing takes the focus: a keyboard or screen reader user is thrown back to the
+  top of the document with no landmark. Expected: the first field of the start screen («Какая привычка?», #q1), as the
+  test said since fdc2272. «Отмена» already gives the focus back to «Стереть всё». Not on the live site (the calendar
+  is stand only). Not approved yet. Test: `privychka.stand.features.spec.ts` › «after «Да, стереть всё» the focus is on
+  the page, not lost: the first field of the start screen».
+- **П-9 — «Одна привычка», stand: the check-in buttons keep 8 px between them up to 340 px too** (12 Dec 2026). The
+  3b4a03a record says 6 px up to 340 px; the page has `@media (max-width:340px){.marks{gap:6px}}`, but a later
+  `.marks{flex-wrap:wrap;gap:8px}` wins. Nothing sticks out either way. A question, not a known bug: the gap is
+  checked from 341 px only until it is settled.
 - **Б-56 — «Слово дня», stand: «Скопировано» does not fit the sheet on the three short screens** (12 Dec 2026, stand
   e49c70b, found in CI). The message is set in the system font (system-ui, 13 px, 600): 125 px with the Linux font of
   CI, 113 px in a local container, so the check runs as a known bug in CI only. With the stand panel the sheet is

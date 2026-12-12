@@ -88,3 +88,14 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     });
   });
 });
+
+/**
+ * The real site has no «Одна привычка» page yet (Dasha, 11 Dec 2026, 13:35: «её пока не открываем»): only the card in
+ * «Скоро» on the main page. When the calendar is released, this check fails on purpose and is turned around.
+ */
+test.describe('Одна привычка · not on the real site yet @live', () => {
+  test('okoshki.space/odna-privychka/ answers 404', async ({ request }) => {
+    const res = await request.get('/odna-privychka/', { maxRedirects: 0 });
+    expect(res.status()).toBe(404);
+  });
+});

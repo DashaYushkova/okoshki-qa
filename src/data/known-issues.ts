@@ -70,6 +70,10 @@ export const KNOWN_BUGS = {
     where: 'stand',
     approved: 'Dasha, 12 Dec 2026, 10:49: «пустить в прод сегодня, завтра пофиксить» (the stand panel is not on the live site)',
   },
+  'Б-57': {
+    title: '«Одна привычка», stand: after «Да, стереть всё» the focus falls to <body> instead of the first field of the start screen',
+    where: 'stand',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;
