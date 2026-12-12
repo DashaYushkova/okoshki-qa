@@ -1,8 +1,9 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { withoutKnownHanging } from '../../src/data/known-issues';
 import type { Locator } from '@playwright/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at, plural } from '../../src/utils/dates';
-import { hangingWords } from '../../src/utils/layout';
+import { hangingWords, unGluedDashes } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
@@ -365,9 +366,22 @@ test.describe('Hub · progress lines wrap cleanly @ui', () => {
           for (const h of await hangingWords(l, { shortWords: lang === 'ru' })) found.push(`${w}px ${name}: ${h}`);
         }
       }
-      expect(found).toEqual([]);
+      expect(withoutKnownHanging('hub', found)).toEqual([]);
     });
   }
+
+  // Б-58 (13 Dec 2026): «А февраль ⏎ — переходный» in «Скоро» (412, 768 px), «а Okoshki ⏎ —» in «О проекте» and the
+  // footer (320, 360 px). A markup check, the same on every machine: each spaced dash is glued to the word before it.
+  test('RU: a dash never starts a line, it is glued to the word before it (Б-58)', async ({ page }) => {
+    const hub = new HubPage(page);
+    await hub.open({ lang: 'ru' });
+    let n = 0;
+    for (const sel of ['.lead', 'section.live', 'section.soon', 'section.about', 'footer']) {
+      const l = page.locator(sel).first();
+      if (await l.count()) n += await unGluedDashes(l);
+    }
+    await expectKnownBug('Б-58', () => expect(n, 'spaced dashes after a breakable space').toBe(0));
+  });
 
   // Б-22, in production since 75e1982: the counts keep their number with the word, on any machine (markup check)
   test('the window counts of «Coming soon» keep the number with its word, RU / EN (Б-22)', async ({ page }) => {

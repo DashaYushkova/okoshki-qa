@@ -150,6 +150,9 @@ export function fontsNotApplied(page: Page): Promise<string[]> {
  * Words left hanging at the end of a line, the way a typesetter would flag them: a short word (one or two
  * letters: «с», «в», «из», «и», "of", "a") whose next word went to the next line, or a number cut off from
  * the word after it («7 / окон»). Each finding is "word ⏎ next". Text the tests wrote themselves only.
+ * Also a dash that starts a line («А февраль ⏎ — переходный»; Dasha, 12 Dec 2026, 22:59, of the Saturdays hint:
+ * «переносится на вторую строку с тире в начале»): it belongs at the end of the line before, so findings
+ * "word ⏎ —" are reported in both languages (Б-58).
  */
 export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}): Promise<string[]> {
   return target.evaluate((root, shortWords) => {
@@ -181,10 +184,33 @@ export function hangingWords(target: Locator, o: { shortWords?: boolean } = {}):
       const bare = a.w.replace(/[.,:;!?»«"“”()—–-]/g, '');
       const shortWord = shortWords && !ends && /^\p{L}{1,2}$/u.test(bare); // Russian typesetting; English lets "a" or "of" end a line
       const numberBeforeWord = !ends && /^\d+$/.test(bare) && /^\p{L}/u.test(b.w);
-      if (shortWord || numberBeforeWord) out.push(`${a.w} ⏎ ${b.w}`);
+      const dashStartsLine = /^[—–]$/.test(b.w);
+      if (shortWord || numberBeforeWord || dashStartsLine) out.push(`${a.w} ⏎ ${b.w}`);
     }
     return out;
   }, o.shortWords ?? true);
+}
+
+/**
+ * Spaced dashes (« — », « – ») that can still go to the start of a line: the space before the dash is a regular
+ * one, not U+00A0 (Б-58). Visible text only, counted inside each block; returns a number, so no text is reported.
+ */
+export function unGluedDashes(target: Locator): Promise<number> {
+  return target.evaluate((root) => {
+    const isBlock = (el: Element) => !['inline', 'inline-block', 'contents'].includes(getComputedStyle(el).display);
+    const blockOf = (n: Node) => { let e = n.parentElement; while (e && e !== root && !isBlock(e)) e = e.parentElement; return e; };
+    let n = 0, prevText = '', prevBlock: Element | null = null;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+      const el = t.parentElement;
+      if (!el || el.closest('script,style,template,noscript') || !el.checkVisibility()) continue;
+      const text = t.textContent ?? '', block = blockOf(t);
+      n += (text.match(/[ \t\r\n][—–](?=[ \u00a0\t\r\n]|$)/g) ?? []).length;
+      if (/^[—–](?=[ \u00a0\t\r\n]|$)/.test(text) && block === prevBlock && /[ \t\r\n]$/.test(prevText)) n++;
+      if (text.trim() || block !== prevBlock) { prevText = text; prevBlock = block; }
+    }
+    return n;
+  });
 }
 
 /** Run hangingWords() on `root` at each width; findings are prefixed with the width. */

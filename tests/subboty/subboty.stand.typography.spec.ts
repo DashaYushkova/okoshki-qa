@@ -1,5 +1,6 @@
-import { test, expect } from '../../src/fixtures/test';
-import { hangingAtWidths, TYPO_WIDTHS } from '../../src/utils/layout';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { withoutKnownHanging } from '../../src/data/known-issues';
+import { hangingAtWidths, TYPO_WIDTHS, unGluedDashes } from '../../src/utils/layout';
 import { readStorage } from '../../src/utils/storage';
 import { flyAndLand, openStand, openStarted, T } from './helpers';
 
@@ -11,24 +12,31 @@ test.describe('Офлайн-субботы · line wrapping (Б-20) @ui', () => 
     const o = { shortWords: lang === 'ru' };
     test(`${lang.toUpperCase()}: the guide`, async ({ page }) => {
       await openStand(page, T.firstSaturday, { lang, guide: true });
-      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, o)).toEqual([]);
+      expect(withoutKnownHanging('subboty', await hangingAtWidths(page, 'body', TYPO_WIDTHS, o))).toEqual([]);
     });
 
     test(`${lang.toUpperCase()}: the flight, the board and the baggage`, async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday, { lang });
-      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, o)).toEqual([]);
+      expect(withoutKnownHanging('subboty', await hangingAtWidths(page, 'body', TYPO_WIDTHS, o))).toEqual([]);
       for (const tab of [/Табло|Board/, /Багаж|Baggage/]) {
         await s.tab(tab).click();
-        expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, o), String(tab)).toEqual([]);
+        expect(withoutKnownHanging('subboty', await hangingAtWidths(page, 'body', TYPO_WIDTHS, o)), String(tab)).toEqual([]);
       }
     });
 
     test(`${lang.toUpperCase()}: the logbook after landing`, async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday, { lang });
       await flyAndLand(s);
-      expect(await hangingAtWidths(page, 'body', TYPO_WIDTHS, o)).toEqual([]);
+      expect(withoutKnownHanging('subboty', await hangingAtWidths(page, 'body', TYPO_WIDTHS, o))).toEqual([]);
     });
   }
+
+  // Б-58 (13 Dec 2026), as on the real page: a markup check (a count only), the same on every machine
+  test('RU: a dash never starts a line on the cover and in the guide (Б-58)', async ({ page }) => {
+    await openStand(page, T.firstSaturday, { lang: 'ru', guide: true });
+    const n = await unGluedDashes(page.locator('body'));
+    await expectKnownBug('Б-58', () => expect(n, 'spaced dashes after a breakable space').toBe(0));
+  });
 
   test('a logbook answer is kept exactly as typed', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);

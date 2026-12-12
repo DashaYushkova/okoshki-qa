@@ -1,8 +1,9 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { withoutKnownHanging } from '../../src/data/known-issues';
 import { BASE_URL } from '../../src/config/env';
 import { ROUTES } from '../../src/data/routes';
 import { HubPage } from '../../src/pages/HubPage';
-import { hangingWords } from '../../src/utils/layout';
+import { hangingWords, unGluedDashes } from '../../src/utils/layout';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
@@ -176,8 +177,19 @@ test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
         }
       }
       void hub;
-      expect(found).toEqual([]);
+      expect(withoutKnownHanging('hub', found)).toEqual([]);
     });
+
+  // Б-58 (13 Dec 2026), as on the real hub: a markup check, the same on every machine
+  test('RU: a dash never starts a line, it is glued to the word before it (Б-58)', async ({ page }) => {
+    await openStandHub(page, 'ru');
+    let n = 0;
+    for (const sel of TEXTS) {
+      const l = page.locator(sel).first();
+      if (await l.count()) n += await unGluedDashes(l);
+    }
+    await expectKnownBug('Б-58', () => expect(n, 'spaced dashes after a breakable space').toBe(0));
+  });
 
   // Б-22 (fixed on the stand 8 Dec 2026, site 67bd7fc): «From January 2 · 52 ⏎ windows» on a wide screen.
   test('the window counts of «Coming soon» keep the number with its word, RU / EN (fixed 8 Dec 2026, Б-22)', async ({ page }) => {
