@@ -65,6 +65,10 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
+  'Б-56': {
+    title: '«Слово дня», stand: «Скопировано» (125 px) is cut by the 118–124 px sheet the stand panel leaves on 320×460, 320×568, 375×553',
+    where: 'stand',
+  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;

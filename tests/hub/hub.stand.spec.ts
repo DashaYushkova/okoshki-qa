@@ -202,7 +202,7 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
   for (const [lang, counts] of [['ru', ['31 окно', '365 окон', '365 листков']], ['en', ['31 windows', '365 windows', '365 sheets']]] as const)
     test(`${lang.toUpperCase()}: the chip and the short count share one line on every card, 320–1920 px`, async ({ page }) => {
       await openStandHub(page, lang);
-      expect((await page.locator('section.live .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual([...counts, lang === 'ru' ? '52 окна' : '52 windows']);
+      expect((await page.locator('section.live .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual([...counts, lang === 'ru' ? '52 рейса' : '52 flights']); // «52 рейса» since bug 53 (e49c70b)
       for (const w of [320, 390, 768, 1280, 1920]) {
         await page.setViewportSize({ width: w, height: 900 });
         const off = await page.locator('section.live .meta').evaluateAll((ms) => ms.map((m) => {
