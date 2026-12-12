@@ -65,6 +65,21 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - glass on a tall phone (390×844) keeps its own size, above 10 px (Б-36)
 - on a tall phone (393×852) the Neon date stays on one line with its dot
 
+## Слово дня (live) · the start on 1 January 2027 @e2e @smoke
+
+- on 1 January the cover tears off and the 1 January sheet is on top, with its heart and «Скопировать фразу»
+- the same with a pointer: pulling the cover down starts the year
+- today’s sheet stays on: tearing it nudges and says the next one comes tomorrow
+- after midnight the 2 January sheet can be torn to, without a reload
+- a first visit on 3 January starts from today’s sheet
+- back after three days: the old sheet is on top, «Сразу к сегодняшнему листку» brings today’s
+- the heart keeps today’s sheet in «Избранное» after a reload
+- «Скопировать фразу» copies something and says «Скопировано», without tearing the sheet
+- in English the date line and the hint are English
+- 320 px: with the first sheet on top nothing sticks out sideways
+- 390 px: with the first sheet on top nothing sticks out sideways
+- 1280 px: with the first sheet on top nothing sticks out sideways
+
 ## Слово дня (live) · «Поделиться» on the cover @e2e
 
 - RU: three labelled buttons, and Telegram gets the calendar’s line with the real address

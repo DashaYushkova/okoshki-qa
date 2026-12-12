@@ -31,6 +31,20 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - RU: all 365 windows of 2027 fit (dates only, nothing printed)
 - EN: all 365 windows of 2027 fit (dates only, nothing printed)
 
+## Год с собой (live) · the launch on 1 January 2027 @e2e @smoke
+
+- at midnight the page reloads by itself: window 1 is today’s, the other 30 and February stay locked
+- RU: on 1 January window 1 opens, saves the answer by itself and counts as opened and answered
+- EN: on 1 January window 1 opens, saves the answer by itself and counts as opened and answered
+- the answer survives a reload and the window opens again with it
+- a locked window answers a knock with a message and opens nothing
+- on 2 January window 2 is today’s and window 1, missed, can still be opened
+- yesterday’s window has no › to today’s until today’s is opened from the calendar (Б-47: by design)
+- on 1 February the February tab opens with 28 windows, the 1st today’s and the rest locked
+- the book: after one answer it opens with one entry and closes again
+- a backup taken on 1 January holds the answer and the start date, and a new device takes it back
+- with window 1 open nothing sticks out sideways, and the page asks no other site for anything
+
 ## Год с собой (live) · before launch @e2e @smoke
 
 - opens with the real title, no stand marks and indexable
