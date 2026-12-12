@@ -237,7 +237,9 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui'
       await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
       const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width), lines: m.getClientRects().length, over: m.scrollWidth > m.clientWidth + 1 }; });
       const miss = r.left < 0 || r.right < 0 || r.over || r.lines !== 1;
-      const short = lang === 'ru' && h < 600; // 320×460, 320×568, 375×553: the stand panel leaves a 118–124 px sheet
+      // 320×460, 320×568, 375×553: the stand panel leaves a 118–124 px sheet in the paper and glass styles (Б-56);
+      // the neon sheet is wider and «Скопировано» fits there on every device (run 48956541524), an ordinary check
+      const short = lang === 'ru' && theme !== 'neon' && h < 600;
       if (miss) (short ? cutShortRu : cut).push(`${theme} ${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet, ${r.lines} line(s)${r.over ? ', text overflows' : ''}`);
     }
     expect(cut, 'the message is cut by the sheet (bug 52)').toEqual([]);
@@ -245,7 +247,7 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui'
     // its width depends on the platform: 125 px with the Linux font of CI, 113 px in a local container. On the stand
     // the panel leaves a 118–124 px sheet on the three short screens. Without the panel (the live site) a sheet is at
     // least 150 px wide. Checked as a known bug in CI only, where the font is the one the bug shows with.
-    if (lang !== 'ru') return;
+    if (lang !== 'ru' || theme === 'neon') return;
     if (process.env.CI) await expectKnownBug('Б-56', () => expect(cutShortRu, '«Скопировано» on the short screens of the stand').toEqual([]));
     else test.info().annotations.push({ type: 'note', description: `Б-56 is checked in CI only (system font); here: ${cutShortRu.length ? cutShortRu.join('; ') : 'fits'}` });
   });
