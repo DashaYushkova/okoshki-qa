@@ -1455,5 +1455,63 @@
         "iphone-17-pro-max"
       ]
     }
+  },
+  "c2d46ec62789": {
+    "waitsForRelease": [
+      "Главная: applyLang, draw, statusText, layout (new), rowHeads (new), rowSizes (new), sections (new)"
+    ],
+    "site": "c2d46ec62789",
+    "scope": "affected: tests/hub ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49129313382",
+    "at": "2026-12-13T15:59:16.757Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 34,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [
+        "не досчитали: iphone-15, iphone-17-pro-max"
+      ],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ],
+        "odna-privychka": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ],
+        "*": [
+          "не досчитали: iphone-15, iphone-17-pro-max"
+        ]
+      },
+      "carried": [
+        "Одна привычка (58906b1): упавшие тесты",
+        "Слово дня (58906b1): упавшие тесты",
+        "* (58906b1): не досчитали: iphone-15, iphone-17-pro-max"
+      ]
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [
+        "не досчитали: iphone-15, iphone-17-pro-max"
+      ],
+      "redSuites": {
+        "*": [
+          "не досчитали: iphone-15, iphone-17-pro-max"
+        ]
+      },
+      "carried": [
+        "* (58906b1): не досчитали: iphone-15, iphone-17-pro-max"
+      ]
+    }
   }
 }
