@@ -1281,5 +1281,63 @@
       },
       "carried": []
     }
+  },
+  "929c585ee52b": {
+    "waitsForRelease": [
+      "Главная: applyLang, draw, statusText, layout (new)",
+      "Слово дня: bindCopy"
+    ],
+    "site": "929c585ee52b",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49091845320",
+    "at": "2026-12-13T10:34:47.803Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 3,
+      "flaky": 2,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [
+        "Б-59"
+      ],
+      "redSuites": {
+        "hub": [
+          "Б-59"
+        ],
+        "odna-privychka": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ],
+        "*": [
+          "не досчитали: desktop-safari"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "desktop-safari"
+      ]
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58",
+        "П-2"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "*": [
+          "не досчитали: desktop-safari"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "desktop-safari"
+      ]
+    }
   }
 }

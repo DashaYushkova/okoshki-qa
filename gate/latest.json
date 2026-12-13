@@ -1,49 +1,58 @@
 {
   "waitsForRelease": [
-    "Главная: statusText"
+    "Главная: applyLang, draw, statusText, layout (new)",
+    "Слово дня: bindCopy"
   ],
-  "site": "4f97719a74ab",
-  "scope": "full (watcher)",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49040287572",
-  "at": "2026-12-13T00:34:00.295Z",
+  "site": "929c585ee52b",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49091845320",
+  "at": "2026-12-13T10:34:47.803Z",
   "stand": {
     "verdict": "red",
-    "failed": 0,
-    "flaky": 4,
+    "failed": 3,
+    "flaky": 2,
     "knownBugsApproved": [
-      "Б-56"
+      "Б-58"
     ],
     "knownBugsNotApproved": [
-      "Б-58"
+      "Б-59"
     ],
     "redSuites": {
       "hub": [
-        "Б-58"
+        "Б-59"
       ],
-      "subboty": [
-        "Б-58"
+      "odna-privychka": [
+        "failed"
+      ],
+      "slovo-dnya": [
+        "failed"
+      ],
+      "*": [
+        "не досчитали: desktop-safari"
       ]
     },
-    "carried": []
+    "carried": [],
+    "missingDevices": [
+      "desktop-safari"
+    ]
   },
   "prod": {
     "verdict": "red",
     "failed": 0,
-    "flaky": 1,
+    "flaky": 0,
     "knownBugsApproved": [
+      "Б-58",
       "П-2"
     ],
-    "knownBugsNotApproved": [
-      "Б-58"
-    ],
+    "knownBugsNotApproved": [],
     "redSuites": {
-      "hub": [
-        "Б-58"
-      ],
-      "subboty": [
-        "Б-58"
+      "*": [
+        "не досчитали: desktop-safari"
       ]
     },
-    "carried": []
+    "carried": [],
+    "missingDevices": [
+      "desktop-safari"
+    ]
   }
 }
