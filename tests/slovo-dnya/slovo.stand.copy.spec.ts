@@ -1,4 +1,4 @@
-import { expectKnownBug, test, expect } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -216,39 +216,129 @@ test.describe('Слово дня · copy the phrase @e2e', () => {
   });
 });
 
+/** Neither way of copying works from now on, on a page that is already open (no new page load). */
+const failFromNow = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) } });
+    document.execCommand = () => false;
+  });
+
+/**
+ * The copy message against its sheet, and what the page's rule (c68fc48, Б-56) says its classes must be: 11 px (`sm`)
+ * only when the message at 13 px plus 8 px is wider than the sheet, a wrap to two lines (`wr`) only when it does not
+ * fit at 11 px either. The natural widths are measured on hidden copies of the message, so the check holds whatever
+ * the system font of the machine (DejaVu Sans in CI, a narrower one in a local container).
+ */
+const measureMsg = (msg: import('@playwright/test').Locator) =>
+  msg.evaluate((m) => {
+    const sheet = m.closest('.page') as HTMLElement, s = sheet.getBoundingClientRect(), b = m.getBoundingClientRect(), cs = getComputedStyle(m);
+    const natural = (sm: boolean) => {
+      const c = m.cloneNode(true) as HTMLElement;
+      c.classList.remove('sm', 'wr');
+      c.removeAttribute('role'); // a hidden twin, not a second live region
+      if (sm) c.classList.add('sm');
+      c.style.visibility = 'hidden';
+      m.parentElement!.append(c);
+      const w = c.offsetWidth;
+      c.remove();
+      return w;
+    };
+    const range = document.createRange();
+    range.selectNodeContents(m);
+    return {
+      inset: { left: b.left - s.left, right: s.right - b.right, top: b.top - s.top, bottom: s.bottom - b.bottom },
+      sheet: sheet.clientWidth, msg: Math.round(b.width), at13: natural(false), at11: natural(true),
+      sm: m.classList.contains('sm'), wr: m.classList.contains('wr'), font: cs.fontSize,
+      lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, over: m.scrollWidth > m.clientWidth + 1,
+    };
+  });
+
 // Б-52 (11 Dec 2026): «Фраза скопирована» was 155 px on one line and was cut by a sheet narrower than that on short
-// phones (iPhone SE and iPhone 8 in Safari, 320×460 / 375×553). Fixed on the stand in e49c70b (Dasha, 11 Dec 2026, 23:00):
-// «Скопировано» / "Copied" (about 113 / 71 px), now an ordinary check on the same screens, in every style. Production
-// gets it with the next release; there are no sheets there before 1 January, so it is checked on the stand only.
-test.describe('Слово дня · the copy message fits the sheet (Б-52) @ui', () => {
+// phones (iPhone SE and iPhone 8 in Safari, 320×460 / 375×553). Fixed on the stand in e49c70b: «Скопировано» / "Copied".
+// Б-56 (12 Dec 2026): with the stand panel the sheet is 118–124 px on the three short screens in the paper and glass
+// styles, and «Скопировано» (125 px in the Linux font of CI) still did not fit. Fixed on the stand in c68fc48 (13 Dec
+// 2026): 11 px on a sheet narrower than the message, and the copy error («Не получилось скопировать», 205 px even at
+// 11 px) wraps to two lines inside the sheet. Production gets it with the next release; there are no sheets there before
+// 1 January, so it is checked on the stand only. Widths depend on the system font: CI is the reference.
+test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-56) @ui', () => {
   test.use({ reducedMotion: 'reduce' });
   // one test per style and language, six screens each: all 36 in one test did not fit the 45 s limit in WebKit
   // (run 48950638268, 12 Dec 2026), the six screens of one style do
   for (const theme of ['paper', 'neon', 'glass'] as const)
   for (const lang of ['ru', 'en'] as const)
-  test(`${lang === 'ru' ? '«Скопировано»' : '"Copied"'} stays inside the sheet on one line, short screens included: ${theme} ${lang.toUpperCase()}`, async ({ page, browserName }) => {
+  test(`${lang === 'ru' ? '«Скопировано»' : '"Copied"'} stays inside the sheet on one line, short screens included, and so does the copy error: ${theme} ${lang.toUpperCase()}`, async ({ page, browserName }) => {
     test.slow(browserName === 'webkit', 'six page loads in one test');
-    const cut: string[] = [], cutShortRu: string[] = [];
+    const ok = lang === 'ru' ? 'Скопировано' : 'Copied', fail = lang === 'ru' ? 'Не получилось скопировать' : 'Couldn’t copy';
     for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
       await page.setViewportSize({ width: w, height: h });
       const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
-      await slovo.press(slovo.copy);
-      await expect(slovo.copyMsg).toHaveText(lang === 'ru' ? 'Скопировано' : 'Copied');
-      await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
-      const r = await slovo.copyMsg.evaluate((m) => { const s = m.closest('.page')!.getBoundingClientRect(), b = m.getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, sheet: Math.round(s.width), msg: Math.round(b.width), lines: m.getClientRects().length, over: m.scrollWidth > m.clientWidth + 1 }; });
-      const miss = r.left < 0 || r.right < 0 || r.over || r.lines !== 1;
-      // 320×460, 320×568, 375×553: the stand panel leaves a 118–124 px sheet in the paper and glass styles (Б-56);
-      // the neon sheet is wider and «Скопировано» fits there on every device (run 48956541524), an ordinary check
-      const short = lang === 'ru' && theme !== 'neon' && h < 600;
-      if (miss) (short ? cutShortRu : cut).push(`${theme} ${lang.toUpperCase()} ${w}×${h}: message ${r.msg} px on a ${r.sheet} px sheet, ${r.lines} line(s)${r.over ? ', text overflows' : ''}`);
+      for (const kind of ['ok', 'fail'] as const) {
+        if (kind === 'fail') await failFromNow(page);
+        await slovo.press(slovo.copy);
+        await expect(slovo.copyMsg).toHaveText(kind === 'ok' ? ok : fail);
+        await expect(slovo.copyMsg).toHaveClass(/\bon\b/);
+        const r = await measureMsg(slovo.copyMsg);
+        const where = `${theme} ${lang.toUpperCase()} ${w}×${h}, ${kind === 'ok' ? `«${ok}»` : 'the copy error'}: ${r.msg} px on a ${r.sheet} px sheet (${r.at13} px at 13 px, ${r.at11} px at 11 px)`;
+        for (const [side, gap] of Object.entries(r.inset)) expect(gap, `${where}: inside the sheet, ${side} edge`).toBeGreaterThanOrEqual(0);
+        expect(r.over, `${where}: the text does not overflow the plate`).toBe(false);
+        expect(r.sm, `${where}: 11 px only when 13 px + 8 px is wider than the sheet`).toBe(r.at13 + 8 > r.sheet);
+        expect(r.wr, `${where}: two lines only when 11 px does not fit either`).toBe(r.sm && r.at11 + 8 > r.sheet);
+        expect(r.font, `${where}: font size`).toBe(r.sm ? '11px' : '13px');
+        expect(r.lines, `${where}: lines`).toBe(r.wr ? 2 : 1);
+        if (kind === 'ok') {
+          expect(r.wr, `${where}: «${ok}» never wraps`).toBe(false);
+          if (lang === 'en') expect(r.font, `${where}: "Copied" is 13 px everywhere`).toBe('13px');
+        }
+      }
     }
-    expect(cut, 'the message is cut by the sheet (bug 52)').toEqual([]);
-    // Б-56 (12 Dec 2026, found by this check in CI): the message is set in the system font (system-ui, 13 px, 600), so
-    // its width depends on the platform: 125 px with the Linux font of CI, 113 px in a local container. On the stand
-    // the panel leaves a 118–124 px sheet on the three short screens. Without the panel (the live site) a sheet is at
-    // least 150 px wide. Checked as a known bug in CI only, where the font is the one the bug shows with.
-    if (lang !== 'ru' || theme === 'neon') return;
-    if (process.env.CI) await expectKnownBug('Б-56', () => expect(cutShortRu, '«Скопировано» on the short screens of the stand').toEqual([]));
-    else test.info().annotations.push({ type: 'note', description: `Б-56 is checked in CI only (system font); here: ${cutShortRu.length ? cutShortRu.join('; ') : 'fits'}` });
+  });
+});
+
+/** WCAG contrast ratio of two colours; the plate is laid over black and over white, and the worse of the two counts. */
+const contrastOverAnything = (fg: string, bg: string) => {
+  const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+  const [fr, fgG, fb] = parse(fg), [br, bgG, bb, ba = 1] = parse(bg);
+  const lum = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const text = lum([fr, fgG, fb]);
+  return Math.min(...[0, 255].map((under) => ratio(text, lum([br, bgG, bb].map((v) => v * ba + under * (1 - ba))))));
+};
+
+// Б-56, fixed on the stand in c68fc48 (13 Dec 2026): the message was a dark plate with white text in every style; now
+// a light plate in the tone of the style (colours from the Б-56 record), the copy error on the same plate.
+test.describe('Слово дня · the copy message plate (Б-56) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const PLATE = {
+    paper: { bg: 'rgb(255, 250, 241)', fg: 'rgb(74, 52, 38)', blur: 'none' },
+    neon: { bg: 'rgb(255, 230, 251)', fg: 'rgb(90, 31, 116)', blur: 'none' },
+    glass: { bg: 'rgba(232, 234, 255, 0.92)', fg: 'rgb(58, 61, 140)', blur: 'blur(8px)' },
+  } as const;
+
+  // one test per style: a seeded style sticks to the page for every later load of the same test (seedStorage sets
+  // only what is missing)
+  for (const theme of ['paper', 'neon', 'glass'] as const)
+  test(`a light plate in the tone of the style, text contrast at least 4.5:1, the copy error on the same plate: ${theme}`, async ({ page }) => {
+    const slovo = await openStand(page, 5, { idx: 4, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
+    const body = await page.locator('body').evaluate((b) => [b.classList.contains('th-neon'), b.classList.contains('th-glass')]);
+    expect(body, `${theme}: the style is on`).toEqual([theme === 'neon', theme === 'glass']);
+    const look = () =>
+      slovo.copyMsg.evaluate((m) => {
+        const cs = getComputedStyle(m) as CSSStyleDeclaration & { webkitBackdropFilter?: string };
+        const blur = cs.backdropFilter && cs.backdropFilter !== 'none' ? cs.backdropFilter : cs.webkitBackdropFilter || cs.backdropFilter || 'none';
+        return { bg: cs.backgroundColor, fg: cs.color, blur };
+      });
+    await slovo.press(slovo.copy);
+    await expect(slovo.copyMsg).toHaveText('Скопировано');
+    const okLook = await look();
+    expect(okLook, `${theme}: plate colours`).toEqual(PLATE[theme]);
+    const ratio = contrastOverAnything(okLook.fg, okLook.bg);
+    expect(ratio, `${theme}: contrast ${ratio.toFixed(1)}:1`).toBeGreaterThanOrEqual(4.5);
+    await failFromNow(page);
+    await slovo.press(slovo.copy);
+    await expect(slovo.copyMsg).toHaveText('Не получилось скопировать');
+    expect(await look(), `${theme}: the copy error is on the same plate`).toEqual(okLook);
   });
 });

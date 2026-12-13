@@ -67,11 +67,6 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-56': {
-    title: '«Слово дня», stand: «Скопировано» (125 px) is cut by the 118–124 px sheet the stand panel leaves on 320×460, 320×568, 375×553 (paper and glass styles)',
-    where: 'stand',
-    approved: 'Dasha, 12 Dec 2026, 10:49: «пустить в прод сегодня, завтра пофиксить» (the stand panel is not on the live site)',
-  },
   'Б-58': {
     title: 'Russian texts: a spaced dash can start a line (the hub, «Скоро» and «О проекте»; the Saturdays cover), the space before it is not U+00A0',
     where: 'stand+prod',

@@ -385,8 +385,8 @@ test.describe('Одна привычка · fonts @ui', () => {
  * кнопки»): 16 px labels in every design, always on one line, padding 8 px 12 px, 44 px tall, 8 px apart. If the three
  * do not fit in a row, the third («Не вышло» / "Didn't happen") takes the next row whole: so on screens below ~430 px
  * (measured: one row from 400–430 px, depending on the design and language), one row from 430 px.
- * The record also says 6 px apart up to 340 px; the page keeps 8 px there (a later `.marks{gap:8px}` wins over the
- * media rule), asked about in П-9, so the gap is checked from 341 px only.
+ * 8 px apart on every width from 320 px (П-9: the 3b4a03a record said 6 px up to 340 px, but a later `.marks{gap:8px}`
+ * won; Dasha, 12 Dec 2026, 23:20: 8 px everywhere; the dead media rule was removed on the stand in c68fc48).
  */
 test.describe('Одна привычка · check-in buttons @ui', () => {
   const measure = (page: import('@playwright/test').Page) =>
@@ -424,7 +424,8 @@ test.describe('Одна привычка · check-in buttons @ui', () => {
             expect(b.left, `«${b.label}» inside the row`).toBeGreaterThanOrEqual(left - 0.5);
             expect(b.right, `«${b.label}» inside the row`).toBeLessThanOrEqual(left + width + 0.5);
           }
-          if (w > 340) expect(gap, '8 px between the buttons').toBe('8px');
+          expect(gap, '8 px between the buttons (П-9)').toBe('8px');
+          expect(Math.abs(bs[1].left - bs[0].right - 8), 'measured: 8 px from the first button to the second (П-9)').toBeLessThanOrEqual(0.5);
           const rows = new Set(bs.map((b) => b.top)).size;
           if (w < 400) expect(rows, 'two rows').toBe(2);
           if (w >= 430) expect(rows, 'one row').toBe(1);

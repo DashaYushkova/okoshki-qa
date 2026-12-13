@@ -17,18 +17,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   (a count, the same on every machine): «RU: a dash never starts a line …» in `hub.progress`, `hub.stand`,
   `subboty.live`, `subboty.stand.typography`. Dasha, 12 Dec 2026, 23:14: do not glue the dashes («пока что ничего»),
   so it stays as it is until she asks; approved, the verdict no longer waits for it.
-- **П-9 — «Одна привычка», stand: the check-in buttons keep 8 px between them up to 340 px too** (12 Dec 2026). The
-  3b4a03a record says 6 px up to 340 px; the page has `@media (max-width:340px){.marks{gap:6px}}`, but a later
-  `.marks{flex-wrap:wrap;gap:8px}` wins. Nothing sticks out either way. A question, not a known bug: the gap is
-  checked from 341 px only until it is settled.
-- **Б-56 — «Слово дня», stand: «Скопировано» does not fit the sheet on the three short screens** (12 Dec 2026, stand
-  e49c70b, found in CI). The message is set in the system font (system-ui, 13 px, 600): 125 px with the Linux font of
-  CI, 113 px in a local container, so the check runs as a known bug in CI only. With the stand panel the sheet is
-  118 px on 320×460 and 375×553 and 124 px on 320×568 in the paper and glass styles; the neon sheet is wider and the
-  message fits there on every device (run 48956541524, an ordinary check); "Copied" fits. Without the panel (the live
-  site) a sheet is at least 150 px wide. Approved for production by Dasha (12 Dec 2026, 10:49: «пустить в прод
-  сегодня, завтра пофиксить»); the fix is chosen from mockups. Test: `slovo.stand.copy.spec.ts` › ««Скопировано» stays
-  inside the sheet …: paper RU / glass RU» (one test per style and language since 8190106).
 - **П-2 — «Итоги»: Tab leaves an open window or the book for the hidden page behind.** Not a blocker: only
   keyboard users notice, nothing is lost. Dasha's decision (8 Dec 2026): leave «Итоги» untouched now, come back in
   January–February 2027. Tests: "known issue: Tab stays inside …" in `itogi.window`.
@@ -49,6 +37,16 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-56 — «Слово дня», stand: «Скопировано» did not fit the sheet on the three short screens** (12 Dec 2026, stand
+  e49c70b, found in CI: 125 px in the Linux font of CI on the 118–124 px sheet the stand panel leaves on 320×460,
+  320×568 and 375×553, paper and glass styles). Fixed in c68fc48 (13 Dec 2026, stand only; production with the next
+  release): 11 px only where 13 px does not fit, the copy error wraps to two lines inside the sheet, and the plate is
+  light in the tone of each style. Regular checks in `slovo.stand.copy.spec.ts`: inside the sheet on six screens in every
+  style and language, success and error, the 11 px / two-line rule measured against the message's own width, and the
+  plate colours with a contrast of at least 4.5:1.
+- **П-9 — «Одна привычка», stand: the check-in buttons kept 8 px between them up to 340 px too** (12 Dec 2026). The
+  3b4a03a record said 6 px up to 340 px, but a later `.marks{gap:8px}` won over the media rule. Dasha (12 Dec 2026,
+  23:20): 8 px everywhere; the dead rule was removed on the stand in c68fc48. The gap is checked from 320 px.
 - **Б-57 — «Одна привычка», stand: after «Да, стереть всё» the focus fell to the page body** (12 Dec 2026). Fixed in
   378b8ad (stand only): the first field of the start screen takes the focus. The test is a regular check again.
 - **Б-52 — «Слово дня»: «Фраза скопирована» (155 px) was cut by a sheet narrower than that on short phones** (11 Dec
