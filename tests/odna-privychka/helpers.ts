@@ -24,16 +24,16 @@ export const ASKS = [2, 3, 10, 17];
 /** The sample texts of windows 4–25 on the stand (site a44876a): not real texts, safe to assert. */
 export const sample = {
   ru: {
-    m: (n: number) => `Образец послания окна ${n}, примерно такой длины`,
+    m: (n: number) => `Образец послания шага ${n}, примерно такой длины`,
     t: (n: number) => ASKS.includes(n)
-      ? `Текст-образец задания с вопросом: здесь человек пишет короткий ответ в поле ниже. Настоящий текст окна ${n} появится, когда будет готов.`
-      : `Текст-образец задания: две-три строки, как у настоящих окон. Настоящий текст окна ${n} появится здесь, когда будет готов.`,
+      ? `Текст-образец задания с вопросом: здесь человек пишет короткий ответ в поле ниже. Настоящий текст шага ${n} появится, когда будет готов.`
+      : `Текст-образец задания: две-три строки, как у настоящих шагов. Настоящий текст шага ${n} появится здесь, когда будет готов.`,
   },
   en: {
-    m: (n: number) => `Sample message for window ${n}, about this long`,
+    m: (n: number) => `Sample message for step ${n}, about this long`,
     t: (n: number) => ASKS.includes(n)
-      ? `A sample task with a question: you write a short answer in the field below. The real text for window ${n} will go here once it’s ready.`
-      : `A sample task, two or three lines long, like the real windows. The real text for window ${n} will go here once it’s ready.`,
+      ? `A sample task with a question: you write a short answer in the field below. The real text for step ${n} will go here once it’s ready.`
+      : `A sample task, two or three lines long, like the real steps. The real text for step ${n} will go here once it’s ready.`,
   },
 };
 
@@ -51,15 +51,22 @@ const addDays = (k: string, n: number) => {
 export const fresh = (): State => ({ v: 1, h: null, later: [], past: [], draft: { name: '', mini: '', design: null, cols: {} } });
 
 /**
- * A habit started on `start` with the given check-ins, one window per day; `open` adds the next window, not checked in
- * yet, on the day after the last check-in.
+ * A habit started on `start` with the given check-ins, one attempt per day; `open` adds the next attempt, not checked in
+ * yet, on the day after the last check-in, until 25 steps count. Since stand 929c585 (Dasha, 12 Dec 2026, 23:14–23:39)
+ * `w` holds one record per day-attempt: «Сделано» and «По минимуму» count the step, «Не вышло» does not, and the next
+ * attempt is the same step again. The step of attempt i = 1 + attempts before it that count; the end = 25 counted.
  */
 export function habit(marks: Mark[], o: { start?: string; open?: boolean; design?: Design; color?: string; name?: string; mini?: string; id?: string } = {}): Habit {
   const start = o.start ?? day(1, 1);
   const w: Win[] = marks.map((m, i) => ({ d: addDays(start, i), m, at: 1 + i }));
-  if (o.open !== false && w.length < 25) w.push({ d: addDays(start, w.length), m: null });
+  if (o.open !== false && countedOf(w) < 25) w.push({ d: addDays(start, w.length), m: null });
   return { id: o.id ?? 'h1', name: o.name ?? 'читать перед сном', mini: o.mini ?? 'одна страница', design: o.design ?? 'crystal', color: o.color ?? 'aqua', w };
 }
+
+/** Steps that count: attempts checked in «Сделано» or «По минимуму». */
+export const countedOf = (w: { m: Mark | null }[]) => w.filter((x) => x.m === 'd' || x.m === 'm').length;
+/** The step an attempt is on: 1 + the attempts before it that count. */
+export const stepOf = (w: { m: Mark | null }[], i: number) => 1 + countedOf(w.slice(0, i));
 
 /** The day of the window that is open now in `h` (the last one), as an ISO local time at noon. */
 export const noonOf = (k: string) => `${k}T12:00`;

@@ -15,20 +15,20 @@ const done25 = () => habit(Array(25).fill('d'), { start: day(1, 1), design: 'cry
 
 test.describe('Одна привычка · wording @i18n', () => {
   const HONEST = {
-    ru: 'Честно о сроках: чтобы привычка стала автоматической, нужно в среднем около двух месяцев, кому-то меньше, кому-то больше. Поэтому 25 окон — сильный старт, а не финиш.',
-    en: 'An honest note on timing: it takes about two months on average for a habit to become automatic, less for some people and more for others. So 25 windows are a strong start, not the finish line.',
+    ru: 'Честно о сроках: чтобы привычка стала автоматической, нужно в среднем около двух месяцев, кому-то меньше, кому-то больше. Поэтому 25 шагов — сильный старт, а не финиш.',
+    en: 'An honest note on timing: it takes about two months on average for a habit to become automatic, less for some people and more for others. So 25 steps are a strong start, not the finish line.',
   };
   const FIN = {
     ru: 'Это сильный старт. Чтобы привычка стала автоматической, ей нужно ещё около месяца, так что не останавливайся.',
     en: 'That’s a strong start. Your habit needs about another month to become automatic, so don’t stop now.',
   };
   const REM = {
-    ru: 'Напоминание в календарь телефона, чтобы каждое утро не забывать открыть окно.',
-    en: 'A reminder in your phone’s calendar, so you don’t forget to open the window each morning.',
+    ru: 'Напоминание в календарь телефона: каждое утро 30 дней, чтобы не забывать про свой шаг. Если шаги займут больше, скачай его ещё раз.',
+    en: 'A reminder in your phone’s calendar every morning for 30 days, so you don’t forget your step. If your steps take longer, just download it again.',
   };
   const AGAIN = {
-    ru: ['Ещё 25 окон с этой же привычкой', 'Привычке обычно нужно около двух месяцев, так что второй круг — хорошая идея.'],
-    en: ['Another 25 windows with the same habit', 'A habit usually takes about two months, so a second round makes sense.'],
+    ru: ['Ещё 25 шагов с этой же привычкой', 'Привычке обычно нужно около двух месяцев, так что второй круг — хорошая идея.'],
+    en: ['Another 25 steps with the same habit', 'A habit usually takes about two months, so a second round makes sense.'],
   };
   const norm = (s: string | null) => (s ?? '').replace(/\u00a0/g, ' ').trim();
 

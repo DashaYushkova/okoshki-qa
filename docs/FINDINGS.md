@@ -7,6 +7,12 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-59 — the stands' hub (929c585, god/hub-next): no `<footer>` opening tag** (13 Dec 2026, stand only; found by the
+  line-wrapping check). The page closes a footer it never opens, so «О проекте», «Об авторе» and the contacts are not in a
+  `<footer>`: the footer grid and the short-word glue (`footer p, footer li…`) miss them — «Я ⏎ давно», «по ⏎ обеспечению»,
+  «в ⏎ AI-индустрии» at 320–1680 px. The real hub and its next release (god/hub, god/hub-pending) are fine. Tests: «the
+  project, author and contacts sections sit in a <footer>» in `hub.stand.next.spec.ts` (markup) and the RU wrapping check in
+  `hub.stand.spec.ts`. Not approved: the stand verdict stays red until it is fixed or Dasha approves it.
 - **Б-58 — Russian texts: a spaced dash can start a line** (13 Dec 2026, stand and production; found when the hub
   baselines were re-shot after release 9b71511). On the hub «А февраль ⏎ — переходный месяц» in «Скоро» (412 and
   768 px) and «а Okoshki ⏎ —» in «О проекте» and the footer (320 and 360 px); on the Offline Saturdays cover one

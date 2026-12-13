@@ -16,17 +16,17 @@ test.use({ reducedMotion: 'reduce' });
 
 const T = {
   ru: {
-    kick: (n: number) => `Утро · окно ${n} из 25`,
+    kick: (n: number) => `Утро · шаг ${n} из 25`,
     after: { d: 'Отмечено: сделано.', m: 'Отмечено: по минимуму. Это тоже считается.' },
-    change: 'Поменять отметку можно до следующего окна. Оно откроется завтра утром.',
-    stale: (d: string) => `Это окно открылось ${d}. Отметь, как прошёл тот день, и сразу откроется окно на сегодня.`,
+    change: 'Поменять отметку можно до следующего шага. Он откроется завтра утром.',
+    stale: (d: string) => `Этот шаг открылся ${d}. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.`,
     jan5: '5 января',
   },
   en: {
-    kick: (n: number) => `Morning · window ${n} of 25`,
+    kick: (n: number) => `Morning · step ${n} of 25`,
     after: { d: 'Checked in: done.', m: 'Checked in: the minimum. It still counts.' },
-    change: 'You can change it until the next window opens tomorrow morning.',
-    stale: (d: string) => `This window opened on ${d}. Check in on how that day went, and today’s window will open right away.`,
+    change: 'You can change it until the next step opens tomorrow morning.',
+    stale: (d: string) => `This step opened on ${d}. Check in on how that day went, and today’s step will open right away.`,
     jan5: 'January 5',
   },
 };
@@ -128,14 +128,14 @@ test.describe('Одна привычка · when a check-in can be changed · a 
     const h = habit(['d', 'm'] as Mark[], { start: day(1, 1) }); // windows 1–2 checked in, window 3 open on 3 January
     h.w[2].m = 'd'; // window 3 checked in on its own day
     const p = await openAt(page, `${day(1, 4)}T03:59`, { state: { h } });
-    await expect(p.kicker).toHaveText('Утро · окно 3 из 25');
+    await expect(p.kicker).toHaveText('Утро · шаг 3 из 25');
     await p.mark('m').click();
     expect((await p.state())?.h?.w[2].m).toBe('m');
     await p.goTo(`${day(1, 4)}T04:00`);
-    await expect(p.kicker).toHaveText('Утро · окно 4 из 25');
+    await expect(p.kicker).toHaveText('Утро · шаг 4 из 25');
     await p.goTo(noonOf(day(1, 9)));
-    await expect(p.kicker, 'window 4 waits for its check-in').toHaveText('Утро · окно 4 из 25');
-    await expect(p.miss).toHaveText('Это окно открылось 4 января. Отметь, как прошёл тот день, и сразу откроется окно на сегодня.');
+    await expect(p.kicker, 'window 4 waits for its check-in').toHaveText('Утро · шаг 4 из 25');
+    await expect(p.miss).toHaveText('Этот шаг открылся 4 января. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.');
     expect((await p.state())?.h?.w.map((x) => x.m)).toEqual(['d', 'm', 'm', null]);
   });
 });

@@ -67,6 +67,10 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
+  'Б-59': {
+    title: 'Stands hub /test/ (929c585, god/hub-next): the <footer> opening tag is missing, so the project, author and contacts sections lose the footer layout and the short-word glue',
+    where: 'stand',
+  },
   'Б-58': {
     title: 'Russian texts: a spaced dash can start a line (the hub, «Скоро» and «О проекте»; the Saturdays cover), the space before it is not U+00A0',
     where: 'stand+prod',

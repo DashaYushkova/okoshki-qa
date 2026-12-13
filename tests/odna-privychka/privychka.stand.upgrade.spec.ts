@@ -2,7 +2,7 @@ import { test, expect } from '../../src/fixtures/test';
 import { ROUTES } from '../../src/data/routes';
 import { horizontalOverflow } from '../../src/utils/layout';
 import { lostData, releasedStand, serveReleased, standStorage, unfitText, USER_TEXTS } from '../../src/utils/upgrade';
-import { day, noonOf, openAt, startHabit, type PrivychkaPage } from './helpers';
+import { day, habit, noonOf, openAt, startHabit, type PrivychkaPage } from './helpers';
 
 /**
  * Release gate (Dasha, 10 Dec 2026, 10:12 and 20:00): what a visitor entered must survive an update, be shown in full,
@@ -57,20 +57,23 @@ test.describe('Одна привычка · what was entered before the last cha
     await p.design('pet').click();
     await expect(p.color('violet'), 'the tamagotchi kept its own colour').toHaveAttribute('aria-pressed', 'true');
     await p.start.click();
-    await expect(p.kicker, 'and it starts as it would have').toHaveText('Утро · окно 1 из 25');
+    await expect(p.kicker, 'and it starts as it would have').toHaveText('Утро · шаг 1 из 25');
   });
 
   test('a habit under way: window 10 opened but not checked in, its answer typed, the marks so far and «На потом» are kept', async ({ page }, info) => {
     await annotate(info);
     const back = await serveReleased(page, 'odna-privychka', ROUTES.standPrivychka);
     const p = await openAt(page, noonOf(day(1, 1)));
-    await startHabit(p, { name: USER_TEXTS.short, mini: '2 страницы', design: 'camellia', color: 'sage' });
-    const marks = ['d', 'm', 'x', 'd', 'd', 'm', 'd', 'x', 'd'] as const;
+    // the crystal: the camellia was redrawn in 929c585 and its captions changed on purpose («Бронзовые — новые листья» went)
+    await startHabit(p, { name: USER_TEXTS.short, mini: '2 страницы', design: 'crystal', color: 'violet' });
+    // «Не вышло» changed its meaning in 929c585 (the same step again the next day); the calendar has never been released,
+    // so no visitor holds older «не вышло» records: the check-ins here are «сделано» and «по минимуму», whose meaning stayed
+    const marks = ['d', 'm', 'd', 'd', 'd', 'm', 'd', 'm', 'd'] as const;
     for (const [i, m] of marks.entries()) {
       await p.mark(m).click();
       await p.goTo(noonOf(day(1, i + 2)));
     }
-    await expect(p.kicker).toHaveText('Утро · окно 10 из 25');
+    await expect(p.kicker, 'the earlier stand said «окно», the stand since 929c585 says «шаг»').toHaveText(/^Утро\s·\s(окно|шаг)\s10\sиз\s25$/);
     const answer = `${USER_TEXTS.long}\n\n${USER_TEXTS.word}\n${USER_TEXTS.symbols}`;
     await page.locator('#ans').fill(answer);
     const typed = { answer: await page.locator('#ans').inputValue(), 'later 1': await addLater(page, USER_TEXTS.short) };
@@ -84,7 +87,7 @@ test.describe('Одна привычка · what was entered before the last cha
 
     await reopen(p, back);
     expect(lostData(before, await standStorage(page), typed), 'nothing entered is lost').toEqual([]);
-    await expect(p.kicker, 'the same window, still open').toHaveText('Утро · окно 10 из 25');
+    await expect(p.kicker, 'the same window, still open').toHaveText('Утро · шаг 10 из 25');
     expect(await page.locator('.marks button[aria-pressed=true]').count(), 'still not checked in').toBe(was.pressed);
     await expect(page.locator('#ans')).toHaveValue(typed.answer);
     expect(await p.cells.evaluateAll((c) => c.map((x) => x.className)), 'the same marks in the strip').toEqual(was.cells);
@@ -100,13 +103,12 @@ test.describe('Одна привычка · what was entered before the last cha
   test('«Что дальше?» answered with a habit from «На потом», «Начать» not pressed yet: the start screen with the way back', async ({ page }, info) => {
     await annotate(info);
     const back = await serveReleased(page, 'odna-privychka', ROUTES.standPrivychka);
-    const p = await openAt(page, noonOf(day(1, 1)));
-    await startHabit(p, { name: 'читать', design: 'pet', color: 'peach' });
+    // 24 «сделано» and the last one open: the earlier stand's «К 25-му окну» mixed in «не вышло» days, which since
+    // 929c585 repeat a step instead of moving on (the calendar was never released: no visitor holds such records)
+    const p = await openAt(page, noonOf(day(1, 25)), { state: { h: habit(Array(24).fill('d'), { start: day(1, 1), name: 'читать', design: 'pet', color: 'peach' }) } });
     await addLater(page, 'бегать по утрам');
     await addLater(page, 'учить испанский');
-    await page.locator('#pEnd').click();
-    await page.waitForLoadState('load');
-    await expect(p.kicker).toHaveText('Утро · окно 25 из 25');
+    await expect(p.kicker).toHaveText(/^Утро\s·\s(окно|шаг)\s25\sиз\s25$/);
     await p.mark('d').click();
     await page.locator('button[data-next]', { hasText: 'учить испанский' }).click();
     await expect(p.name).toHaveValue('учить испанский');

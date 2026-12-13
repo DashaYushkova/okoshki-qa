@@ -29,101 +29,110 @@ const caption = async (page: Page) => {
   return (await n.count()) ? ((await n.textContent()) ?? '').replace(/\u00a0/g, ' ').trim() : '';
 };
 
-/** П-5 (Dasha, 11 Dec 2026, 13:32: «надпись должна соответствовать росту»): growth g = «сделано» 1 + «по минимуму» 0.5. */
+/**
+ * П-5, since stand 929c585 (Dasha, 13 Dec 2026, 11:18: «да» on six captions): the end comes only once step 25 counts,
+ * so the picture is always full grown there, and step 20 always has 19 counted steps behind it: one caption each,
+ * whatever the mix of «Сделано», «По минимуму» and «Не вышло». The captions for partial growth are gone.
+ */
 const GROWN = {
   crystal: {
-    big: ['Друза выросла вместе с привычкой и сияет', 'The cluster grew along with your habit, and now it sparkles'],
-    mid: ['Друза растёт вместе с привычкой и уже сияет', 'The cluster is growing along with your habit, and it already sparkles'],
-    small: ['Друза только начала расти. Ещё 25 окон, и она подрастёт', 'The cluster has only just started to grow. Another 25 windows, and it’ll get bigger'],
+    end: ['Друза выросла вместе с привычкой и сияет', 'The cluster grew along with your habit, and now it sparkles'],
     almost: ['Ещё немного, и друза полностью вырастет', 'Just a little more, and the cluster will be fully grown'],
   },
   camellia: {
-    big: ['Камелия выросла вместе с привычкой и зацвела', 'The camellia grew along with your habit, and now it’s in bloom'],
-    mid: ['Камелия растёт вместе с привычкой и уже зацвела', 'The camellia is growing along with your habit, and it’s already in bloom'],
-    small: ['Камелия ещё маленькая, но уже зацвела', 'The camellia is still small, but it’s already in bloom'],
+    end: ['Камелия выросла вместе с привычкой и зацвела', 'The camellia grew along with your habit, and now it’s in bloom'],
     almost: ['До полного цветения осталось совсем чуть-⁠чуть', 'Full bloom is just around the corner'],
   },
   pet: {
-    big: ['Вырос вместе с привычкой!', 'All grown up, right along with your habit!'],
-    mid: ['Растёт вместе с привычкой', 'Still growing, right along with your habit'],
-    small: ['Ещё не вылупился, но уже готов ко второму кругу', 'Hasn’t hatched yet, but it’s ready for round two'],
+    end: ['Вырос вместе с привычкой!', 'All grown up, right along with your habit!'],
     almost: ['Ещё чуть-чуть — и будет совсем взрослый', 'Just a bit more, and it’ll be all grown up'],
   },
 } as const;
+/** The captions for partial growth that 929c585 removed: they must not come back. */
+const GONE = [
+  'Друза растёт вместе с привычкой и уже сияет', 'Друза только начала расти. Ещё 25 окон, и она подрастёт',
+  'Камелия растёт вместе с привычкой и уже зацвела', 'Камелия ещё маленькая, но уже зацвела',
+  'Растёт вместе с привычкой', 'Ещё не вылупился, но уже готов ко второму кругу',
+];
+/** `k` counted steps in a mix of «Сделано» and «По минимуму», with `x` «не вышло» days spread among them. */
+const mixed = (k: number, x: number): Mark[] => {
+  const out: Mark[] = [];
+  for (let i = 0; i < k; i++) { out.push(i % 3 === 1 ? 'm' : 'd'); if (x > 0 && i % 4 === 2) { out.push('x'); x--; } }
+  while (x-- > 0) out.splice(1, 0, 'x');
+  return out;
+};
 
-test.describe('Одна привычка · captions follow how much grew (П-5) @e2e @i18n', () => {
-  // the boundaries: 20 and 5 for the crystal and the camellia; the tamagotchi is grown from 20 and still an egg below 1
-  const FINAL: [Design, string, Mark[], keyof typeof GROWN.pet][] = [
-    ['crystal', 'g 25', marks(25, 0, 0), 'big'], ['crystal', 'g 20', marks(20, 0, 5), 'big'], ['crystal', 'g 19.5', marks(19, 1, 5), 'mid'],
-    ['crystal', 'g 5', marks(5, 0, 20), 'mid'], ['crystal', 'g 4.5', marks(4, 1, 20), 'small'], ['crystal', 'g 0', marks(0, 0, 25), 'small'],
-    ['camellia', 'g 25', marks(25, 0, 0), 'big'], ['camellia', 'g 20', marks(20, 0, 5), 'big'], ['camellia', 'g 19.5', marks(19, 1, 5), 'mid'],
-    ['camellia', 'g 5', marks(5, 0, 20), 'mid'], ['camellia', 'g 4.5', marks(4, 1, 20), 'small'], ['camellia', 'g 0', marks(0, 0, 25), 'small'],
-    ['pet', 'g 20', marks(20, 0, 5), 'big'], ['pet', 'g 19.5', marks(19, 1, 5), 'mid'], ['pet', 'g 12.5 (all «по минимуму»)', marks(0, 25, 0), 'mid'],
-    ['pet', 'g 1', marks(1, 0, 24), 'mid'], ['pet', 'g 0.5', marks(0, 1, 24), 'small'], ['pet', 'g 0', marks(0, 0, 25), 'small'],
+test.describe('Одна привычка · one caption at the end and on step 20 (П-5) @e2e @i18n', () => {
+  const MIXES: [string, Mark[], Mark[]][] = [
+    ['all «сделано»', marks(25, 0, 0), marks(19, 0, 0)],
+    ['all «по минимуму»', marks(0, 25, 0), marks(0, 19, 0)],
+    ['a mix with six «не вышло» days', mixed(25, 6), mixed(19, 6)],
   ];
-  for (const [design, g, st, tier] of FINAL)
-    test(`${design}, the final screen, ${g}: «${GROWN[design][tier][0]}»`, async ({ page }) => {
-      await openAt(page, noonOf(START));
-      const h = habitOf(st, design);
-      await show(page, h, 'ru');
-      expect(await caption(page)).toBe(GROWN[design][tier][0]);
-      if (design === 'pet') await expect(page.locator('#stage svg[role=img]')).toHaveAttribute('aria-label', new RegExp(GROWN.pet[tier][0].replace(/[.*+?^${}()|[\]\\!]/g, '\\$&')));
-      await show(page, h, 'en');
-      expect(await caption(page)).toBe(GROWN[design][tier][1]);
-    });
-
-  // window 25, before its check-in: 24 check-ins so far, the same three captions
-  for (const design of ['crystal', 'camellia'] as const)
-    for (const [g, st, tier] of [['g 20', marks(20, 0, 4), 'big'], ['g 19.5', marks(19, 1, 4), 'mid'], ['g 4.5', marks(4, 1, 19), 'small']] as const)
-      test(`${design}, window 25, ${g}: «${GROWN[design][tier][0]}»`, async ({ page }) => {
+  for (const design of ['crystal', 'camellia', 'pet'] as const)
+    for (const [what, end, before20] of MIXES) {
+      test(`${design}, the final screen, ${what}: «${GROWN[design].end[0]}»`, async ({ page }) => {
         await openAt(page, noonOf(START));
-        const h = habitOf([...st], design);
+        const h = habitOf(end, design);
+        expect(h.w.at(-1)?.m, 'step 25 counted: the end').not.toBeNull();
         await show(page, h, 'ru');
-        await expect(page.locator('#wK')).toContainText('25');
-        expect(await caption(page)).toBe(GROWN[design][tier][0]);
+        await expect(page.locator('.stats')).toBeVisible();
+        expect(await caption(page)).toBe(GROWN[design].end[0]);
+        if (design === 'pet') await expect(page.locator('#stage svg[role=img]')).toHaveAttribute('aria-label', new RegExp(GROWN.pet.end[0].replace(/[.*+?^${}()|[\]\\!]/g, '\\$&')));
         await show(page, h, 'en');
-        expect(await caption(page)).toBe(GROWN[design][tier][1]);
+        expect(await caption(page)).toBe(GROWN[design].end[1]);
       });
 
-  // window 20 says «almost» only when 15 or more have grown by then (19 check-ins)
-  for (const design of ['crystal', 'camellia', 'pet'] as const) {
-    test(`${design}, window 20, g 15: «${GROWN[design].almost[0]}»`, async ({ page }) => {
+      test(`${design}, step 20, ${what}: «${GROWN[design].almost[0]}»`, async ({ page }) => {
+        await openAt(page, noonOf(START));
+        const h = habitOf(before20, design);
+        await show(page, h, 'ru');
+        await expect(page.locator('#wK')).toContainText('20');
+        expect(await caption(page)).toBe(GROWN[design].almost[0]);
+        await show(page, h, 'en');
+        expect(await caption(page)).toBe(GROWN[design].almost[1]);
+      });
+    }
+
+  for (const design of ['crystal', 'camellia'] as const)
+    test(`${design}, step 25 before its check-in: the end caption already («${GROWN[design].end[0]}»)`, async ({ page }) => {
       await openAt(page, noonOf(START));
-      const h = habitOf(marks(15, 0, 4), design);
-      await show(page, h, 'ru');
-      expect(await caption(page)).toBe(GROWN[design].almost[0]);
-      await show(page, h, 'en');
-      expect(await caption(page)).toBe(GROWN[design].almost[1]);
+      for (const st of [marks(24, 0, 0), mixed(24, 3)]) {
+        const h = habitOf(st, design);
+        await show(page, h, 'ru');
+        await expect(page.locator('#wK')).toContainText('25');
+        expect(await caption(page)).toBe(GROWN[design].end[0]);
+      }
     });
-    test(`${design}, window 20, g 14.5: no «almost»`, async ({ page }) => {
-      await openAt(page, noonOf(START));
-      const h = habitOf(marks(14, 1, 4), design);
-      await show(page, h, 'ru');
-      expect(await caption(page)).not.toBe(GROWN[design].almost[0]);
-      // the tamagotchi says how the last day went instead; the crystal and the camellia have nothing to say about window 20
-      if (design === 'pet') expect(await caption(page)).toBe('Скучал, но ждёт тебя');
-      if (design === 'camellia') expect(await caption(page)).toBe('');
-      await show(page, h, 'en');
-      expect(await caption(page)).not.toBe(GROWN[design].almost[1]);
-      if (design === 'pet') expect(await caption(page)).toBe('Missed you, still waiting');
-    });
-  }
+
+  test('the captions for partial growth never show any more: the end and steps 18–25 in every design', async ({ page, browserName }) => {
+    test.slow(browserName === 'webkit', 'nine page loads in one test');
+    await openAt(page, noonOf(START));
+    for (const design of ['crystal', 'camellia', 'pet'] as const)
+      for (const st of [mixed(25, 4), mixed(19, 7), mixed(24, 2)]) {
+        await show(page, habitOf(st, design), 'ru');
+        expect(GONE, `${design}, ${st.length} days`).not.toContain(await caption(page));
+      }
+  });
 });
 
 /**
- * The tamagotchi's line under the picture (40caa4a, 809a919): a new stage when it grows (g = «сделано» 1 + «по минимуму»
- * 0.5: hatched from 1, then 6, 13, 20), otherwise how the last day went; an egg until it hatches.
+ * The tamagotchi's line under the picture (40caa4a, 809a919; 929c585): a new stage when it grows (counted steps, «Сделано»
+ * and «По минимуму» alike: hatched from 1, then 6, 13, 20), otherwise how the last day went, «Не вышло» included; an egg
+ * until it hatches.
  */
 test.describe('Одна привычка · what the tamagotchi says @e2e @i18n', () => {
   for (const [what, st, ru, en] of [
     ['after one «сделано» it hatches', marks(1, 0, 0), 'Вылупился!', 'Hatched!'],
-    ['after one «по минимуму» it is still an egg', marks(0, 1, 0), 'Вот-вот вылупится и будет расти вместе с привычкой', 'About to hatch, and it’ll grow along with your habit'],
+    ['after one «по минимуму» it hatches too (929c585)', marks(0, 1, 0), 'Вылупился!', 'Hatched!'],
+    ['after a first «не вышло» it is still an egg', marks(0, 0, 1), 'Вот-вот вылупится и будет расти вместе с привычкой', 'About to hatch, and it’ll grow along with your habit'],
     ['a day done', marks(2, 0, 0), 'Сыт и счастлив', 'Full and happy'],
     ['a day at the minimum', ['d', 'm'], 'Перекусил, доволен', 'Had a snack, happy enough'],
     ['a day that did not happen', ['d', 'x'], 'Скучал, но ждёт тебя', 'Missed you, still waiting'],
-    ['g 6: the second stage', marks(6, 0, 0), 'Подрос: уже не малыш', 'Growing up: not a baby anymore'],
-    ['g 13: a teenager', marks(13, 0, 0), 'Уже подросток', 'A teenager already'],
-    ['g 20: grown', marks(20, 0, 0), 'Вырос!', 'All grown up!'],
+    ['6 counted: the second stage', marks(6, 0, 0), 'Подрос: уже не малыш', 'Growing up: not a baby anymore'],
+    ['6 counted, all «по минимуму»: the second stage too', marks(0, 6, 0), 'Подрос: уже не малыш', 'Growing up: not a baby anymore'],
+    ['13 counted: a teenager', marks(13, 0, 0), 'Уже подросток', 'A teenager already'],
+    ['13 counted after five «не вышло» days: a teenager all the same', mixed(13, 5), 'Уже подросток', 'A teenager already'],
+    ['20 counted: grown', marks(20, 0, 0), 'Вырос!', 'All grown up!'],
     ['the day after it grew: how the day went again', marks(21, 0, 0), 'Сыт и счастлив', 'Full and happy'],
   ] as const)
     test(`${what}: «${ru}»`, async ({ page }) => {
@@ -153,83 +162,114 @@ test.describe('Одна привычка · where the captions sit @ui', () => {
       expect(await style(page)).toMatchObject({ left: 234, top: 128, width: 146 });
     });
 
-  test('camellia: the captions above the plant (windows 1, 13, 15, 17, 20) start at 206 and are 168 wide, with the same air above the plant in RU and EN', async ({ page }) => {
+  /** The top of the highest bud or flower on screen (buds: budG / budL / budP fills; flowers: petals pA–pD). */
+  const plantTop = (page: Page) => page.evaluate(() => Math.min(...[...document.querySelectorAll('#stage svg [fill^="url("]')]
+    .filter((e) => /(bud[GLP]|p[ABCD])\)$/.test(e.getAttribute('fill')!)).map((e) => e.getBoundingClientRect().top)));
+  const noteBox = (page: Page) => page.locator('#stage .note').evaluate((n) => n.getBoundingClientRect().bottom);
+
+  test('camellia: the captions above the plant (steps 1, 18, 19, 20, 21) start at 206, are 168 wide and sit as high in RU as in EN', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, noonOf(START));
-    for (const n of [1, 13, 15, 17, 20]) {
+    for (const n of [1, 18, 19, 20, 21]) {
       const h = habitOf(marks(n - 1, 0, 0), 'camellia');
-      const air: number[] = [];
+      const at: number[] = [];
       for (const lang of ['ru', 'en'] as const) {
         await show(page, h, lang);
-        expect(await caption(page), `window ${n}: a caption`).not.toBe('');
-        expect(await style(page), `window ${n}, ${lang}`).toMatchObject({ left: 206, width: 168 });
-        // the air between the caption and the highest bud or flower, on screen
-        air.push(await page.evaluate(() => {
-          const note = document.querySelector('#stage .note')!.getBoundingClientRect();
-          const top = Math.min(...[...document.querySelectorAll('#stage svg [fill$="_budg)"], #stage svg [fill$="_cpA)"]')].map((e) => e.getBoundingClientRect().top));
-          return top - note.bottom;
-        }));
+        expect(await caption(page), `step ${n}: a caption`).not.toBe('');
+        const st = await style(page);
+        expect(st, `step ${n}, ${lang}`).toMatchObject({ left: 206, width: 168 });
+        at.push(st.bottom);
+        if (n >= 18) {
+          // the same air between the caption's last line and the highest bud or flower, whatever the language and the lines
+          const air = (await plantTop(page)) - (await noteBox(page));
+          expect(air, `step ${n}, ${lang}: the caption stays above the plant`).toBeGreaterThan(20);
+          expect(air, `step ${n}, ${lang}: …and close to it`).toBeLessThan(50);
+        }
       }
-      expect(Math.abs(air[0] - air[1]), `window ${n}: the same air in RU (${air[0]}) and EN (${air[1]})`).toBeLessThanOrEqual(1);
-      expect(air[0], `window ${n}: the caption stays above the plant`).toBeGreaterThan(20);
-      expect(air[0], `window ${n}: …and close to it`).toBeLessThan(50);
+      expect(at[0], `step ${n}: anchored at the same height in RU and EN`).toBe(at[1]);
     }
   });
 
-  test('camellia, the final screen: the caption starts 42 to the right of the top flower and ends 14 above its middle, 146 wide', async ({ page }) => {
+  test('camellia, step 25 and the final screen: the caption sits upper right (262, 120 wide), just above the top flower', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await openAt(page, noonOf(START));
-    for (const lang of ['ru', 'en'] as const) {
-      await show(page, habitOf(marks(25, 0, 0), 'camellia'), lang);
-      // the top flower is the last one drawn; its group is placed at (x, y) = (top of the main stem, top − 10)
-      const [x, y] = await page.evaluate(() => {
-        const fl = [...document.querySelectorAll('#stage svg g')].filter((g) => /scale\(1 \.8\)/.test(g.getAttribute('transform') ?? '') && g.querySelector('[fill$="_cpA)"]'));
-        const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(fl.at(-1)!.getAttribute('transform')!)!;
-        return [Number(m[1]), Number(m[2])];
-      });
-      const s = await style(page);
-      expect(s.left, `${lang}: left`).toBeCloseTo(x + 42, 0);
-      expect(s.bottom, `${lang}: bottom`).toBeCloseTo(600 - (y + 10) + 14, 0);
-      expect(s.width).toBe(146);
-    }
+    for (const st of [marks(24, 0, 0), marks(25, 0, 0)])
+      for (const lang of ['ru', 'en'] as const) {
+        await show(page, habitOf(st, 'camellia'), lang);
+        expect(await style(page), `${st.length === 25 ? 'the end' : 'step 25'}, ${lang}`).toMatchObject({ left: 262, width: 120 });
+        // 8 units above the top flower's middle row, its arrow pointing down to it: the outer petals may reach a hair higher
+        const air = (await plantTop(page)) - (await noteBox(page));
+        expect(air, `${lang}: above the top flower`).toBeGreaterThanOrEqual(-4);
+        expect(air, `${lang}: …and close to it`).toBeLessThan(30);
+      }
   });
 });
 
-/** Camellia flowers (d79be4c, Dasha, 10 Dec 2026, 12:56–13:08): the first starts on window 13, full bloom only on 25. */
-test.describe('Одна привычка · the camellia opens slowly @e2e', () => {
-  test.slow(({ browserName }) => browserName === 'webkit', 'up to twelve page loads in one test');
-  const flowers = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#stage svg g')]
-    .filter((g) => /scale\(1 \.8\)/.test(g.getAttribute('transform') ?? '') && g.querySelector('[fill$="_cpA)"]'))
-    .map((g) => ({ width: (g as SVGGElement).getBBox().width, stamens: g.querySelectorAll('[fill$="_cst)"]').length })));
+/**
+ * The new camellia (929c585, Dasha's sketch of 12 Dec 2026, 23:16–23:21): it grows from the counted steps only. Main buds
+ * on steps 7 (top), 9 (lower right) and 11 (lower left), two small green ones on 13 and 15; the flowers open one after
+ * another: lower left 18–22, lower right 19–23, the top one 21–25; all three are open on 25 and at the end.
+ */
+test.describe('Одна привычка · the camellia grows from the counted steps @e2e', () => {
+  test.slow(({ browserName }) => browserName === 'webkit', 'up to fourteen page loads in one test');
+  const plant = (page: Page) => page.evaluate(() => {
+    const svg = document.querySelector('#stage svg')!;
+    const buds = [...svg.querySelectorAll('ellipse[fill^="url("]')].filter((e) => /bud[GLP]\)$/.test(e.getAttribute('fill')!)).length;
+    const flowers = [...svg.querySelectorAll('g[transform*="rotate("]')]
+      .filter((g) => /^translate\([^)]*\) rotate\(/.test(g.getAttribute('transform')!) && [...g.querySelectorAll('[fill^="url("]')].some((e) => /p[ABCD]\)$/.test(e.getAttribute('fill')!)))
+      .map((g) => Math.round((g as SVGGElement).getBBox().width * 10) / 10);
+    return { buds, flowers };
+  });
+  /** Everything the picture draws, without the ids that differ from one drawing to the next. */
+  const drawing = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#stage svg *')]
+    .map((e) => [e.tagName, ...['d', 'cx', 'cy', 'rx', 'ry', 'r', 'transform', 'points', 'x', 'y', 'width', 'height', 'opacity'].map((a) => e.getAttribute(a) ?? ''), (e.getAttribute('fill') ?? '').replace(/#[^_)]*_/, '#')].join(','))
+    .join('|'));
 
-  test('no flower before window 13; the lower left opens on 13, the lower right on 15, the top one on 17', async ({ page }) => {
+  test('buds on 7, 9, 11, 13 and 15; the flowers open from 18, 19 and 21', async ({ page }) => {
     await openAt(page, noonOf(START));
-    for (const [n, count] of [[1, 0], [11, 0], [12, 0], [13, 1], [14, 1], [15, 2], [16, 2], [17, 3], [20, 3], [24, 3], [25, 3], [26, 3]] as const) {
-      await show(page, habitOf(marks(Math.min(n - 1, 25), 0, 0), 'camellia'));
-      expect((await flowers(page)).length, `window ${n === 26 ? 'the final screen' : n}`).toBe(count);
+    for (const [n, buds, flowers] of [[1, 0, 0], [6, 0, 0], [7, 1, 0], [8, 1, 0], [9, 2, 0], [11, 3, 0], [13, 4, 0], [15, 5, 0], [17, 5, 0], [18, 4, 1], [19, 3, 2], [20, 3, 2], [21, 2, 3], [25, 2, 3], [26, 2, 3]] as const) {
+      await show(page, habitOf(marks(n - 1, 0, 0), 'camellia'));
+      const p = await plant(page);
+      expect([p.buds, p.flowers.length], `${n === 26 ? 'the end' : `step ${n}`}: buds and flowers`).toEqual([buds, flowers]);
     }
   });
 
-  test('each flower grows a little every window, stays at most 86 % of its full size until window 24 and opens fully on 25', async ({ page }) => {
+  test('each flower opens a little more every step of its own five and is fully open on 25 and at the end', async ({ page }) => {
     await openAt(page, noonOf(START));
     const sizes: number[][] = [];
-    for (let n = 17; n <= 25; n++) {
-      await show(page, habitOf(marks(n - 1, 0, 0), 'camellia'));
-      sizes.push((await flowers(page)).map((f) => f.width));
+    for (let n = 21; n <= 26; n++) {
+      await show(page, habitOf(marks(Math.min(n - 1, 25), 0, 0), 'camellia'));
+      sizes.push((await plant(page)).flowers);
     }
-    for (let i = 1; i < sizes.length; i++)
-      for (let f = 0; f < 3; f++) expect(sizes[i][f], `flower ${f + 1}, window ${17 + i}: bigger than the day before`).toBeGreaterThan(sizes[i - 1][f]);
-    const [w24, w25] = sizes.slice(-2);
-    for (let f = 0; f < 3; f++) expect(w24[f] / w25[f], `flower ${f + 1} on window 24`).toBeLessThanOrEqual(0.87);
+    // the top flower (21–25) is the last one drawn and grows every step up to 25
+    for (let i = 1; i < 5; i++) expect(sizes[i][2], `the top flower, step ${21 + i}: bigger than the day before`).toBeGreaterThan(sizes[i - 1][2]);
+    expect(sizes[5], 'the end looks like step 25').toEqual(sizes[4]);
   });
 
-  test('stamens show only once a flower is well open: none before window 23, all three flowers have them on 25', async ({ page }) => {
+  test('«не вышло» days add nothing: the same counted steps draw the same camellia, and «по минимуму» grows it like «сделано»', async ({ page }) => {
     await openAt(page, noonOf(START));
-    for (let n = 13; n <= 22; n++) {
-      await show(page, habitOf(marks(n - 1, 0, 0), 'camellia'));
-      expect((await flowers(page)).map((f) => f.stamens).every((s) => s === 0), `window ${n}`).toBe(true);
+    for (const k of [8, 18, 22]) {
+      await show(page, habitOf(marks(k, 0, 0), 'camellia'));
+      const plain = await drawing(page);
+      await show(page, habitOf(mixed(k, 5), 'camellia'));
+      expect(await drawing(page), `${k} counted with five «не вышло» days`).toBe(plain);
+      await show(page, habitOf(marks(0, k, 0), 'camellia'));
+      expect(await drawing(page), `${k} counted, all «по минимуму»`).toBe(plain);
     }
-    await show(page, habitOf(marks(24, 0, 0), 'camellia'));
-    expect((await flowers(page)).map((f) => f.stamens > 0)).toEqual([true, true, true]);
+  });
+
+  test('«Цветёт зимой…» under the picture on step 18 and at the end, from December to February', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    const winter = await page.evaluate(() => { const m = new Date().getMonth(); return m === 11 || m < 2; });
+    for (const n of [17, 18, 19, 25, 26]) {
+      await show(page, habitOf(marks(n - 1, 0, 0), 'camellia'));
+      await expect(page.locator('.camnote'), `${n === 26 ? 'the end' : `step ${n}`}`).toHaveCount(winter && (n === 18 || n === 26) ? 1 : 0);
+    }
+    if (!winter) return;
+    await show(page, habitOf(marks(17, 0, 0), 'camellia'));
+    await expect(page.locator('.camnote')).toHaveText('Цветёт зимой, когда почти всё вокруг спит.');
+    await show(page, habitOf(marks(17, 0, 0), 'camellia'), 'en');
+    await expect(page.locator('.camnote')).toHaveText('It blooms in winter, when almost everything else is asleep.');
   });
 });
 
@@ -263,7 +303,10 @@ test.describe('Одна привычка · the camellia pot and colours @ui', (
   });
 });
 
-/** The crystal (eefcde2, Dasha, 10 Dec 2026): its shape follows the check-ins only, never the colour. */
+/**
+ * The crystal (eefcde2, Dasha, 10 Dec 2026): its shape follows the check-ins only, never the colour. Since 929c585 it
+ * grows from the counted steps: «По минимуму» grows a crystal of the same size as «Сделано», «Не вышло» grows nothing.
+ */
 test.describe('Одна привычка · the crystal shape @ui', () => {
   const shape = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#stage svg path, #stage svg polygon')]
     .filter((e) => !e.closest('.spark, .mote'))
@@ -282,12 +325,16 @@ test.describe('Одна привычка · the crystal shape @ui', () => {
     }
   });
 
-  test('…and other check-ins draw other crystals', async ({ page }) => {
+  test('«по минимуму» draws the same crystals as «сделано», «не вышло» days draw none, one more counted step draws more', async ({ page }) => {
     await openAt(page, noonOf(START));
     await show(page, habitOf(st, 'crystal'));
     const a = await shape(page);
     await show(page, habitOf(st.map((m) => (m === 'm' ? 'd' : m)), 'crystal'));
-    expect(await shape(page)).not.toBe(a);
+    expect(await shape(page), '«по минимуму» → «сделано»').toBe(a);
+    await show(page, habitOf(st.filter((m) => m !== 'x'), 'crystal'));
+    expect(await shape(page), 'without the «не вышло» days').toBe(a);
+    await show(page, habitOf([...st, 'd'], 'crystal'));
+    expect(await shape(page), 'one more counted step').not.toBe(a);
   });
 });
 

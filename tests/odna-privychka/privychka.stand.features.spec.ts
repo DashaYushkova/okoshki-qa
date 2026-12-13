@@ -93,7 +93,7 @@ test.describe('Одна привычка · the start screen @e2e', () => {
     await p.design('camellia').click();
     await p.name.focus();
     await p.name.press('Enter');
-    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
   });
 
   test('Enter in the tiny version of the edit sheet saves it and closes the sheet', async ({ page }) => {
@@ -109,11 +109,11 @@ test.describe('Одна привычка · the start screen @e2e', () => {
 
 test.describe('Одна привычка · the window line @e2e', () => {
   for (const n of [1, 2, 8, 12, 13, 24, 25])
-    test(`window ${n}: just «Утро · окно ${n} из 25», nothing behind or left (9702064)`, async ({ page }) => {
+    test(`window ${n}: just «Утро · шаг ${n} из 25», nothing behind or left (9702064)`, async ({ page }) => {
       const p = await openAt(page, noonOf(addDays(day(1, 1), n - 1)), { state: { h: habit(Array(n - 1).fill('d'), { start: day(1, 1) }) } });
-      await expect(p.kicker).toHaveText(`Утро · окно ${n} из 25`);
+      await expect(p.kicker).toHaveText(`Утро · шаг ${n} из 25`);
       await p.lang('en').click();
-      await expect(p.kicker).toHaveText(`Morning · window ${n} of 25`);
+      await expect(p.kicker).toHaveText(`Morning · step ${n} of 25`);
     });
 });
 
@@ -227,7 +227,7 @@ test.describe('Одна привычка · «‹ Назад к итогам» @
     await p.name.fill('бегать');
     await p.design('pet').click();
     await p.start.click();
-    await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+    await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
     await page.reload({ waitUntil: 'load' });
     await expect(back(page)).toHaveCount(0);
     const st = (await p.state()) as unknown as { back?: unknown; past: Habit[] };
@@ -276,23 +276,28 @@ test.describe('Одна привычка · «Мои привычки» @e2e', (
     await expect(cut.locator('.dt').first()).toHaveText('1 дек. — 5 дек.');
     await expect(cut.locator('.cnt')).toHaveAttribute('role', 'img');
     await expect(cut.locator('.cnt')).toHaveAttribute('aria-label', 'Сделано 3, по минимуму 1, не вышло 1');
-    await expect(cut.locator('.dt').last()).toHaveText('Остановлено на окне 5');
+    // the step of its last attempt (929c585): «сделано», «сделано», «по минимуму», «не вышло» on step 4, then step 4 again
+    await expect(cut.locator('.dt').last()).toHaveText('Остановлено на шаге 4');
     await expect(full.locator('.dt')).toHaveCount(1);
     await expect(full.locator('.cnt')).toHaveAttribute('aria-label', 'Сделано 25, по минимуму 0, не вышло 0');
     for (const it of [cut, full]) await expect(it.locator('svg')).toHaveCount(1);
   });
 
-  test('in English: «Show all», «Show less», the tally and «Stopped at window N»', async ({ page }) => {
+  test('in English: «Show all», «Show less», the tally and «Stopped at step N»', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)), { lang: 'en', state: { past: [...pastOf(6), habit(['d', 'x'], { start: day(12, 1, 2026), id: 'cut', name: 'cut', open: false })] } });
     await expect(all(page)).toHaveText('Show all (7)');
     await expect(items(page).first().locator('.cnt')).toHaveAttribute('aria-label', 'Done 1, the minimum 0, didn’t happen 1');
-    await expect(items(page).first().locator('.dt').last()).toHaveText('Stopped at window 2');
+    await expect(items(page).first().locator('.dt').last()).toHaveText('Stopped at step 2');
     await all(page).click();
     await expect(all(page)).toHaveText('Show less');
   });
 });
 
-/** Captions on the picture (4a07570, d79be4c, 0702091): the camellia opens from window 13, the crystal and the tamagotchi tie the end to the habit. */
+/**
+ * Captions on the picture (4a07570, d79be4c, 0702091; new camellia and П-5 in 929c585): the camellia's flowers open from
+ * step 18 (lower left), 19 (lower right) and 21 (the top bud); the crystal and the tamagotchi tie the end to the habit,
+ * and since 929c585 the end always has one caption, whatever the mix of check-ins (Dasha, 13 Dec 2026, 11:18: «да»).
+ */
 test.describe('Одна привычка · captions on the picture @e2e', () => {
   const caption = async (page: Page, h: Habit, iso: string, lang: 'ru' | 'en') => {
     await page.evaluate(([k, v, dk, dv]) => { localStorage.setItem(k, v); localStorage.setItem(dk, dv); }, [KEY, JSON.stringify({ ...fresh(), h }), DAY_KEY, iso] as const);
@@ -303,9 +308,11 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
   const at = (design: Design, n: number, fill: 'd' | 'm' | 'x' = 'd') => [habit(Array(Math.min(n - 1, 25)).fill(fill), { start: day(1, 1), design }), noonOf(addDays(day(1, 1), n - 1))] as const;
 
   for (const [design, n, fill, ru, en] of [
-    ['camellia', 13, 'd', 'Раскрывается первый цветок', 'The first flower is opening'],
-    ['camellia', 15, 'd', 'Раскрывается второй цветок', 'The second flower is opening'],
-    ['camellia', 17, 'd', 'Раскрывается верхний бутон', 'The top bud is opening'],
+    ['camellia', 1, 'd', 'Камелия будет расти вместе с привычкой', 'The camellia will grow along with your habit'],
+    ['camellia', 18, 'd', 'Раскрывается первый цветок', 'The first flower is opening'],
+    ['camellia', 19, 'd', 'Раскрывается второй цветок', 'The second flower is opening'],
+    ['camellia', 21, 'd', 'Раскрывается верхний бутон', 'The top bud is opening'],
+    ['camellia', 18, 'm', 'Раскрывается первый цветок', 'The first flower is opening'],
     ['camellia', 20, 'd', 'До полного цветения осталось совсем чуть-⁠чуть', 'Full bloom is just around the corner'],
     ['camellia', 25, 'd', 'Камелия выросла вместе с привычкой и зацвела', 'The camellia grew along with your habit, and now it’s in bloom'],
     ['camellia', 26, 'd', 'Камелия выросла вместе с привычкой и зацвела', 'The camellia grew along with your habit, and now it’s in bloom'],
@@ -314,7 +321,8 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
     ['crystal', 26, 'd', 'Друза выросла вместе с привычкой и сияет', 'The cluster grew along with your habit, and now it sparkles'],
     ['pet', 20, 'd', 'Ещё чуть-чуть — и будет совсем взрослый', 'Just a bit more, and it’ll be all grown up'],
     ['pet', 26, 'd', 'Вырос вместе с привычкой!', 'All grown up, right along with your habit!'],
-    ['pet', 26, 'm', 'Растёт вместе с привычкой', 'Still growing, right along with your habit'],
+    ['pet', 26, 'm', 'Вырос вместе с привычкой!', 'All grown up, right along with your habit!'],
+    ['crystal', 26, 'm', 'Друза выросла вместе с привычкой и сияет', 'The cluster grew along with your habit, and now it sparkles'],
   ] as const)
     test(`${design}, ${n === 26 ? 'the final screen' : `window ${n}`}${fill === 'd' ? '' : ' (all «по минимуму»)'}: «${ru}»`, async ({ page }) => {
       await openAt(page, noonOf(day(1, 1)));
@@ -339,14 +347,17 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
         test.slow(browserName === 'webkit', 'eleven page loads in one test');
         await page.setViewportSize({ width: w, height: 800 });
         await openAt(page, noonOf(day(1, 1)));
-        for (const [design, n] of [['camellia', 1], ['camellia', 13], ['camellia', 15], ['camellia', 17], ['camellia', 20], ['camellia', 25], ['crystal', 2], ['crystal', 20], ['crystal', 25], ['pet', 20], ['pet', 26]] as const) {
+        for (const [design, n] of [['camellia', 1], ['camellia', 18], ['camellia', 19], ['camellia', 21], ['camellia', 20], ['camellia', 25], ['crystal', 2], ['crystal', 20], ['crystal', 25], ['pet', 20], ['pet', 26]] as const) {
           const [h, iso] = at(design, n);
           await caption(page, h, iso, lang);
+          // the heading's text, not its box: since 929c585 the camellia's last caption sits beside the title, upper right
           const box = await page.evaluate(() => {
             const note = document.querySelector('#stage .note'), stage = document.querySelector('#stage'), h1 = document.querySelector('h1');
             if (!note || !stage || !h1) return null;
-            const r = note.getBoundingClientRect(), s = stage.getBoundingClientRect(), t = h1.getBoundingClientRect();
-            return { inside: r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1, offHeading: r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right };
+            const r = note.getBoundingClientRect(), s = stage.getBoundingClientRect(), range = document.createRange();
+            range.selectNodeContents(h1);
+            const off = [...range.getClientRects()].every((t) => r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right);
+            return { inside: r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1, offHeading: off };
           });
           expect(box, `${design} ${n}: there is a caption`).not.toBeNull();
           expect(box!.inside, `${design} ${n}: inside the picture`).toBe(true);
@@ -403,7 +414,7 @@ test.describe('Одна привычка · the reminder as a calendar app reads
     await page.locator('#remT').fill('07:30');
     const { text } = await captureDownload(page, () => page.locator('button[data-act=rem]').click());
     const ics = readIcs(text, 40);
-    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Одна привычка: утреннее окошко' }));
+    expect(ics).toEqual(expect.objectContaining({ version: '2.0', events: 1, dtstampUtc: true, floating: true, summary: 'Одна привычка: шаг на сегодня' }));
     expect(ics.uid).toMatch(/@okoshki\.space$/);
     expect(ics.next).toHaveLength(30);
     expect(ics.next[0]).toBe('2027-01-06T07:30:00');

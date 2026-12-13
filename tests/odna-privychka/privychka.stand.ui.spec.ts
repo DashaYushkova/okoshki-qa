@@ -10,14 +10,15 @@ import { day, habit, noonOf, openAt, sample, startHabit } from './helpers';
  */
 test.use({ reducedMotion: 'reduce' });
 
-const STARTED = { h: habit(['d', 'm', 'x'], { start: day(1, 1) }), later: [{ id: 'l1', t: 'бегать по утрам' }] };
+// steps 1–3 counted, step 4 «не вышло» on 4 January: on 5 January step 4 is open again (929c585)
+const STARTED = { h: habit(['d', 'm', 'd', 'x'], { start: day(1, 1) }), later: [{ id: 'l1', t: 'бегать по утрам' }] };
 
 test.describe('Одна привычка · languages @i18n', () => {
   test('English window: the same structure with English texts', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { lang: 'en', state: STARTED });
+    const p = await openAt(page, noonOf(day(1, 5)), { lang: 'en', state: STARTED });
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page).toHaveTitle('One Habit · test');
-    await expect(p.kicker).toHaveText('Morning · window 4 of 25');
+    await expect(p.kicker).toHaveText('Morning · step 4 of 25');
     await expect(p.message).toHaveText(sample.en.m(4));
     await expect(p.task).toHaveText(sample.en.t(4));
     await expect(page.locator('.habit')).toHaveText(['My habit: читать перед сном', 'Tiny version: одна страница']);
@@ -27,21 +28,21 @@ test.describe('Одна привычка · languages @i18n', () => {
   });
 
   test('the switch changes the language at once and is remembered; ?lang wins', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { state: STARTED });
-    await expect(p.kicker).toHaveText('Утро · окно 4 из 25');
+    const p = await openAt(page, noonOf(day(1, 5)), { state: STARTED });
+    await expect(p.kicker).toHaveText('Утро · шаг 4 из 25');
     await p.lang('en').click();
-    await expect(p.kicker).toHaveText('Morning · window 4 of 25');
+    await expect(p.kicker).toHaveText('Morning · step 4 of 25');
     await expect(p.lang('en')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect(await readStorage(page, 'privychka-lang', { stand: true })).toBe('en');
     await page.reload();
-    await expect(p.kicker).toHaveText('Morning · window 4 of 25');
+    await expect(p.kicker).toHaveText('Morning · step 4 of 25');
     await page.goto('/test/odna-privychka/?lang=ru');
-    await expect(p.kicker).toHaveText('Утро · окно 4 из 25');
+    await expect(p.kicker).toHaveText('Утро · шаг 4 из 25');
   });
 
   test('«Все календари» leads to the stands’ hub in the page’s language', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    const p = await openAt(page, noonOf(day(1, 5)), { state: STARTED });
     await expect(page.locator('.top a')).toHaveAttribute('href', '../');
     await expect(page.locator('.top a')).toHaveText('‹ Все календари');
     await p.lang('en').click();
@@ -50,7 +51,7 @@ test.describe('Одна привычка · languages @i18n', () => {
   });
 
   test('no Russian is left on the English page, except what the person typed', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { lang: 'en', state: STARTED });
+    const p = await openAt(page, noonOf(day(1, 5)), { lang: 'en', state: STARTED });
     await expect(p.kicker).toBeVisible();
     // the typography script glues short words with U+00A0, also in what the person typed
     const text = (await page.locator('#app').innerText()).replace(/\s+/g, ' ').replace(/читать перед сном|одна страница|бегать по утрам/g, '');
@@ -88,7 +89,7 @@ test.describe('Одна привычка · stand panel @e2e', () => {
   });
 
   test('the panel does not cover the bottom of the page', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    const p = await openAt(page, noonOf(day(1, 5)), { state: STARTED });
     await expect(p.kicker).toBeVisible();
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     const [lastBottom, panelTop] = await page.evaluate(() => [document.querySelector('footer')!.getBoundingClientRect().bottom, document.getElementById('pStand')!.getBoundingClientRect().top]);
@@ -98,7 +99,7 @@ test.describe('Одна привычка · stand panel @e2e', () => {
 
 test.describe('Одна привычка · guide and saving @e2e', () => {
   test('«Как это работает» opens a dialog that keeps the focus, closes with Escape and gives the focus back', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    await openAt(page, noonOf(day(1, 5)), { state: STARTED });
     const how = page.locator('button[data-act=how]');
     await how.click();
     const dlg = page.getByRole('dialog', { name: 'Как это работает' });
@@ -115,21 +116,21 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
 
   // site 9ee65c8: new steps 1 and 4 (Dasha, 9 Dec 2026, 21:08)
   test('the guide explains the tiny version and that a missed day is okay, RU and EN (9ee65c8)', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    const p = await openAt(page, noonOf(day(1, 5)), { state: STARTED });
     await page.locator('button[data-act=how]').click();
     const steps = page.getByRole('dialog').locator('li');
     await expect(steps.nth(0)).toHaveText('Выбери одну привычку. Если хочешь, добавь её крошечную версию: так привычка выглядит в самый трудный день.');
-    await expect(steps.nth(3)).toHaveText('Новое окно открывается на следующий день, когда предыдущее отмечено. Пропуск не страшен: просто попробуй снова.'); // cc6adc9
+    await expect(steps.nth(3)).toHaveText('Следующий шаг открывается на следующий день. Если не вышло, завтра будет тот же шаг: пропуск не страшен, просто попробуй снова.'); // cc6adc9
     await page.keyboard.press('Escape');
     await p.lang('en').click();
     await page.locator('button[data-act=how]').click();
     await expect(steps.nth(0)).toHaveText('Choose one habit. If you like, add its tiny version too: that’s the habit on your hardest day.');
-    await expect(steps.nth(3)).toHaveText('A new window opens the next day, once the previous one is checked in. Missing a day is okay: just try again.');
+    await expect(steps.nth(3)).toHaveText('The next step opens the next day. If it didn’t happen, you get the same step again tomorrow: missing a day is okay, just try again.');
   });
 
   // site 9ee65c8: on a computer (600 px and wider) the guide sits in the middle of the screen; on a phone at the bottom
   test('the guide sits in the middle on a wide screen and at the bottom on a phone (9ee65c8)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: STARTED });
+    await openAt(page, noonOf(day(1, 5)), { state: STARTED });
     const vp = page.viewportSize()!;
     await page.locator('button[data-act=how]').click();
     const box = (await page.getByRole('dialog').boundingBox())!;
@@ -150,7 +151,7 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
       await p.design('pet').click();
       await expect(page.getByRole('alert')).toHaveText('Этот браузер не даёт сохранять. Отметки могут пропасть.');
       await p.start.click();
-      await expect(p.kicker).toHaveText('Утро · окно 1 из 25');
+      await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
     });
 
   test('another tab’s check-in shows here without a reload', async ({ page, context }) => {
@@ -169,19 +170,19 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
   const screens = [
     ['before the start', '2026-12-15T12:00', undefined],
     ['start form', noonOf(day(1, 5)), undefined],
-    ['a crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal' }) }],
-    ['a tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
-    ['a camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }],
+    ['a crystal window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'd', 'x'], { start: day(1, 1), design: 'crystal' }) }],
+    ['a tamagotchi window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
+    ['a camellia window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia' }) }],
     ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }],
     // 77f8c6e: the new colours
-    ['a silver crystal window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal', color: 'silver' }) }],
-    ['a violet tamagotchi window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet', color: 'violet' }) }],
-    ['a terracotta camellia window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia', color: 'terra' }) }],
+    ['a silver crystal window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'crystal', color: 'silver' }) }],
+    ['a violet tamagotchi window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet', color: 'violet' }) }],
+    ['a terracotta camellia window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'camellia', color: 'terra' }) }],
   ] as const;
 
   for (const design of ['crystal', 'camellia', 'pet'] as const)
     test(`${design}: the «Изменить привычку» sheet has no serious WCAG violations (77f8c6e)`, async ({ page }, testInfo) => {
-      await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
       await page.locator('[data-act=edit]').click();
       await expect(page.getByRole('dialog')).toBeVisible();
       expect(await axeViolations(page, testInfo, { exclude: ['#pStand'] })).toEqual([]);
@@ -232,13 +233,13 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
   });
 
   test('the level text stays where it belongs: the tamagotchi window still shows «Ур.N» (Б-42)', async ({ page }) => {
-    const p = await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    const p = await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
     await expect(p.stage.locator('svg text').filter({ hasText: /^Ур\.\d+$/ })).toHaveCount(1);
   });
 
   for (const [design, label] of [['crystal', /^Кристалл на камне/], ['camellia', /^Камелия в горшке/], ['pet', /^Питомец в тамагочи: /]] as const) {
     test(`${design}: the picture is the image; the title, the habit, the home link and RU / EN stay reachable (Б-38)`, async ({ page }) => {
-      const p = await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      const p = await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
       await expect(p.stage).not.toHaveAttribute('role', /./);
       await expect(p.stage.locator('svg')).toHaveAttribute('role', 'img');
       await expect(p.stage.locator('svg')).toHaveAttribute('aria-label', label);
@@ -272,7 +273,7 @@ test.describe('Одна привычка · fonts @ui', () => {
 
   for (const design of ['crystal', 'camellia'] as const)
     test(`${design} window: Cormorant Garamond everywhere, captions in italic, lining numbers`, async ({ page }) => {
-      await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
+      await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
       expect(await font(page, 'h1')).toBe('Cormorant Garamond 300');
       expect(await font(page, '.task')).toBe('Cormorant Garamond 400');
       for (const sel of ['.k', '.habit b', '.marks button']) expect(await font(page, sel), sel).toBe('Cormorant Garamond 600');
@@ -282,7 +283,7 @@ test.describe('Одна привычка · fonts @ui', () => {
     });
 
   test('tamagotchi window: all Pixelify Sans — text 400, the message, the morning line and buttons 500, headings 600 (9ab1584)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
     for (const sel of ['.task', '.habit', 'input']) expect(await font(page, sel), sel).toBe('Pixelify Sans 400');
     for (const sel of ['.msg', '.k', '.marks button', '[data-act=edit]']) expect(await font(page, sel), sel).toBe('Pixelify Sans 500');
     for (const sel of ['h1', 'h2', '.habit b', '#stage .note']) expect(await font(page, sel), sel).toBe('Pixelify Sans 600');
@@ -291,7 +292,7 @@ test.describe('Одна привычка · fonts @ui', () => {
   // Pixelify Sans has no Cyrillic О and П: they fell back to another font until 9ab1584 drew them in. A letter the font
   // lacks is drawn by the fallback, so its width changes with the fallback; a letter it has does not.
   test('tamagotchi: every Russian letter is drawn by Pixelify Sans itself, in all three weights (9ab1584)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
     const missing = await page.evaluate(async () => {
       const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя№';
       const probe = '↙'; // not in Pixelify Sans: proves that the check can see a missing letter
@@ -311,7 +312,7 @@ test.describe('Одна привычка · fonts @ui', () => {
   // Dasha's request (9ab1584): nothing on the tamagotchi screens is drawn by a fallback font, RU and EN
   const PET_SCREENS = [
     ['the start form with the tamagotchi chosen', noonOf(day(1, 5)), { draft: { name: 'читать', mini: '', design: 'pet', cols: {} } }],
-    ['a window', noonOf(day(1, 4)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
+    ['a window', noonOf(day(1, 5)), { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) }],
     ['the final screen', noonOf(day(1, 26)), { h: habit(Array(25).fill('d'), { start: day(1, 1), design: 'pet' }) }],
   ] as const;
   for (const [name, iso, state] of PET_SCREENS)
@@ -347,7 +348,7 @@ test.describe('Одна привычка · fonts @ui', () => {
   // site 2791384: Pixelify Sans drew 5 like an S («15 минут» read as «1S»); its Latin files are patched with a square 5.
   // The pixels of «5» and «S» must differ clearly; the visual snapshot «15 25 S» catches the shape itself.
   test('tamagotchi: the pixel 5 is not an S (2791384)', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
+    await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet' }) } });
     const differ = await page.evaluate(async () => {
       const out: number[] = [];
       for (const w of [400, 500, 600]) {
@@ -449,7 +450,7 @@ test.describe('Одна привычка · line wrapping @ui', () => {
 
     // П-4 (fixed in 3b4a03a): the check-in labels stay on one line, so no «По ⏎ минимуму» or «Не ⏎ вышло» either
     test(`${lang.toUpperCase()}: a window`, async ({ page }) => {
-      await openAt(page, noonOf(day(1, 4)), { lang, state: STARTED });
+      await openAt(page, noonOf(day(1, 5)), { lang, state: STARTED });
       expect(await hangingAtWidths(page, '#app', TYPO_WIDTHS, o)).toEqual([]);
     });
 
@@ -462,7 +463,8 @@ test.describe('Одна привычка · line wrapping @ui', () => {
   test('the typography script glues with a no-break space (Б-37), but never inside the fields', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await expect(page.locator('.lead')).toBeVisible();
-    expect(await page.locator('.lead').first().evaluate((e) => (e.textContent ?? '').includes('с\u00a0'))).toBe(true);
+    // a short word glued to the next one, e.g. «и маленькое» (the lead's wording changed in 929c585)
+    expect(await page.locator('.lead').first().evaluate((e) => /(^|[\s«])[а-яё]{1,2}\u00a0/i.test(e.textContent ?? ''))).toBe(true);
     await p.name.fill('бегать по утрам');
     await p.mini.fill('и в дождь');
     await expect(p.name).toHaveValue('бегать по утрам');

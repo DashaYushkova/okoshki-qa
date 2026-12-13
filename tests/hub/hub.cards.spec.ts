@@ -22,7 +22,7 @@ const god = (opened: number, answered: number) => {
   return { 'god-2027': { opened: o, ans: a } };
 };
 // cards come in rows (three a row before 1a69620, two a row on the stand since): compare within each row
-const rowsOf = (page: Page) => page.locator('section.live a.cal').evaluateAll((cs) => {
+const rowsOf = (page: Page) => page.locator('.live a.cal:not([hidden])').evaluateAll((cs) => {
   const rows = new Map<number, { link: number; card: number }[]>();
   for (const c of cs) {
     const r = c.getBoundingClientRect(), top = Math.round(r.top);
@@ -216,6 +216,7 @@ for (const t of TARGETS) {
     });
 
     test('out of season «Итоги» say when the next review opens; the others keep counting (c2be380)', async ({ page }) => {
+      test.skip(t.env === 'stand', '«Итоги» are hidden out of season on the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
       const hub = await openOn(page, t, '2026-10-26', {});
       await expect(hub.chipItogi).toHaveText('Каждый декабрь');
       await expect(await hintOf(hub.mineItogi)).toHaveText('Следующие итоги откроются 1 декабря');
@@ -382,7 +383,7 @@ for (const t of TARGETS) {
 
   /** «Скоро» (site 9351392): a 2×2 grid on any screen wider than 860 px, one column up to 860 px. Same order. */
   test.describe(`${t.title} · «Coming soon» grid (9351392) @ui`, () => {
-    const grid = (page: Page) => page.locator('section.soon .idea').evaluateAll((els) => els.map((e) => {
+    const grid = (page: Page) => page.locator('section.soon .idea:not([hidden])').evaluateAll((els) => els.map((e) => {
       const r = e.getBoundingClientRect();
       return { x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height) };
     }));
@@ -464,6 +465,7 @@ const hasBugs53to55 = (_t: { env: 'stand' | 'prod' }) => true;
 for (const H of TARGETS) {
   test.describe(`${H.title} · the main page of this release @ui`, () => {
     test('four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»', async ({ page }) => {
+      test.skip(H.env === 'stand', 'the stands’ hub shows the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
       await page.setViewportSize({ width: 1280, height: 900 });
       await openOn(page, H, '2027-01-05', {});
       const cards = page.locator('section.live a.cal');
@@ -481,6 +483,7 @@ for (const H of TARGETS) {
       ['en', { heads: ['One Habit', 'Something New', 'Creativity', 'AI in Everyday Life'], ai: 'Each day, a new way to use AI for the little things: errands, shopping, learning and downtime. No coding or tech skills needed.', intro: 'January is a time for new beginnings: one habit and something new. And February is a month of transition, the right time to look at familiar things from a new angle and figure out how AI can help in everyday life.', intro54: 'January is a time for new beginnings: one habit and trying new things. And February is a month of transition, the right time to look at familiar things from a new angle, and also to figure out how AI can help in everyday life.' }],
     ] as const)
       test(`${lang.toUpperCase()}: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»`, async ({ page }) => {
+        test.skip(H.env === 'stand', 'the stands’ hub shows the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
         await openOn(page, H, '2027-01-05', {}, lang);
         const heads = (await page.locator('.idea h3').allTextContents()).map(sp);
         expect(heads.slice(0, 1).concat(heads.slice(2))).toEqual([soon.heads[0], soon.heads[2], soon.heads[3]]);
@@ -504,7 +507,8 @@ for (const H of TARGETS) {
         expect((await page.request.get(src!)).status()).toBe(200);
         const b53 = hasBugs53to55(H);
         await expect(card.locator('[data-t=n52]')).toHaveText(b53 ? (lang === 'ru' ? '52 рейса' : '52 flights') : (lang === 'ru' ? '52 окна' : '52 windows'));
-        await expect(card.locator('h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
+        // the card titles are h3 under the row headings on the stands’ hub since 929c585
+        await expect(card.locator(H.env === 'stand' ? 'h3' : 'h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
         expect(sp(await card.locator('[data-t=stP]').textContent()), 'the description (bug 53 on the stand)').toBe(SUB_P[b53 ? 'b53' : 'old'][lang]);
       });
 
