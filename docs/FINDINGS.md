@@ -7,19 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-61 — the stands' hub (a98b34d): the English «Одна привычка» card lost the italics of the book title** (13 Dec 2026,
-  stand only). The description evened out in a98b34d ends «…James Clear’s bestselling book Atomic Habits.» with the title
-  in plain type; since 809a919 it was `<i>Atomic Habits</i>`, as English sets book titles, and the calendar page itself
-  still italicises it. The Russian «Атомные привычки» in guillemets is fine. Test: «EN, the title in italics» in
-  `hub.cards.spec.ts`, the italics wrapped in `expectKnownBug('Б-61')`. Not approved.
-- **Б-60 — «Слово дня», stand: the wrapped copy error spills past its plate** (13 Dec 2026, stand 929c585, found in CI:
-  3 failures of the copy test, glass and paper, RU). On the 118 px sheets the stand panel leaves (320×460, 320×568,
-  375×553) the error wraps into two lines (class `wr`, 11 px); its plate is 102 px wide with 13 px padding, so 76 px for
-  text, and «Не получилось» is glued with U+00A0 and measures 95 px in DejaVu Sans (the CI font): it spills about 6 px past
-  the plate. Local fonts are narrower, so it shows only in CI. «Скопировано» fits. Possible fixes: smaller padding in the
-  `wr` state, or no glue after «Не» in the message. Test: the six-screen check in `slovo.stand.copy.spec.ts`, the RU
-  wrapped error wrapped in `expectKnownBug('Б-60')` (CI only). Not approved: the stand verdict stays red until it is fixed
-  or Dasha approves it.
 - **Б-58 — Russian texts: a spaced dash can start a line** (13 Dec 2026, stand and production; found when the hub
   baselines were re-shot after release 9b71511). On the hub «А февраль ⏎ — переходный месяц» in «Скоро» (412 and
   768 px) and «а Okoshki ⏎ —» in «О проекте» and the footer (320 and 360 px); on the Offline Saturdays cover one
@@ -50,6 +37,13 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-61 — the stands' hub (a98b34d): the English «Одна привычка» card lost the italics of the book title** (13 Dec 2026,
+  stand only). Fixed in 7f757dc (13 Dec 2026, stand): `<i>Atomic Habits</i>` again. Test: «EN, the title in italics» in
+  `hub.cards.spec.ts`, an ordinary check.
+- **Б-60 — «Слово дня», stand: the wrapped copy error spilled past its plate** (13 Dec 2026, found in CI on stand
+  929c585: «Не получилось» is 95 px in the CI font, the plate left 76 px on the 118 px sheets). Fixed in 7f757dc (13 Dec
+  2026, stand): in the `wr` state the plate is the sheet minus 8 px, padding 7 px 6 px. Test: the six-screen check in
+  `slovo.stand.copy.spec.ts`, an ordinary check again.
 - **Б-59 — the stands' hub (929c585, god/hub-next): no `<footer>` opening tag** (13 Dec 2026, stand only; found by the
   line-wrapping check: «О проекте», «Об авторе» and the contacts missed the footer grid and the short-word glue). Fixed in
   395f1b6 (13 Dec 2026, stand). Now ordinary checks: «the project, author and contacts sections sit in a <footer>» in

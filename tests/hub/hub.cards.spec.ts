@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 import { TARGETS, moveTo, openOn } from './targets';
 
@@ -437,8 +437,8 @@ test.describe('Stands hub /test/ · the «Одна привычка» card names
     const p = page.locator('p[data-t=hbP]');
     await expect(p).toContainText('James Clear’s');
     await expect(p).toContainText('Atomic Habits');
-    // the title lost its italics in the new description of a98b34d (Б-61); the calendar page itself keeps them
-    await expectKnownBug('Б-61', () => expect(p.locator('i'), 'the book title in italics').toHaveText('Atomic Habits', { timeout: 2000 }));
+    // Б-61 (lost in a98b34d, fixed in 7f757dc): the title in italics
+    await expect(p.locator('i'), 'the book title in italics').toHaveText('Atomic Habits');
     await expect(p).not.toContainText('Based on “Atomic Habits” and more.');
   });
 });

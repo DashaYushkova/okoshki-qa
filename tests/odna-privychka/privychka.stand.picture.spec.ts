@@ -422,12 +422,24 @@ test.describe('Одна привычка · what moves @ui', () => {
   test.describe('motion allowed', () => {
     test.use({ reducedMotion: 'no-preference' });
 
-    test('crystal: sparkles, specks and both highlights shimmer', async ({ page }) => {
+    // b202c46 and 37844f7 (Dasha, 13 Dec 2026, 22:46 and 22:58): sparkles, specks and the glint live on their own svg.fx
+    // over the picture, so their motion never redraws it; the highlights on the faces no longer move by themselves
+    test('crystal: sparkles, specks and the glint move on their own layer (svg.fx); the highlights stay put', async ({ page }) => {
       await openAt(page, noonOf(START));
       await show(page, habitOf(marks(10, 2, 1), 'crystal'));
-      for (const sel of ['#stage .spark', '#stage .mote', '#stage .spec', '#stage .spec2']) {
+      const fx = page.locator('#stage > svg.fx');
+      await expect(fx).toHaveCount(1);
+      await expect(fx).toHaveAttribute('aria-hidden', 'true');
+      expect(await fx.evaluate((s) => getComputedStyle(s).pointerEvents), 'the layer takes no clicks').toBe('none');
+      for (const sel of ['#stage svg.fx .spark', '#stage svg.fx .mote', '#stage svg.fx .glint .glint-band']) { // the band runs across, clipped to the crystals
         await expect(page.locator(sel).first(), sel).toBeAttached();
         expect(await running(page, sel), sel).toBeGreaterThan(0);
+      }
+      await expect(page.locator('#stage svg.fx .glint'), 'one glint').toHaveCount(1);
+      for (const sel of ['.spark', '.mote', '.glint']) await expect(page.locator(`#stage svg[role=img] ${sel}`), `${sel} not in the picture itself`).toHaveCount(0);
+      for (const sel of ['#stage .spec', '#stage .spec2']) {
+        await expect(page.locator(sel).first(), sel).toBeAttached();
+        expect(await running(page, sel), `${sel}: no animation of its own`).toBe(0);
       }
     });
 
@@ -442,11 +454,12 @@ test.describe('Одна привычка · what moves @ui', () => {
       await show(page, habitOf(marks(10, 0, 0), 'crystal'));
       const r = (await page.locator('#stage').boundingBox())!;
       await page.mouse.move(r.x + 1, r.y + r.height / 2);
-      await expect.poll(() => tx(page)).toMatch(/^-9\.\d+px$|^-10\.00px$/);
+      // in steps of 0.5 px since b202c46
+      await expect.poll(() => tx(page)).toMatch(/^-(9\.5|10\.0)px$/);
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-      await expect.poll(() => tx(page)).toMatch(/^-?0\.\d+px$/);
+      await expect.poll(() => tx(page)).toMatch(/^-?0\.[05]px$/);
       await page.mouse.move(r.x + r.width - 1, r.y + r.height / 2);
-      await expect.poll(() => tx(page)).toMatch(/^9\.\d+px$|^10\.00px$/);
+      await expect.poll(() => tx(page)).toMatch(/^(9\.5|10\.0)px$/);
     });
 
     test('crystal: the highlights follow the tilt of the phone, 10 px at 30° and no further', async ({ page }) => {
@@ -458,7 +471,8 @@ test.describe('Одна привычка · what moves @ui', () => {
         catch { e = new Event('deviceorientation'); Object.defineProperty(e, 'gamma', { value: g }); }
         window.dispatchEvent(e);
       }, gamma);
-      for (const [g, want] of [[15, '5.00px'], [30, '10.00px'], [-60, '-10.00px'], [0, '0.00px']] as const) {
+      // in steps of 0.5 px since b202c46: 5 px at 15°, 3.5 px at 10° (3.33 rounded to the half)
+      for (const [g, want] of [[15, '5.0px'], [10, '3.5px'], [30, '10.0px'], [-60, '-10.0px'], [0, '0.0px']] as const) {
         await tilt(g);
         await expect.poll(() => tx(page), `gamma ${g}`).toBe(want);
       }

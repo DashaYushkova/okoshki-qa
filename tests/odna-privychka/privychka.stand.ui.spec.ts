@@ -243,9 +243,12 @@ test.describe('Одна привычка · accessibility and layout @a11y', () 
     test(`${design}: the picture is the image; the title, the habit, the home link and RU / EN stay reachable (Б-38)`, async ({ page }) => {
       const p = await openAt(page, noonOf(day(1, 5)), { state: { ...STARTED, h: habit(['d', 'm', 'x'], { start: day(1, 1), design }) } });
       await expect(p.stage).not.toHaveAttribute('role', /./);
-      await expect(p.stage.locator('svg')).toHaveAttribute('role', 'img');
-      await expect(p.stage.locator('svg')).toHaveAttribute('aria-label', label);
-      await expect(p.stage.locator('svg')).not.toHaveAttribute('aria-hidden', /./);
+      // the crystal's moving layer (svg.fx, b202c46) is hidden from screen readers; the picture itself is the image
+      const pic = p.stage.locator('> svg:not(.fx)');
+      await expect(pic).toHaveAttribute('role', 'img');
+      await expect(pic).toHaveAttribute('aria-label', label);
+      await expect(pic).not.toHaveAttribute('aria-hidden', /./);
+      for (const fx of await p.stage.locator('> svg.fx').all()) await expect(fx).toHaveAttribute('aria-hidden', 'true');
       await expect(page.getByRole('heading', { level: 1, name: 'Одна привычка' })).toHaveCount(1);
       await expect(page.getByRole('link', { name: '‹ Все календари' })).toHaveCount(1);
       await expect(page.getByRole('button', { name: 'RU', exact: true })).toHaveCount(1);

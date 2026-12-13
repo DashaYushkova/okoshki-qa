@@ -67,14 +67,6 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 8 Dec 2026: leave «Итоги» as they are until February 2027',
   },
-  'Б-61': {
-    title: 'Stands hub /test/ (a98b34d): in the new English description of the «Одна привычка» card the book title Atomic Habits is no longer in italics (it was <i> since 809a919, and the calendar page keeps it)',
-    where: 'stand',
-  },
-  'Б-60': {
-    title: '«Слово дня», stand: on the 118 px sheets the stand panel leaves, the wrapped copy error «Не получилось | скопировать» spills about 6 px past its plate in the Linux font of CI («Не получилось» is glued and 95 px wide, the plate leaves 76 px)',
-    where: 'stand',
-  },
   'Б-58': {
     title: 'Russian texts: a spaced dash can start a line (the hub, «Скоро» and «О проекте»; the Saturdays cover), the space before it is not U+00A0',
     where: 'stand+prod',
