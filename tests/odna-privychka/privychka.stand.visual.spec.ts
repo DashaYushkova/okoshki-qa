@@ -59,7 +59,8 @@ test.describe('Одна привычка · every screen @visual', () => {
     await settle(page);
     // the stand panel is fixed at the bottom and since 929c585 tall on a phone: out of every snapshot but its own
     if (target !== '#pStand') await page.evaluate(() => { const p = document.getElementById('pStand'); if (p) p.style.visibility = 'hidden'; });
-    const mask = [page.locator('#pNow')];
+    // the stand's clock line ticks: masked in the panel's own shot only (a mask is painted even over a hidden element)
+    const mask = target === '#pStand' ? [page.locator('#pNow')] : [];
     if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask, timeout: 30_000 });
     else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
   };
