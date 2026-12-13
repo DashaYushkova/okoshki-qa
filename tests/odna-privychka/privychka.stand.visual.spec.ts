@@ -54,8 +54,9 @@ test.describe('Одна привычка · every screen @visual', () => {
     if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask, timeout: 30_000 });
     else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
   };
+  // since 929c585 a record is a day-attempt: with «не вышло» days in `marks` the page is shown the day after the last one
   const at = (n: number, design: (typeof DESIGNS)[number], o: { color?: string; fill?: 'd' | 'm' | 'x'; marks?: ('d' | 'm' | 'x')[] } = {}) =>
-    ({ iso: noonOf(addDays(day(1, 1), n - 1)), state: { h: habit(o.marks ?? Array(Math.min(n - 1, 25)).fill(o.fill ?? 'd'), { start: day(1, 1), design, color: o.color ?? COLORS[design][0] }) } });
+    ({ iso: noonOf(addDays(day(1, 1), o.marks ? o.marks.length : n - 1)), state: { h: habit(o.marks ?? Array(Math.min(n - 1, 25)).fill(o.fill ?? 'd'), { start: day(1, 1), design, color: o.color ?? COLORS[design][0] }) } });
 
   for (const lang of ['ru', 'en'] as const)
     test(`${lang.toUpperCase()}: the start screen`, async ({ page }) => {
@@ -91,8 +92,9 @@ test.describe('Одна привычка · every screen @visual', () => {
       });
 
   for (const design of DESIGNS)
-    test(`${design}: window 10 with an answer, the strip and the legend`, async ({ page }) => {
-      const { iso, state } = at(10, design, { marks: ['d', 'm', 'x', 'd', 'd', 'm', 'd', 'x', 'd'] });
+    test(`${design}: step 10 with an answer, the strip and the legend`, async ({ page }) => {
+      // nine steps counted over eleven days: two «не вышло» days repeat a step
+      const { iso, state } = at(10, design, { marks: ['d', 'm', 'x', 'd', 'd', 'm', 'd', 'x', 'd', 'd', 'd'] });
       await openAt(page, iso, { state });
       await page.locator('#ans').fill('Каждый вечер в 22:00, в кресле у окна');
       await shot(page, 'section.card:has(.msg)', `privychka-${design}-card.png`);
@@ -100,12 +102,12 @@ test.describe('Одна привычка · every screen @visual', () => {
 
   for (const design of DESIGNS)
     test(`${design}: the whole page on the final screen`, async ({ page }) => {
-      const { iso, state } = at(26, design, { marks: [...Array(20).fill('d'), 'm', 'm', 'x', 'd', 'd'] });
+      const { iso, state } = at(26, design, { marks: [...Array(20).fill('d'), 'm', 'm', 'x', 'd', 'd', 'd'] });
       await openAt(page, iso, { state: { ...state, later: [{ id: 'l1', t: 'бегать' }] } });
       await shot(page, 'page', `privychka-${design}-final-page.png`);
     });
 
-  test('a window after «Не вышло» and a window opened on an earlier day', async ({ page }) => {
+  test('a step after «Не вышло» and a step opened on an earlier day', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)), { state: { h: habit(['d', 'd', 'd', 'x'], { start: day(1, 1), design: 'camellia' }) } });
     await shot(page, 'section.card:has(.msg)', 'privychka-after-miss.png');
     await p.goTo(noonOf(day(1, 7)));
