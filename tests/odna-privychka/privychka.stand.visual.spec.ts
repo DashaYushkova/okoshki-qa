@@ -9,23 +9,30 @@ import { addDays, day, habit, noonOf, openAt } from './helpers';
  */
 test.describe('Одна привычка · visual snapshots @visual', () => {
   test.use({ reducedMotion: 'reduce' });
-  const PET = { h: habit(['d', 'm', 'x'], { start: day(1, 1), design: 'pet', name: 'Прицепи одну привычку', mini: 'Крошечная: ы, ь, ъ' }) };
+  // step 4, repeated after a «не вышло» day: steps 1–3 hold Dasha's draft texts, never in a snapshot (since 929c585 a
+  // «не вышло» day repeats its step, so three check-ins with one «не вышло» would show step 3)
+  const PET = { h: habit(['d', 'm', 'd', 'x'], { start: day(1, 1), design: 'pet', name: 'Прицепи одну привычку', mini: 'Крошечная: ы, ь, ъ' }) };
+  /** The stand panel is fixed at the bottom and since 929c585 tall on a phone: out of every snapshot but its own. */
+  const noPanel = (page: import('@playwright/test').Page) => page.evaluate(() => { const p = document.getElementById('pStand'); if (p) p.style.visibility = 'hidden'; });
 
   test('tamagotchi: the heading «Одна привычка»', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: PET });
+    await openAt(page, noonOf(day(1, 5)), { state: PET });
     await settle(page);
+    await noPanel(page);
     await expect(page.locator('h1')).toHaveScreenshot('privychka-pet-heading.png');
   });
 
-  test('tamagotchi: the window card', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: PET });
+  test('tamagotchi: the step card', async ({ page }) => {
+    await openAt(page, noonOf(day(1, 5)), { state: PET });
+    await expect(page.locator('#wK'), 'a step with a sample text, never 1–3').toHaveText(/\b4\b/);
     await settle(page);
+    await noPanel(page);
     await expect(page.locator('section.card', { has: page.locator('.msg') })).toHaveScreenshot('privychka-pet-window.png');
   });
 
   // site 2791384: the patched pixel 5 next to an S, in the three weights the tamagotchi uses
   test('tamagotchi: «15 25 S» in Pixelify Sans 400, 500 and 600', async ({ page }) => {
-    await openAt(page, noonOf(day(1, 4)), { state: PET });
+    await openAt(page, noonOf(day(1, 5)), { state: PET });
     await page.evaluate(async () => {
       const box = document.createElement('div');
       box.id = 'qa-digits';
@@ -50,6 +57,8 @@ test.describe('Одна привычка · every screen @visual', () => {
   const DESIGNS = ['camellia', 'crystal', 'pet'] as const;
   const shot = async (page: Page, target: 'page' | string, name: string) => {
     await settle(page);
+    // the stand panel is fixed at the bottom and since 929c585 tall on a phone: out of every snapshot but its own
+    if (target !== '#pStand') await page.evaluate(() => { const p = document.getElementById('pStand'); if (p) p.style.visibility = 'hidden'; });
     const mask = [page.locator('#pNow')];
     if (target === 'page') await expect(page).toHaveScreenshot(name, { fullPage: true, mask, timeout: 30_000 });
     else await expect(page.locator(target).first()).toHaveScreenshot(name, { mask, timeout: 30_000 });
