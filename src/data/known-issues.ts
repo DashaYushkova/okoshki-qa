@@ -75,6 +75,7 @@ export const KNOWN_BUGS = {
   'Б-58': {
     title: 'Russian texts: a spaced dash can start a line (the hub, «Скоро» and «О проекте»; the Saturdays cover), the space before it is not U+00A0',
     where: 'stand+prod',
+    approved: 'Dasha, 12 Dec 2026, 23:14 (development chat, recorded 13 Dec, 11:00): «Нет, не приклеивать тире… если за что-нибудь мой глаз зацепится, я тогда скажу поменять, пока что ничего» — not to be fixed until she asks',
   },
 } satisfies Record<string, KnownBug>;
 

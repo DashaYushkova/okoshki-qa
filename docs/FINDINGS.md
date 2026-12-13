@@ -15,7 +15,8 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   glue every spaced dash to the word before it with U+00A0, as short words are glued. `hangingWords` now reports
   "word ⏎ —" in both languages; the known lines are filtered by `KNOWN_HANGING`, and the bug itself is a markup check
   (a count, the same on every machine): «RU: a dash never starts a line …» in `hub.progress`, `hub.stand`,
-  `subboty.live`, `subboty.stand.typography`. Not approved yet, so the verdict stays red.
+  `subboty.live`, `subboty.stand.typography`. Dasha, 12 Dec 2026, 23:14: do not glue the dashes («пока что ничего»),
+  so it stays as it is until she asks; approved, the verdict no longer waits for it.
 - **П-9 — «Одна привычка», stand: the check-in buttons keep 8 px between them up to 340 px too** (12 Dec 2026). The
   3b4a03a record says 6 px up to 340 px; the page has `@media (max-width:340px){.marks{gap:6px}}`, but a later
   `.marks{flex-wrap:wrap;gap:8px}` wins. Nothing sticks out either way. A question, not a known bug: the gap is
