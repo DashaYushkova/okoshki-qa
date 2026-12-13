@@ -5,20 +5,18 @@
   ],
   "site": "c8581cd393cd",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49151120026",
-  "at": "2026-12-13T20:48:23.482Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49155316376",
+  "at": "2026-12-13T21:23:42.641Z",
   "stand": {
     "verdict": "red",
-    "failed": 18,
-    "flaky": 1,
+    "failed": 9,
+    "flaky": 4,
     "knownBugsApproved": [
-      "Б-58"
+      "Б-58",
+      "Б-62"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
-      "hub": [
-        "failed"
-      ],
       "odna-privychka": [
         "failed"
       ],
@@ -26,13 +24,13 @@
         "failed"
       ],
       "*": [
-        "не досчитали: iphone-15, iphone-17-pro-max"
+        "не досчитали: iphone-15, ipad-mini"
       ]
     },
     "carried": [],
     "missingDevices": [
       "iphone-15",
-      "iphone-17-pro-max"
+      "ipad-mini"
     ]
   },
   "prod": {
@@ -46,13 +44,13 @@
     "knownBugsNotApproved": [],
     "redSuites": {
       "*": [
-        "не досчитали: iphone-15, iphone-17-pro-max"
+        "не досчитали: iphone-15, ipad-mini"
       ]
     },
     "carried": [],
     "missingDevices": [
       "iphone-15",
-      "iphone-17-pro-max"
+      "ipad-mini"
     ]
   }
 }
