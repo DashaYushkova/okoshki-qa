@@ -1513,5 +1513,63 @@
         "* (58906b1): не досчитали: iphone-15, iphone-17-pro-max"
       ]
     }
+  },
+  "c8581cd393cd": {
+    "waitsForRelease": [
+      "Главная: applyLang, draw, statusText, layout (new), rowHeads (new), rowSizes (new), sections (new)",
+      "Слово дня: bindCopy"
+    ],
+    "site": "c8581cd393cd",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49151120026",
+    "at": "2026-12-13T20:48:23.482Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 18,
+      "flaky": 1,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ],
+        "odna-privychka": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ],
+        "*": [
+          "не досчитали: iphone-15, iphone-17-pro-max"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "iphone-15",
+        "iphone-17-pro-max"
+      ]
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58",
+        "П-2"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "*": [
+          "не досчитали: iphone-15, iphone-17-pro-max"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "iphone-15",
+        "iphone-17-pro-max"
+      ]
+    }
   }
 }
