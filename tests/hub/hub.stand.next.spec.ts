@@ -137,7 +137,7 @@ test.describe(`${t.title} · sections by date (god/hub-next; c2d46ec, fb8f43c, 0
   });
 
   for (const iso of ['2026-12-13T12:00', '2027-01-01T12:00', '2027-01-15T12:00', '2027-02-01T12:00'])
-    test(`${iso.slice(0, 10)}: above 860 px every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row`, async ({ page }) => {
+    test(`${iso.slice(0, 10)}: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await openOnDay(page, iso, { t });
       const rows = () => page.locator('#rows .live').evaluateAll((ls) => ls.map((l) => {
@@ -147,10 +147,15 @@ test.describe(`${t.title} · sections by date (god/hub-next; c2d46ec, fb8f43c, 0
         const one = cards.length === 1 ? (() => { const pic = cards[0].querySelector('.pic, img, svg')!.getBoundingClientRect(), h = cards[0].querySelector('h3')!.getBoundingClientRect(); return { side: pic.right <= h.left + 1 }; })() : null;
         return { n: cards.length, cols, tracks, one, cls: l.className };
       }).filter((r) => r.n));
-      for (const r of await rows()) {
-        expect(r.tracks, `${r.cls}: no empty place in the row`).toBe(r.n);
-        expect(r.cols, `${r.cls}: all its cards side by side`).toBe(r.n);
-        if (r.one) expect(r.one.side, `${r.cls}: the picture beside the text`).toBe(true);
+      // 1280 px and 870 px, just above the edge
+      for (const width of [1280, 870]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const r of await rows()) {
+          expect(r.tracks, `${width} px, ${r.cls}: no empty place in the row`).toBe(r.n);
+          expect(r.cols, `${width} px, ${r.cls}: all its cards side by side`).toBe(r.n);
+          if (r.one) expect(r.one.side, `${width} px, ${r.cls}: the picture beside the text`).toBe(true);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} px: nothing wider than the screen`).toBe(true);
       }
       await page.setViewportSize({ width: 860, height: 900 });
       for (const r of await rows()) expect(r.cols, `${r.cls} at 860 px: one a row`).toBe(1);

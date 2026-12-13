@@ -481,6 +481,15 @@ test.describe('Одна привычка · what moves @ui', () => {
       }
     });
 
+    // 37844f7: the glint runs on the step screen only; in the design cards of the start form it stands off the edge
+    test('crystal: no glint runs in the design cards of the start form, only on the step screen', async ({ page }) => {
+      await openAt(page, noonOf(START));
+      await expect(page.locator('button[data-design="crystal"]')).toBeVisible();
+      expect(await running(page, '.glint, .glint-band'), 'the start form').toBe(0);
+      await show(page, habitOf(marks(3, 0, 0), 'crystal'));
+      expect(await running(page, '#stage svg.fx .glint-band'), 'the step screen').toBeGreaterThan(0);
+    });
+
     test('tamagotchi: it bobs', async ({ page }) => {
       await openAt(page, noonOf(START));
       await show(page, habitOf(marks(8, 0, 0), 'pet'));
@@ -532,6 +541,7 @@ test.describe('Одна привычка · what moves @ui', () => {
     await openAt(page, noonOf(START));
     await show(page, habitOf(marks(10, 2, 1), 'crystal'));
     expect(await running(page, '#stage .spark, #stage .mote, #stage .spec, #stage .spec2')).toBe(0);
+    expect(await running(page, '#stage .glint, #stage .glint-band'), 'no glint running across the crystals (37844f7)').toBe(0);
     expect(await page.locator('#stage .spec').first().evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s');
     await show(page, habitOf(marks(8, 0, 0), 'pet'));
     expect(await running(page, '#stage .pet-bob, #stage .pet-jump, #stage .pet-mood')).toBe(0);
