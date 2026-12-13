@@ -21,11 +21,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - RU: «Честно о сроках» on the start screen and before the start
 - RU: the final screen says the habit needs about another month
 - RU: the reminder says what it is for
-- RU: «Ещё 25 окон с этой же привычкой» has its hint right under it (1b4278d)
+- RU: «Ещё 25 шагов с этой же привычкой» has its hint right under it (1b4278d)
 - EN: «Честно о сроках» on the start screen and before the start
 - EN: the final screen says the habit needs about another month
 - EN: the reminder says what it is for
-- EN: «Another 25 windows with the same habit» has its hint right under it (1b4278d)
+- EN: «Another 25 steps with the same habit» has its hint right under it (1b4278d)
 
 ## Одна привычка · a long task wraps @ui
 
@@ -72,13 +72,13 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Одна привычка · the window line @e2e
 
-- window 1: just «Утро · окно 1 из 25», nothing behind or left (9702064)
-- window 2: just «Утро · окно 2 из 25», nothing behind or left (9702064)
-- window 8: just «Утро · окно 8 из 25», nothing behind or left (9702064)
-- window 12: just «Утро · окно 12 из 25», nothing behind or left (9702064)
-- window 13: just «Утро · окно 13 из 25», nothing behind or left (9702064)
-- window 24: just «Утро · окно 24 из 25», nothing behind or left (9702064)
-- window 25: just «Утро · окно 25 из 25», nothing behind or left (9702064)
+- window 1: just «Утро · шаг 1 из 25», nothing behind or left (9702064)
+- window 2: just «Утро · шаг 2 из 25», nothing behind or left (9702064)
+- window 8: just «Утро · шаг 8 из 25», nothing behind or left (9702064)
+- window 12: just «Утро · шаг 12 из 25», nothing behind or left (9702064)
+- window 13: just «Утро · шаг 13 из 25», nothing behind or left (9702064)
+- window 24: just «Утро · шаг 24 из 25», nothing behind or left (9702064)
+- window 25: just «Утро · шаг 25 из 25», nothing behind or left (9702064)
 
 ## Одна привычка · «Стереть всё» in the footer @e2e
 
@@ -108,13 +108,15 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - 7 habits: newest first, 6 shown, «Показать все» and «Свернуть»
 - 15 habits: newest first, 6 shown, «Показать все» and «Свернуть»
 - each habit: short dates and the tally as squares named in words; an unfinished one says where it stopped
-- in English: «Show all», «Show less», the tally and «Stopped at window N»
+- in English: «Show all», «Show less», the tally and «Stopped at step N»
 
 ## Одна привычка · captions on the picture @e2e
 
-- camellia, window 13: «Раскрывается первый цветок»
-- camellia, window 15: «Раскрывается второй цветок»
-- camellia, window 17: «Раскрывается верхний бутон»
+- camellia, window 1: «Камелия будет расти вместе с привычкой»
+- camellia, window 18: «Раскрывается первый цветок»
+- camellia, window 19: «Раскрывается второй цветок»
+- camellia, window 21: «Раскрывается верхний бутон»
+- camellia, window 18 (all «по минимуму»): «Раскрывается первый цветок»
 - camellia, window 20: «До полного цветения осталось совсем чуть-⁠чуть»
 - camellia, window 25: «Камелия выросла вместе с привычкой и зацвела»
 - camellia, the final screen: «Камелия выросла вместе с привычкой и зацвела»
@@ -123,7 +125,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - crystal, the final screen: «Друза выросла вместе с привычкой и сияет»
 - pet, window 20: «Ещё чуть-чуть — и будет совсем взрослый»
 - pet, the final screen: «Вырос вместе с привычкой!»
-- pet, the final screen (all «по минимуму»): «Растёт вместе с привычкой»
+- pet, the final screen (all «по минимуму»): «Вырос вместе с привычкой!»
+- crystal, the final screen (all «по минимуму»): «Друза выросла вместе с привычкой и сияет»
 - the camellia never says «Распустился …» any more, in any window
 - RU at 320 px: every caption stays inside the picture and off the heading
 - RU at 390 px: every caption stays inside the picture and off the heading
@@ -182,10 +185,10 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the next window opens only on a new day, from 4:00, once this one is checked in
 - a window not checked in waits and says when it opened
 - a late check-in opens today’s window right away, and no day is lost (9ee65c8)
-- …also after several missed days: one check-in, then today’s window (9ee65c8)
+- …also after several missed days: one check-in, then today’s attempt; a late «не вышло» opens the same step again today (929c585)
 - in English the waiting window says today’s window opens right away (9ee65c8)
-- after «не вышло» the next window says to just try again (9ee65c8)
-- after «по минимуму» or «сделано» it does not
+- after «не вышло» the same step opens again the next day and says to just try again (929c585)
+- after «по минимуму» or «сделано» it does not, and the next step opens
 - a habit name is shown as text, never as markup
 
 ## Одна привычка · «На потом» @e2e
@@ -231,26 +234,26 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Одна привычка · the camellia winter caption @e2e
 
-- January: on window 13
+- January: on step 18
 - January: on the final screen
-- February: on window 13
+- February: on step 18
 - February: on the final screen
-- December: on window 13
+- December: on step 18
 - December: on the final screen
-- March: not on window 13
+- March: not on step 18
 - March: not on the final screen
-- June: not on window 13
+- June: not on step 18
 - June: not on the final screen
-- November: not on window 13
+- November: not on step 18
 - November: not on the final screen
-- January: not on window 1
-- January: not on window 12
-- January: not on window 14
-- January: not on window 19
-- January: not on window 25
-- January: never for the crystal on window 13
+- January: not on step 1
+- January: not on step 13
+- January: not on step 17
+- January: not on step 19
+- January: not on step 25
+- January: never for the crystal on step 18
 - January: never for the crystal on the final screen
-- January: never for the tamagotchi on window 13
+- January: never for the tamagotchi on step 18
 - January: never for the tamagotchi on the final screen
 - in English
 
@@ -272,10 +275,10 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - not before the first habit is over, and not when «На потом» is empty
 - …and not when «На потом» is empty
 
-## Одна привычка · stand: «К 25-му окну» @e2e
+## Одна привычка · stand: «К 25-му шагу» @e2e
 
 - it is there only once a habit has started
-- it checks in windows 1–24 on the days before and opens window 25 today; then the final screen and the pick from «На потом»
+- it checks in steps 1–24 over the 26 days before, two of them «не вышло», and opens step 25 today; then the final screen and the pick from «На потом»
 
 ## Одна привычка · picture captions @i18n
 
@@ -328,53 +331,47 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Одна привычка · start over and erase everything @e2e
 
-- «Начать заново с окна 1» asks first; «Отмена» goes back to the link
+- «Начать заново с шага 1» asks first; «Отмена» goes back to the link
 - «Да, начать заново»: the same habit from window 1 today, the old round in «Мои привычки» as «остановлено на окне 6»
 - «Стереть всё» asks first, «Отмена» keeps everything; «Да, стереть всё» starts afresh, keeps the language and other calendars
 
-## Одна привычка · captions follow how much grew (П-5) @e2e @i18n
+## Одна привычка · one caption at the end and on step 20 (П-5) @e2e @i18n
 
-- crystal, the final screen, g 25: «Друза выросла вместе с привычкой и сияет»
-- crystal, the final screen, g 20: «Друза выросла вместе с привычкой и сияет»
-- crystal, the final screen, g 19.5: «Друза растёт вместе с привычкой и уже сияет»
-- crystal, the final screen, g 5: «Друза растёт вместе с привычкой и уже сияет»
-- crystal, the final screen, g 4.5: «Друза только начала расти. Ещё 25 окон, и она подрастёт»
-- crystal, the final screen, g 0: «Друза только начала расти. Ещё 25 окон, и она подрастёт»
-- camellia, the final screen, g 25: «Камелия выросла вместе с привычкой и зацвела»
-- camellia, the final screen, g 20: «Камелия выросла вместе с привычкой и зацвела»
-- camellia, the final screen, g 19.5: «Камелия растёт вместе с привычкой и уже зацвела»
-- camellia, the final screen, g 5: «Камелия растёт вместе с привычкой и уже зацвела»
-- camellia, the final screen, g 4.5: «Камелия ещё маленькая, но уже зацвела»
-- camellia, the final screen, g 0: «Камелия ещё маленькая, но уже зацвела»
-- pet, the final screen, g 20: «Вырос вместе с привычкой!»
-- pet, the final screen, g 19.5: «Растёт вместе с привычкой»
-- pet, the final screen, g 12.5 (all «по минимуму»): «Растёт вместе с привычкой»
-- pet, the final screen, g 1: «Растёт вместе с привычкой»
-- pet, the final screen, g 0.5: «Ещё не вылупился, но уже готов ко второму кругу»
-- pet, the final screen, g 0: «Ещё не вылупился, но уже готов ко второму кругу»
-- crystal, window 25, g 20: «Друза выросла вместе с привычкой и сияет»
-- crystal, window 25, g 19.5: «Друза растёт вместе с привычкой и уже сияет»
-- crystal, window 25, g 4.5: «Друза только начала расти. Ещё 25 окон, и она подрастёт»
-- camellia, window 25, g 20: «Камелия выросла вместе с привычкой и зацвела»
-- camellia, window 25, g 19.5: «Камелия растёт вместе с привычкой и уже зацвела»
-- camellia, window 25, g 4.5: «Камелия ещё маленькая, но уже зацвела»
-- crystal, window 20, g 15: «Ещё немного, и друза полностью вырастет»
-- crystal, window 20, g 14.5: no «almost»
-- camellia, window 20, g 15: «До полного цветения осталось совсем чуть-⁠чуть»
-- camellia, window 20, g 14.5: no «almost»
-- pet, window 20, g 15: «Ещё чуть-чуть — и будет совсем взрослый»
-- pet, window 20, g 14.5: no «almost»
+- crystal, the final screen, all «сделано»: «Друза выросла вместе с привычкой и сияет»
+- crystal, step 20, all «сделано»: «Ещё немного, и друза полностью вырастет»
+- crystal, the final screen, all «по минимуму»: «Друза выросла вместе с привычкой и сияет»
+- crystal, step 20, all «по минимуму»: «Ещё немного, и друза полностью вырастет»
+- crystal, the final screen, a mix with six «не вышло» days: «Друза выросла вместе с привычкой и сияет»
+- crystal, step 20, a mix with six «не вышло» days: «Ещё немного, и друза полностью вырастет»
+- camellia, the final screen, all «сделано»: «Камелия выросла вместе с привычкой и зацвела»
+- camellia, step 20, all «сделано»: «До полного цветения осталось совсем чуть-⁠чуть»
+- camellia, the final screen, all «по минимуму»: «Камелия выросла вместе с привычкой и зацвела»
+- camellia, step 20, all «по минимуму»: «До полного цветения осталось совсем чуть-⁠чуть»
+- camellia, the final screen, a mix with six «не вышло» days: «Камелия выросла вместе с привычкой и зацвела»
+- camellia, step 20, a mix with six «не вышло» days: «До полного цветения осталось совсем чуть-⁠чуть»
+- pet, the final screen, all «сделано»: «Вырос вместе с привычкой!»
+- pet, step 20, all «сделано»: «Ещё чуть-чуть — и будет совсем взрослый»
+- pet, the final screen, all «по минимуму»: «Вырос вместе с привычкой!»
+- pet, step 20, all «по минимуму»: «Ещё чуть-чуть — и будет совсем взрослый»
+- pet, the final screen, a mix with six «не вышло» days: «Вырос вместе с привычкой!»
+- pet, step 20, a mix with six «не вышло» days: «Ещё чуть-чуть — и будет совсем взрослый»
+- crystal, step 25 before its check-in: the end caption already («Друза выросла вместе с привычкой и сияет»)
+- camellia, step 25 before its check-in: the end caption already («Камелия выросла вместе с привычкой и зацвела»)
+- the captions for partial growth never show any more: the end and steps 18–25 in every design
 
 ## Одна привычка · what the tamagotchi says @e2e @i18n
 
 - after one «сделано» it hatches: «Вылупился!»
-- after one «по минимуму» it is still an egg: «Вот-вот вылупится и будет расти вместе с привычкой»
+- after one «по минимуму» it hatches too (929c585): «Вылупился!»
+- after a first «не вышло» it is still an egg: «Вот-вот вылупится и будет расти вместе с привычкой»
 - a day done: «Сыт и счастлив»
 - a day at the minimum: «Перекусил, доволен»
 - a day that did not happen: «Скучал, но ждёт тебя»
-- g 6: the second stage: «Подрос: уже не малыш»
-- g 13: a teenager: «Уже подросток»
-- g 20: grown: «Вырос!»
+- 6 counted: the second stage: «Подрос: уже не малыш»
+- 6 counted, all «по минимуму»: the second stage too: «Подрос: уже не малыш»
+- 13 counted: a teenager: «Уже подросток»
+- 13 counted after five «не вышло» days: a teenager all the same: «Уже подросток»
+- 20 counted: grown: «Вырос!»
 - the day after it grew: how the day went again: «Сыт и счастлив»
 
 ## Одна привычка · where the captions sit @ui
@@ -382,14 +379,15 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - crystal, window 20: left 234, top 128, 146 wide
 - crystal, window 25: left 234, top 128, 146 wide
 - crystal, the final screen: left 234, top 128, 146 wide
-- camellia: the captions above the plant (windows 1, 13, 15, 17, 20) start at 206 and are 168 wide, with the same air above the plant in RU and EN
-- camellia, the final screen: the caption starts 42 to the right of the top flower and ends 14 above its middle, 146 wide
+- camellia: the captions above the plant (steps 1, 18, 19, 20, 21) start at 206, are 168 wide and sit as high in RU as in EN
+- camellia, step 25 and the final screen: the caption sits upper right (262, 120 wide), just above the top flower
 
-## Одна привычка · the camellia opens slowly @e2e
+## Одна привычка · the camellia grows from the counted steps @e2e
 
-- no flower before window 13; the lower left opens on 13, the lower right on 15, the top one on 17
-- each flower grows a little every window, stays at most 86 % of its full size until window 24 and opens fully on 25
-- stamens show only once a flower is well open: none before window 23, all three flowers have them on 25
+- buds on 7, 9, 11, 13 and 15; the flowers open from 18, 19 and 21
+- each flower opens a little more every step of its own five and is fully open on 25 and at the end
+- «не вышло» days add nothing: the same counted steps draw the same camellia, and «по минимуму» grows it like «сделано»
+- «Цветёт зимой…» under the picture on step 18 and at the end, from December to February
 
 ## Одна привычка · the camellia pot and colours @ui
 
@@ -399,7 +397,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Одна привычка · the crystal shape @ui
 
 - the same check-ins draw the same crystals in every colour
-- …and other check-ins draw other crystals
+- «по минимуму» draws the same crystals as «сделано», «не вышло» days draw none, one more counted step draws more
 
 ## Одна привычка · the design cards show the beginning @ui
 
@@ -469,6 +467,57 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - RU at 360 px: the row fits, labels whole, nothing sticks out
 - EN at 320 px: the row fits, labels whole, nothing sticks out
 - EN at 360 px: the row fits, labels whole, nothing sticks out
+
+## Одна привычка · «Не вышло» repeats the step · RU @e2e
+
+- rule 4: «не вышло» does not count; the next morning from 4:00 the same step again, «Вчера не вышло…»; a reload keeps it
+- rule 6: a repeated step that counts opens the next step the next morning, without «Вчера не вышло»
+- rule 5: «не вышло» → «сделано» before 4:00 counts the step, the picture grows at once and the next step opens tomorrow
+- rule 5: «сделано» → «не вышло» before 4:00 takes the growth back, and tomorrow is the same step
+- rule 5: «сделано» ↔ «по минимуму» changes nothing in the picture
+- rules 8 and 10: a late «не вышло» for yesterday opens the same step again today; it is final, the buttons now check in today
+- rule 11: several days without a check-in, one late «не вышло»: the same step today, the days between add nothing
+
+## Одна привычка · step 25 and the end · RU @e2e
+
+- rule 12: «не вышло» on step 25 repeats step 25, no end; the end comes once it counts
+
+## Одна привычка · «Не вышло» repeats the step · EN @e2e
+
+- rule 4: «не вышло» does not count; the next morning from 4:00 the same step again, «Вчера не вышло…»; a reload keeps it
+- rule 6: a repeated step that counts opens the next step the next morning, without «Вчера не вышло»
+- rule 5: «не вышло» → «сделано» before 4:00 counts the step, the picture grows at once and the next step opens tomorrow
+- rule 5: «сделано» → «не вышло» before 4:00 takes the growth back, and tomorrow is the same step
+- rule 5: «сделано» ↔ «по минимуму» changes nothing in the picture
+- rules 8 and 10: a late «не вышло» for yesterday opens the same step again today; it is final, the buttons now check in today
+- rule 11: several days without a check-in, one late «не вышло»: the same step today, the days between add nothing
+
+## Одна привычка · step 25 and the end · EN @e2e
+
+- rule 12: «не вышло» on step 25 repeats step 25, no end; the end comes once it counts
+
+## Одна привычка · the strip and the step number from the records @e2e
+
+- «не вышло» days in the middle: step 4 open, 3 cells counted
+- «не вышло» on the first day: step 2 open, 1 cells counted
+- all «по минимуму»: step 4 open, 3 cells counted
+
+## Одна привычка · the reminder runs out after 30 days @e2e
+
+- no line without a download, however long the habit takes
+- a download keeps its day; the line is not there on day 29, it is there from day 30, with the same button
+- downloading from the line counts 30 days anew: the line goes, the focus moves to the reminder button of «Копия и напоминание»
+- in English
+- never after the end of the habit
+
+## Одна привычка · the stand panel @e2e
+
+- before a habit: the status says so, the habit buttons are hidden; RU and EN labels
+- the status follows the step, the attempt and the counted steps, with every check-in
+- «→ 3:59» and «→ 4:00» go to the next morning of the calendar; «+1 день» keeps the time
+- «Напоминание: 30 дней назад» shows the line in the step card, «сбросить» takes it away; the status counts the days
+- after the end the status says the habit is done; «Сначала» clears everything and goes to 1 January 2027, 12:00
+- «Свернуть» hides the buttons and keeps the date and the status; remembered after a reload; «Развернуть» brings them back
 
 ## Одна привычка · languages @i18n
 

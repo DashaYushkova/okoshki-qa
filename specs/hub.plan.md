@@ -486,6 +486,39 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - never writes the project name in Cyrillic
 - loads without failed or 4xx/5xx requests
 
+## Stands hub /test/ · the next main page (god/hub-next, 929c585) @e2e
+
+- 13 December, RU: the rows, their cards and «Скоро»
+- 13 December, EN: the rows, their cards and «Скоро»
+- 1 January, RU: the rows, their cards and «Скоро»
+- 1 January, EN: the rows, their cards and «Скоро»
+- 10 January, late evening, RU: the rows, their cards and «Скоро»
+- 10 January, late evening, EN: the rows, their cards and «Скоро»
+- 11 January, RU: the rows, their cards and «Скоро»
+- 11 January, EN: the rows, their cards and «Скоро»
+- 1 February, RU: the rows, their cards and «Скоро»
+- 1 February, EN: the rows, their cards and «Скоро»
+- every card title is an h3 under the row headings (h2)
+- on a computer the month row has two big cards and the year row three; below 860 px one a row
+
+## Stands hub /test/ · «Что-то новое» from 11 January @e2e
+
+- 2027-01-11: «Старт 15 января», the hint «До старта 4 дня»; not a link
+- 2027-01-14: «Старт 15 января», the hint «Старт завтра»; not a link
+
+## Stands hub /test/ · the «Одна привычка» card counts steps @e2e
+
+- «25 шагов»; a habit under way: «Твоя привычка: шаг N из 25», «не вышло» days repeat a step
+- a finished habit: «все 25 шагов позади»
+
+## Stands hub /test/ · the strip of dates @e2e
+
+- «Главная на дату»: 13 December, 1 January, 11 January, 1 February and «Сейчас»; a button moves the page to its day
+
+## Stands hub /test/ · the footer (Б-59) @ui
+
+- the project, author and contacts sections sit in a <footer>, as on the real hub
+
 ## Stands hub /test/ @e2e
 
 - it is the hub, marked as a test page and kept out of search @smoke
