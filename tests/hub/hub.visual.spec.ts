@@ -2,12 +2,20 @@ import { test, expect } from '../../src/fixtures/test';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { settle } from '../../src/utils/layout';
+import { release } from '../../src/utils/release';
 
 /**
  * Visual regression: pixel snapshots of the hub on every device.
  * Baselines live in /snapshots and are refreshed with the "Update snapshots" workflow.
  * The clock is frozen so date-dependent chips never change the picture.
  */
+/**
+ * The next main page (god/hub-next) has its own baselines, «…-next.png»: production keeps the old ones until its release
+ * (src/utils/release.ts), and the first run after it creates the new ones (CI runs with --update-snapshots=missing and
+ * commits first-time baselines), so the release does not turn this red. Look the new ones over after the release.
+ */
+const sfx = async () => ((await release()).nextHub ? '-next' : '');
+
 test.describe('Hub · visual snapshots @visual', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: at(2026, 12, 10) });
@@ -18,14 +26,14 @@ test.describe('Hub · visual snapshots @visual', () => {
       const hub = new HubPage(page);
       await hub.open({ lang });
       await settle(page);
-      await expect(page).toHaveScreenshot(`hub-first-screen-${lang}.png`);
+      await expect(page).toHaveScreenshot(`hub-first-screen-${lang}${await sfx()}.png`);
     });
 
     test(`full page · ${lang}`, async ({ page }) => {
       const hub = new HubPage(page);
       await hub.open({ lang });
       await settle(page);
-      await expect(page).toHaveScreenshot(`hub-full-${lang}.png`, { fullPage: true });
+      await expect(page).toHaveScreenshot(`hub-full-${lang}${await sfx()}.png`, { fullPage: true });
     });
   }
 
@@ -33,7 +41,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     const hub = new HubPage(page);
     await hub.open();
     await settle(page);
-    await expect(hub.calendars).toHaveScreenshot('hub-cards.png');
+    await expect((await release()).nextHub ? page.locator('#rows') : hub.calendars).toHaveScreenshot(`hub-cards${await sfx()}.png`);
   });
 
   test('upcoming calendars', async ({ page }) => {
@@ -41,7 +49,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     await hub.open();
     await hub.soon.scrollIntoViewIfNeeded();
     await settle(page);
-    await expect(hub.soon).toHaveScreenshot('hub-soon.png');
+    await expect(hub.soon).toHaveScreenshot(`hub-soon${await sfx()}.png`);
   });
 
   test('footer with contacts and support', async ({ page }) => {
@@ -49,7 +57,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     await hub.open();
     await hub.footer.scrollIntoViewIfNeeded();
     await settle(page);
-    await expect(hub.footer).toHaveScreenshot('hub-footer.png');
+    await expect(hub.footer).toHaveScreenshot(`hub-footer${await sfx()}.png`);
   });
 
   test('card with personal progress', async ({ page }) => {
@@ -59,7 +67,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     const hub = new HubPage(page);
     await hub.open();
     await settle(page);
-    await expect(hub.god).toHaveScreenshot('hub-god-card-progress.png');
+    await expect(hub.god).toHaveScreenshot(`hub-god-card-progress${await sfx()}.png`);
   });
 
   // opened «Итоги» windows each show a piece of one glowing star (hub only: no calendar content)
@@ -75,7 +83,7 @@ test.describe('Hub · visual snapshots @visual', () => {
       await hub.open();
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
       await settle(page);
-      await expect(hub.picItogi).toHaveScreenshot(`hub-itogi-preview-${n}.png`);
+      await expect(hub.picItogi).toHaveScreenshot(`hub-itogi-preview-${n}${await sfx()}.png`);
     });
   }
 });

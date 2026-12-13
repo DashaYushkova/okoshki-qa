@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
-import { TARGETS, moveTo, openOn } from './targets';
+import { TARGETS, isNext, moveTo, openOn } from './targets';
 
 /**
  * The hub cards, on the stands' hub /test/ and, since the release of 9 Dec 2026 (site 75e1982, «(stand 7e448fd)»), on
@@ -67,7 +67,7 @@ for (const t of TARGETS) {
 
     test('in December «Итоги» count only the days of December so far', async ({ page }) => {
       const hub = await openOn(page, t, '2026-12-08', itogi(2, 1));
-      await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'До 10 января' : 'Идёт сейчас'); // the stand (c2d46ec): «До 10 января» all December
+      await expect(hub.chipItogi).toHaveText((await isNext(t)) ? 'До 10 января' : 'Идёт сейчас'); // the next main page (c2d46ec): «До 10 января» all December
       await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 2 окна из 31', 'ждут ответа: 7']);
     });
 
@@ -192,7 +192,7 @@ for (const t of TARGETS) {
     ] as const)
       test(`December ${standDay}: «Итоги» at zero (${waiting}), the 2027 calendars count down ${days} (c2be380)`, async ({ page }) => {
         const hub = await openOn(page, t, day, {});
-        await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'До 10 января' : 'Идёт сейчас'); // the stand (c2d46ec): «До 10 января» all December
+        await expect(hub.chipItogi).toHaveText((await isNext(t)) ? 'До 10 января' : 'Идёт сейчас'); // the next main page (c2d46ec): «До 10 января» all December
         await expectProgress(await progressOf(hub.mineItogi), 'Твои итоги 2026:', ['открыто 0 окон из 31', waiting]);
         await expect(await hintOf(hub.mineGod)).toHaveText(`До старта ${days}`);
         await expect(await hintOf(hub.mineSlovo)).toHaveText(`До первого листка ${days}`);
@@ -216,7 +216,7 @@ for (const t of TARGETS) {
     });
 
     test('out of season «Итоги» say when the next review opens; the others keep counting (c2be380)', async ({ page }) => {
-      test.skip(t.env === 'stand', '«Итоги» are hidden out of season on the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
+      test.skip(await isNext(t), '«Итоги» are hidden out of season on the next main page (god/hub-next; the stands’ hub since 929c585, production since its release): hub.stand.next.spec.ts');
       const hub = await openOn(page, t, '2026-10-26', {});
       await expect(hub.chipItogi).toHaveText('Каждый декабрь');
       await expect(await hintOf(hub.mineItogi)).toHaveText('Следующие итоги откроются 1 декабря');
@@ -263,7 +263,7 @@ for (const t of TARGETS) {
     test('the new description of «Год с собой» (b77e0bd)', async ({ page }) => {
       await openOn(page, t, '2027-01-02', {});
       // the stands' hub since a98b34d: descriptions evened out in length, waiting for Dasha's «да» — read by key, not word for word
-      if (t.env === 'stand') expect(((await page.locator('#aGod p[data-t="gP"]').textContent()) ?? '').trim().length).toBeGreaterThan(60);
+      if (await isNext(t)) expect(((await page.locator('#aGod p[data-t="gP"]').textContent()) ?? '').trim().length).toBeGreaterThan(60);
       else await expect(page.locator('#aGod p[data-t="gP"]')).toHaveText('Вопросы к себе на целый год. Окна по будням короткие, на пару минут, а воскресные побольше. У каждого месяца своя тема.');
     });
   });
@@ -342,24 +342,24 @@ for (const t of TARGETS) {
    */
   // the stands' hub since c2d46ec / 05a560a (Dasha, 13 Dec 2026): «Доступен с 1 января» before the start, and «Итоги»
   // say «До 10 января» all December; production keeps «Старт 1 января 2027» and «Идёт сейчас» until that release
-  const stand = t.env === 'stand';
-  const START: [string, string] = stand ? ['Доступен с 1 января', 'Available starting January 1'] : ['Старт 1 января 2027', 'Starts January 1, 2027'];
+  // production follows with its release (src/utils/release.ts): `next` picks the chips of the page the target shows
+  const START = (next: boolean): [string, string] => (next ? ['Доступен с 1 января', 'Available starting January 1'] : ['Старт 1 января 2027', 'Starts January 1, 2027']);
   const allOf = (y: number): [string, string] => [`Весь ${y}-й год`, `All of ${y}`];
   const EVERY_DEC: [string, string] = ['Каждый декабрь', 'Every December'];
   // production too since the release of 11 Dec 2026 (15d8711)
   const JAN: [string, string] = ['До 10 января', 'Until January 10'];
   const LATE_JAN: [string, string] = EVERY_DEC;
-  const DEC: [string, string] = stand ? JAN : ['Идёт сейчас', 'Running now'];
-  const CHIPS: { day: string; itogi: [string, string]; god: [string, string]; slovo: [string, string] }[] = [
-    { day: '2026-11-30', itogi: EVERY_DEC, god: START, slovo: START },
-    { day: '2026-12-01', itogi: DEC, god: START, slovo: START },
-    { day: '2026-12-31', itogi: DEC, god: START, slovo: START },
+  const DEC = (next: boolean): [string, string] => (next ? JAN : ['Идёт сейчас', 'Running now']);
+  const CHIPS = (n: boolean): { day: string; itogi: [string, string]; god: [string, string]; slovo: [string, string] }[] => [
+    { day: '2026-11-30', itogi: EVERY_DEC, god: START(n), slovo: START(n) },
+    { day: '2026-12-01', itogi: DEC(n), god: START(n), slovo: START(n) },
+    { day: '2026-12-31', itogi: DEC(n), god: START(n), slovo: START(n) },
     { day: '2027-01-01', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-10', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-11', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-31', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-02-01', itogi: EVERY_DEC, god: allOf(2027), slovo: allOf(2027) },
-    { day: '2027-12-20', itogi: DEC, god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-12-20', itogi: DEC(n), god: allOf(2027), slovo: allOf(2027) },
     { day: '2028-01-10', itogi: JAN, god: allOf(2028), slovo: ['2027', '2027'] },
     { day: '2028-06-01', itogi: EVERY_DEC, god: allOf(2028), slovo: ['2027', '2027'] },
     { day: '2029-01-05', itogi: JAN, god: allOf(2029), slovo: ['2027', '2027'] },
@@ -375,8 +375,9 @@ for (const t of TARGETS) {
   });
 
   test.describe(`${t.title} · status chips follow the calendar (dc776d7) @e2e`, () => {
-    for (const r of CHIPS)
-      test(`${r.day}, RU and EN`, async ({ page }) => {
+    for (const [i, { day }] of CHIPS(false).entries())
+      test(`${day}, RU and EN`, async ({ page }) => {
+        const r = CHIPS(await isNext(t))[i];
         const hub = await openOn(page, t, r.day, {});
         for (const [li, lang] of (['ru', 'en'] as const).entries()) {
           if (lang === 'en') await page.locator('#lang button[data-l="en"]').click();
@@ -474,7 +475,7 @@ const hasBugs53to55 = (_t: { env: 'stand' | 'prod' }) => true;
 for (const H of TARGETS) {
   test.describe(`${H.title} · the main page of this release @ui`, () => {
     test('four calendars, two a row above 860 px and one below; «Одна привычка» only in «Скоро»', async ({ page }) => {
-      test.skip(H.env === 'stand', 'the stands’ hub shows the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
+      test.skip(await isNext(H), 'the next main page (god/hub-next; the stands’ hub since 929c585, production since its release): hub.stand.next.spec.ts');
       await page.setViewportSize({ width: 1280, height: 900 });
       await openOn(page, H, '2027-01-05', {});
       const cards = page.locator('section.live a.cal');
@@ -492,7 +493,7 @@ for (const H of TARGETS) {
       ['en', { heads: ['One Habit', 'Something New', 'Creativity', 'AI in Everyday Life'], ai: 'Each day, a new way to use AI for the little things: errands, shopping, learning and downtime. No coding or tech skills needed.', intro: 'January is a time for new beginnings: one habit and something new. And February is a month of transition, the right time to look at familiar things from a new angle and figure out how AI can help in everyday life.', intro54: 'January is a time for new beginnings: one habit and trying new things. And February is a month of transition, the right time to look at familiar things from a new angle, and also to figure out how AI can help in everyday life.' }],
     ] as const)
       test(`${lang.toUpperCase()}: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»`, async ({ page }) => {
-        test.skip(H.env === 'stand', 'the stands’ hub shows the next main page since 929c585 (god/hub-next): hub.stand.next.spec.ts');
+        test.skip(await isNext(H), 'the next main page (god/hub-next; the stands’ hub since 929c585, production since its release): hub.stand.next.spec.ts');
         await openOn(page, H, '2027-01-05', {}, lang);
         const heads = (await page.locator('.idea h3').allTextContents()).map(sp);
         expect(heads.slice(0, 1).concat(heads.slice(2))).toEqual([soon.heads[0], soon.heads[2], soon.heads[3]]);
@@ -517,9 +518,9 @@ for (const H of TARGETS) {
         const b53 = hasBugs53to55(H);
         await expect(card.locator('[data-t=n52]')).toHaveText(b53 ? (lang === 'ru' ? '52 рейса' : '52 flights') : (lang === 'ru' ? '52 окна' : '52 windows'));
         // the card titles are h3 under the row headings on the stands’ hub since 929c585
-        await expect(card.locator(H.env === 'stand' ? 'h3' : 'h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
+        await expect(card.locator((await isNext(H)) ? 'h3' : 'h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
         // the stands' hub since a98b34d: a new description waiting for Dasha's «да», read by key only
-        if (H.env === 'stand') expect(sp(await card.locator('[data-t=stP]').textContent()).length, 'a description').toBeGreaterThan(60);
+        if (await isNext(H)) expect(sp(await card.locator('[data-t=stP]').textContent()).length, 'a description').toBeGreaterThan(60);
         else expect(sp(await card.locator('[data-t=stP]').textContent()), 'the description (bug 53)').toBe(SUB_P[b53 ? 'b53' : 'old'][lang]);
       });
 
@@ -530,10 +531,10 @@ for (const H of TARGETS) {
     const nextSat = (short: boolean, lang: 'ru' | 'en', d: number, mRu: string, mEn: string) => (lang === 'ru'
       ? (short ? `Ближайший рейс в субботу, ${d} ${mRu}` : `Ближайший рейс без сети — в субботу, ${d} ${mRu}`)
       : (short ? `Next flight: Saturday, ${mEn} ${d}` : `Next offline flight: Saturday, ${mEn} ${d}`));
-    const short = H.env === 'stand';
     const today = (b53: boolean, lang: 'ru' | 'en') => (lang === 'ru' ? (b53 ? 'Рейс без сети — сегодня' : 'Рейс сегодня') : (b53 ? 'Your offline flight is today' : 'Your flight is today'));
     type Mine = { hint: string } | { head: string; items: string[] } | { empty: true };
-    for (const lang of ['ru', 'en'] as const) {
+    // `short`: the next main page (the stands' hub, production since its release), picked in each test
+    const subRows = (short: boolean, lang: 'ru' | 'en') => {
       const en = lang === 'en', b53 = hasBugs53to55(H);
       // the stands' hub since 05a560a: «Первый рейс 2 января» until the first flight; production «Старт 2 января 2027»
       const start = short ? (en ? 'First flight: January 2' : 'Первый рейс 2 января') : (en ? 'Starts January 2, 2027' : 'Старт 2 января 2027'), all = en ? 'All of 2027' : 'Весь 2027-й год';
@@ -548,8 +549,12 @@ for (const H of TARGETS) {
         ['two landed flights', '2027-01-20', subData({ landed: 2 }), all, { head: en ? 'Your Saturdays in 2027:' : 'Твои субботы 2027:', items: [en ? '2 offline flights' : 'рейсов без сети: 2'] }],
         ['after the year, not joined', '2028-01-05', {}, '2027', { empty: true }],
       ];
-      for (const [when, day, data, chip, mine] of rows)
-        test(`${lang.toUpperCase()}: «Офлайн-субботы» card ${when} (${day}): «${chip}»`, async ({ page }) => {
+      return rows;
+    };
+    for (const lang of ['ru', 'en'] as const)
+      for (const [k, [when, day]] of subRows(false, lang).entries())
+        test(`${lang.toUpperCase()}: «Офлайн-субботы» card ${when} (${day}): the chip and the line under it`, async ({ page }) => {
+          const [, , data, chip, mine] = subRows(await isNext(H), lang)[k];
           await openOn(page, H, day, data as never, lang);
           await expect(page.locator('#sSub')).toHaveText(chip);
           const m = page.locator('#mSub');
@@ -557,13 +562,12 @@ for (const H of TARGETS) {
           else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
           else await expect(m).toBeEmpty();
         });
-    }
 
     // 60560f4 (Dasha, 12 Dec 2026, 22:54: «попадала в тон голубого окошка»): the card's accent, its «Открыть календарь →»
     // included, is the blue of the sea porthole on the stands' hub; production keeps #6fd6c2 until the next release
     test('the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)', async ({ page }) => {
       await openOn(page, H, '2027-01-05', {});
-      await expect(page.locator('#aSub .go')).toHaveCSS('color', H.env === 'stand' ? 'rgb(122, 180, 236)' : 'rgb(111, 214, 194)');
+      await expect(page.locator('#aSub .go')).toHaveCSS('color', (await isNext(H)) ? 'rgb(122, 180, 236)' : 'rgb(111, 214, 194)');
       for (const [id, rgb] of [['#aItogi', 'rgb(255, 106, 76)'], ['#aGod', 'rgb(143, 176, 255)'], ['#aSlovo', 'rgb(240, 178, 122)']] as const)
         if (await page.locator(`${id} .go`).count()) await expect(page.locator(`${id} .go`), `${id} keeps its colour`).toHaveCSS('color', rgb);
     });
@@ -578,7 +582,7 @@ for (const H of TARGETS) {
     // block stays while there are flights; the hint stops at the last Saturday of 2027
     const raw = (e: Record<number, unknown>, started = false) => ({ 'subboty-2027': { started, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} } });
     for (const [when, day, data, mine] of [
-      ['a takeoff without a landing neither counts nor joins', '2027-01-05', raw({ 0: { t1: 600 } }), { hint: nextSat(short, 'ru', 9, 'января', 'January') }],
+      ['a takeoff without a landing neither counts nor joins', '2027-01-05', raw({ 0: { t1: 600 } }), { hint: (short: boolean) => nextSat(short, 'ru', 9, 'января', 'January') }],
       ['a takeoff without a landing, with a boarding pass: joined, 0 flights', '2027-01-05', raw({ 0: { t1: 600 } }, true), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 0'] }],
       ['takeoff and landing times without «done» count, and join without a boarding pass', '2027-01-05', raw({ 0: { t1: 600, t2: 900 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
       ['«done» alone counts', '2027-01-20', raw({ 0: { done: true }, 1: { t1: 600 } }), { head: 'Твои субботы 2027:', items: ['рейсов без сети: 1'] }],
@@ -587,11 +591,14 @@ for (const H of TARGETS) {
       ['25 December 2027, the last Saturday', '2027-12-25', {}, { hint: today(hasBugs53to55(H), 'ru') }],
       ['26 December 2027: no Saturday of 2027 is left, empty', '2027-12-26', {}, { empty: true }],
       ['31 December 2027, empty', '2027-12-31', {}, { empty: true }],
-    ] as [string, string, unknown, Mine][])
+    ] as [string, string, unknown, Mine | { hint: (short: boolean) => string }][])
       test(`«Офлайн-субботы» card: ${when} (${day})`, async ({ page }) => {
         await openOn(page, H, day, data as never);
         const m = page.locator('#mSub');
-        if ('hint' in mine) { await expect(m).toHaveText(mine.hint); await expect(m).toHaveClass(/\bhint\b/); }
+        if ('hint' in mine) {
+          await expect(m).toHaveText(typeof mine.hint === 'function' ? mine.hint(await isNext(H)) : mine.hint);
+          await expect(m).toHaveClass(/\bhint\b/);
+        }
         else if ('head' in mine) await expectProgress(m, mine.head, [...mine.items]);
         else await expect(m).toBeEmpty();
       });

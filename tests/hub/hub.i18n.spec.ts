@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { readStorage, seedStorage } from '../../src/utils/storage';
@@ -79,7 +80,12 @@ test.describe('Hub · languages @i18n', () => {
     await expect(hub.h1).toHaveText('Calendars for reflection');
     await expect(hub.langButton('en')).toHaveAttribute('aria-pressed', 'true');
     await expect(hub.langButton('ru')).toHaveAttribute('aria-pressed', 'false');
-    await expect(hub.calendars).toHaveAttribute('aria-label', 'Calendars');
+    if ((await release()).nextHub) {
+      // the next main page: the section headings are English (no Cyrillic left)
+      const heads = await page.locator('#rows section.row:visible > h2').allInnerTexts();
+      expect(heads.length).toBeGreaterThan(0);
+      for (const h of heads) expect(h, 'a section heading in English').not.toMatch(/[а-яё]/i);
+    } else await expect(hub.calendars).toHaveAttribute('aria-label', 'Calendars');
     await expect(hub.soon.locator('h2')).toHaveText('Coming soon');
     await expect(hub.copyButtons).toHaveText(['Copy', 'Copy', 'Copy']);
   });
@@ -112,6 +118,9 @@ test.describe('Hub · languages @i18n', () => {
   });
 
   test('«Итоги года» is on both pages: itogi/ in Russian, itogi/?lang=en in English', async ({ page }) => {
+    // a December day: the next main page shows «Итоги» only from December to 10 January
+    await page.clock.install({ time: at(2026, 12, 20) });
+    const cards = (await release()).nextHub ? 5 : 4; // with «Одна привычка» on the next main page
     const hub = new HubPage(page);
     await hub.open();
     await expect(hub.itogi).toBeVisible();
@@ -122,15 +131,16 @@ test.describe('Hub · languages @i18n', () => {
     await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
     await expect(hub.itogi).toContainText('Year in Review');
     await expect(hub.itogi).not.toContainText(/In Russian only/i);
-    await expect(hub.cards.filter({ visible: true })).toHaveCount(4);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount(cards);
   });
 
   test('the English hub opened directly also shows «Year in Review»', async ({ page }) => {
+    await page.clock.install({ time: at(2026, 12, 20) });
     const hub = new HubPage(page);
     await hub.open({ lang: 'en' });
     await expect(hub.itogi).toBeVisible();
     await expect(hub.itogi).toHaveAttribute('href', 'itogi/?lang=en');
-    await expect(hub.cards.filter({ visible: true })).toHaveCount(4);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount((await release()).nextHub ? 5 : 4);
   });
 
   test('calendar links carry the chosen language', async ({ page }) => {

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import { HubPage } from '../../src/pages/HubPage';
 import { seedStorage } from '../../src/utils/storage';
+import { TARGETS, isNext, type Target } from './targets';
 
 /**
  * The stands' hub /test/ is built from god/hub-next: the next main page, stand only (the real hub and its next release
@@ -15,15 +16,30 @@ import { seedStorage } from '../../src/utils/storage';
  *  - calendars of the plan without a page (cNew, cCr, cAi, cSs…) are cards that are not links;
  *  - «Скоро»: the next four of the plan that are not on the page.
  * Texts still waiting for Dasha's «да» are read as the stand shows them (05a560a, d449692).
+ *
+ * Production too, from the release of this main page (Dasha, 13 Dec 2026, 23:04: production unfrozen; the site build
+ * tells whether it is out, src/utils/release.ts): the same checks on okoshki.space, its day set by the browser clock
+ * (the stands' hub takes it from the stand panel's key). Before that release the production tests are skipped.
  */
 const DAY_KEY = 'hub-stand-day';
 
-async function openOnDay(page: Page, iso: string, o: { lang?: 'ru' | 'en'; seed?: Record<string, unknown> } = {}) {
-  await seedStorage(page, { [DAY_KEY]: iso, ...(o.seed ?? {}) }, { stand: true });
-  const hub = new HubPage(page, ROUTES.standHub);
+const STAND = TARGETS.find((t) => t.env === 'stand')!;
+/** Open the main page of `t` on `iso` (local time in Tbilisi): the stand by its day key, production by the clock. */
+async function openOnDay(page: Page, iso: string, o: { lang?: 'ru' | 'en'; seed?: Record<string, unknown>; t?: Target } = {}) {
+  const t = o.t ?? STAND;
+  if (t.env === 'stand') await seedStorage(page, { [DAY_KEY]: iso, ...(o.seed ?? {}) }, { stand: true });
+  else {
+    await seedStorage(page, o.seed ?? {});
+    await page.clock.install({ time: new Date(`${iso}:00+04:00`) });
+  }
+  const hub = new HubPage(page, t.route);
   await hub.open({ lang: o.lang });
   return hub;
 }
+/** Production runs these checks only once the next main page is out there. */
+const onlyReleased = (t: Target) => test.beforeEach(async () => {
+  test.skip(!(await isNext(t)), 'production still shows the old main page (hub.cards, hub.smoke…): this one comes with its release');
+});
 const soonHeads = (page: Page) => page.locator('#next .idea:not([hidden]) h3').evaluateAll((hs) => hs.map((h) => (h.textContent ?? '').replace(/\s+/g, ' ').trim()));
 /** Every visible section: its id, heading and the visible cards of each of its rows, as `id[chip]`. */
 const layout = (page: Page) => page.evaluate(() => {
@@ -87,11 +103,13 @@ const DAYS: Day[] = [
 /** How the cards of a section fall into rows: 1, 2, 3, 2+2, 2+3, 3+3, 2+2+3… (c2d46ec). */
 const split = (n: number) => (n <= 3 ? [n] : n === 4 ? [2, 2] : n === 5 ? [2, 3] : n === 6 ? [3, 3] : [2, 2, 3]);
 
-test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8f43c, 05a560a) @e2e', () => {
+for (const t of TARGETS)
+test.describe(`${t.title} · sections by date (god/hub-next; c2d46ec, fb8f43c, 05a560a) @e2e`, () => {
+  onlyReleased(t);
   for (const d of DAYS)
     for (const [i, lang] of (['ru', 'en'] as const).entries())
       test(`${d.name}, ${lang.toUpperCase()}: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»`, async ({ page }) => {
-        await openOnDay(page, d.iso, { lang });
+        await openOnDay(page, d.iso, { lang, t });
         const got = await layout(page);
         expect(got.map((s) => [s.id, s.head]), 'the sections and their headings').toEqual(d.sections.map((s) => [s.id, s.head[i]]));
         for (const [k, s] of d.sections.entries()) {
@@ -107,7 +125,7 @@ test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8
       });
 
   test('calendars of the plan without a page are not links: «Скоро откроется» before their day, «Открыть календарь →» from it', async ({ page }) => {
-    await openOnDay(page, '2027-01-15T12:00');
+    await openOnDay(page, '2027-01-15T12:00', { t });
     for (const id of ['cNew', 'cCr']) {
       const card = page.locator(`#${id}`);
       expect(await card.evaluate((c) => c.tagName), `${id}: not a link`).not.toBe('A');
@@ -121,7 +139,7 @@ test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8
   for (const iso of ['2026-12-13T12:00', '2027-01-01T12:00', '2027-01-15T12:00', '2027-02-01T12:00'])
     test(`${iso.slice(0, 10)}: above 860 px every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
-      await openOnDay(page, iso);
+      await openOnDay(page, iso, { t });
       const rows = () => page.locator('#rows .live').evaluateAll((ls) => ls.map((l) => {
         const cards = [...l.querySelectorAll('.cal')].filter((c) => (c as HTMLElement).offsetParent !== null) as HTMLElement[];
         const cols = new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size;
@@ -145,7 +163,7 @@ test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8
   for (const iso of ['2026-12-13T12:00', '2027-01-01T12:00', '2027-01-13T12:00', '2027-01-14T12:00', '2027-01-15T12:00', '2027-01-31T12:00', '2027-02-01T12:00', '2027-02-15T12:00'])
     test(`${iso.slice(0, 10)}: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)`, async ({ page }) => {
       for (const lang of ['ru', 'en'] as const) {
-        await openOnDay(page, iso, { lang });
+        await openOnDay(page, iso, { lang, t });
         const cards = await page.locator('#rows .cal').evaluateAll((cs) => cs.filter((c) => (c as HTMLElement).offsetParent !== null && !(c as HTMLElement).hidden)
           .map((c) => ({ id: c.id, mine: (c.querySelector('.mine')?.textContent ?? '').replace(/\s+/g, ' ').trim(), link: c.tagName === 'A' })));
         for (const c of cards) {
@@ -162,7 +180,7 @@ test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8
     });
 
   test('every card title is an h3 under the section headings (h2)', async ({ page }) => {
-    await openOnDay(page, '2027-02-15T12:00');
+    await openOnDay(page, '2027-02-15T12:00', { t });
     await expect(page.locator('#rows section.row:visible > h2')).toHaveText(['Новые в феврале', 'Следующий календарь', 'Все календари']);
     for (const c of await page.locator('#rows .cal:visible').all()) {
       await expect(c.locator('h3')).toHaveCount(1);
@@ -171,13 +189,15 @@ test.describe('Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8
   });
 });
 
-test.describe('Stands hub /test/ · the «Одна привычка» card counts steps @e2e', () => {
+for (const t of TARGETS)
+test.describe(`${t.title} · the «Одна привычка» card counts steps @e2e`, () => {
+  onlyReleased(t);
   const habitState = (marks: ('d' | 'm' | 'x')[]) => ({
     privychka: { v: 1, later: [], past: [], draft: { name: '', mini: '', design: null, cols: {} }, h: { id: 'h1', name: 'читать', mini: '', design: 'crystal', color: 'aqua', w: [...marks.map((m, i) => ({ d: `2027-01-${String(i + 1).padStart(2, '0')}`, m })), ...(marks.filter((m) => m !== 'x').length < 25 ? [{ d: `2027-01-${String(marks.length + 1).padStart(2, '0')}`, m: null }] : [])] } },
   });
 
   test('«25 шагов»; a habit under way: «Твоя привычка: шаг N из 25», «не вышло» days repeat a step', async ({ page }) => {
-    await openOnDay(page, '2027-01-08T12:00', { seed: habitState(['d', 'x', 'm', 'x', 'd', 'd', 'x']) });
+    await openOnDay(page, '2027-01-08T12:00', { seed: habitState(['d', 'x', 'm', 'x', 'd', 'd', 'x']), t });
     await expect(page.locator('#aHab [data-t=n25s]')).toHaveText('25 шагов');
     await expect(page.locator('#mHab .mh')).toHaveText('Твоя привычка:');
     await expect(page.locator('#mHab ul.ml > li')).toHaveText(['шаг 5 из 25']);
@@ -187,7 +207,7 @@ test.describe('Stands hub /test/ · the «Одна привычка» card count
   });
 
   test('a finished habit: «все 25 шагов позади»', async ({ page }) => {
-    await openOnDay(page, '2027-01-30T12:00', { seed: habitState([...Array(24).fill('d'), 'x', 'm'] as ('d' | 'm' | 'x')[]) });
+    await openOnDay(page, '2027-01-30T12:00', { seed: habitState([...Array(24).fill('d'), 'x', 'm'] as ('d' | 'm' | 'x')[]), t });
     await expect(page.locator('#mHab ul.ml > li')).toHaveText(['все 25 шагов позади']);
   });
 });
@@ -213,9 +233,11 @@ test.describe('Stands hub /test/ · the strip of dates @e2e', () => {
 });
 
 /** Б-59 (13 Dec 2026): the stands' hub lost the footer's opening tag in 929c585; fixed in 395f1b6, an ordinary check. */
-test.describe('Stands hub /test/ · the footer (Б-59) @ui', () => {
+for (const t of TARGETS)
+test.describe(`${t.title} · the footer (Б-59) @ui`, () => {
+  onlyReleased(t);
   test('the project, author and contacts sections sit in a <footer>, as on the real hub', async ({ page }) => {
-    await openOnDay(page, '2027-01-01T12:00');
+    await openOnDay(page, '2027-01-01T12:00', { t });
     const inFooter = await page.evaluate(() => ['section.project', 'section.about', 'section.contacts'].map((sel) => !!document.querySelector(sel)?.closest('footer')));
     expect(inFooter, 'project, about, contacts inside <footer>').toEqual([true, true, true]);
     await expect(page.locator('footer')).toHaveCount(1);

@@ -33,12 +33,13 @@ export class HubPage extends BasePage {
 
   /**
    * The window counts of the «Coming soon» cards («52 окна», «25 windows»), one entry each: whether the number
-   * stays with its word, through a no-break space or a no-wrap style (Б-22).
+   * stays with its word, through a no-break space or a no-wrap style (Б-22). Shown cards only: the next main page
+   * (god/hub-next) keeps the whole plan in «Скоро» and hides all but the next four.
    */
   async soonCountsKeepTogether(): Promise<boolean[]> {
     return this.page.$$eval('section.soon .idea .n span', (els) =>
       els
-        .filter((e) => /^\s*\d/.test(e.textContent ?? ''))
+        .filter((e) => (e as HTMLElement).offsetParent !== null && /^\s*\d/.test(e.textContent ?? ''))
         .map((e) => /^\s*\d+ \S/.test(e.textContent ?? '') || /^(nowrap|pre)$/.test(getComputedStyle(e).whiteSpace)));
   }
 

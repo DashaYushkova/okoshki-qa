@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { breakStorage } from '../../src/utils/storage';
@@ -13,7 +14,7 @@ test.describe('Hub · when the browser can’t save @e2e', () => {
       await breakStorage(page, how);
       const hub = new HubPage(page);
       await hub.open();
-      await expect(hub.cards).toHaveCount(4);
+      await expect(hub.cards.filter({ visible: true })).toHaveCount((await release()).nextHub ? 5 : 4); // + «Одна привычка» on the next main page
       await expect(hub.mineItogi.locator('.mh')).toHaveText('Твои итоги 2026:');
       await expect(hub.mineItogi.locator('ul.ml > li')).toHaveText(['открыто 0 окон из 31', 'ждут ответа: 8']);
       await expect(hub.mineGod).toHaveText('До старта 24 дня');

@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 
@@ -12,8 +13,10 @@ test.describe('Hub · status chips follow the calendar @e2e', () => {
     await page.clock.install({ time: at(2026, 12, 10) });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.chipGod).toHaveText('Старт 1 января 2027');
+    // the next main page (production since its release, src/utils/release.ts): «Доступен с 1 января» (05a560a)
+    const next = (await release()).nextHub;
+    await expect(hub.chipGod).toHaveText(next ? 'Доступен с 1 января' : 'Старт 1 января 2027');
     await hub.switchTo('en');
-    await expect(hub.chipGod).toHaveText('Starts January 1, 2027');
+    await expect(hub.chipGod).toHaveText(next ? 'Available starting January 1' : 'Starts January 1, 2027');
   });
 });

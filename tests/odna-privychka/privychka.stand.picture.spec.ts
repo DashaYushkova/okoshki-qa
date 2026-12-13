@@ -199,6 +199,44 @@ test.describe('Одна привычка · the tamagotchi hearts @e2e', () => {
   });
 });
 
+/**
+ * The crystal's halfway caption (c8581cd; Dasha, 13 Dec 2026, 23:04: «да»): step 13 says «Половина пути позади», in the
+ * place of the step 20 caption, instead of the «вчерашний» note; steps 12 and 14 do not, nor do the other designs.
+ */
+const HALF = ['Половина пути позади', 'You’re halfway there'] as const;
+test.describe('Одна привычка · the crystal says «halfway» on step 13 @e2e @i18n', () => {
+  for (const [what, st] of [['12 «сделано»', marks(12, 0, 0)], ['12 «по минимуму»', marks(0, 12, 0)], ['12 counted with three «не вышло» days', mixed(12, 3)]] as const)
+    test(`crystal, step 13 after ${what}: «${HALF[0]}» in RU, «${HALF[1]}» in EN`, async ({ page }) => {
+      await openAt(page, noonOf(START));
+      const h = habitOf([...st], 'crystal');
+      await show(page, h, 'ru');
+      await expect(page.locator('#wK')).toContainText('13');
+      expect(await caption(page)).toBe(HALF[0]);
+      await show(page, h, 'en');
+      expect(await caption(page)).toBe(HALF[1]);
+    });
+
+  test('crystal, steps 12 and 14: no «halfway» caption, in RU or EN', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    for (const n of [12, 14]) {
+      const h = habitOf(marks(n - 1, 0, 0), 'crystal');
+      for (const lang of ['ru', 'en'] as const) {
+        await show(page, h, lang);
+        await expect(page.locator('#wK')).toContainText(String(n));
+        expect(HALF, `step ${n}, ${lang}`).not.toContain(await caption(page));
+      }
+    }
+  });
+
+  test('camellia and tamagotchi, step 13: no «halfway» caption (the crystal only)', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    for (const design of ['camellia', 'pet'] as const) {
+      await show(page, habitOf(marks(12, 0, 0), design), 'ru');
+      expect(await caption(page), design).not.toBe(HALF[0]);
+    }
+  });
+});
+
 /** Where the captions sit, in the picture's 390 × 600 units (eefcde2, 4a07570; Dasha, 10 Dec 2026, 13:12–13:28). */
 test.describe('Одна привычка · where the captions sit @ui', () => {
   test.slow(({ browserName }) => browserName === 'webkit', 'up to twelve page loads in one test');
@@ -208,7 +246,7 @@ test.describe('Одна привычка · where the captions sit @ui', () => {
     return { left: u(st.left, 390), top: u(st.top, 600), width: u(st.width, 390), bottom: u(st.bottom, 600) };
   });
 
-  for (const [what, st] of [['window 20', marks(19, 0, 0)], ['window 25', marks(24, 0, 0)], ['the final screen', marks(25, 0, 0)]] as const)
+  for (const [what, st] of [['window 13 (c8581cd)', marks(12, 0, 0)], ['window 20', marks(19, 0, 0)], ['window 25', marks(24, 0, 0)], ['the final screen', marks(25, 0, 0)]] as const)
     test(`crystal, ${what}: left 234, top 128, 146 wide`, async ({ page }) => {
       await openAt(page, noonOf(START));
       await show(page, habitOf([...st], 'crystal'));

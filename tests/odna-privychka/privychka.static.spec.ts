@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'; // HTTP only: no browser page needed
 import { BASE_URL } from '../../src/config/env';
 import { htmlLang, link, meta, swConst, swFiles } from '../../src/utils/html';
+import { release } from '../../src/utils/release';
 import { expectManifest } from '../../src/utils/static-checks';
 import { ASKS, DRAFT_WINDOWS, sample } from './helpers';
 
@@ -94,12 +95,42 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
 });
 
 /**
- * The real site has no «Одна привычка» page yet (Dasha, 11 Dec 2026, 13:35: «её пока не открываем»): only the card in
- * «Скоро» on the main page. When the calendar is released, this check fails on purpose and is turned around.
+ * The real «Одна привычка»: until its release okoshki.space/odna-privychka/ answers 404 (Dasha, 11 Dec 2026, 13:35:
+ * «её пока не открываем»); production was unfrozen on 13 Dec 2026, 23:04 («все можно пускать в прод»), and from the
+ * release (src/utils/release.ts reads which it is) the page is there, in Russian, indexed like the other calendars,
+ * installable, with its own fonts and nothing from the stands. Its page text holds the real windows: only yes/no and
+ * counts here, so a failure message cannot quote it.
  */
-test.describe('Одна привычка · not on the real site yet @live', () => {
-  test('okoshki.space/odna-privychka/ answers 404', async ({ request }) => {
+test.describe('Одна привычка · the real site @live @pwa', () => {
+  test('okoshki.space/odna-privychka/: 404 before its release; after it the calendar, with a cache, manifests and fonts of its own', async ({ request }) => {
     const res = await request.get('/odna-privychka/', { maxRedirects: 0 });
-    expect(res.status()).toBe(404);
+    if (!(await release()).privychka) return void expect(res.status()).toBe(404);
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(htmlLang(html)).toBe('ru');
+    expect(/noindex/.test(meta(html, 'robots') ?? ''), 'the real calendar is not marked noindex').toBe(false);
+    expect(html.includes('/test/'), 'no link or file from the stands').toBe(false);
+    expect(html.includes('id="pStand"'), 'no stand panel').toBe(false);
+    expect(html.includes('fonts.googleapis.com'), 'no Google Fonts').toBe(false);
+    const fonts = [...new Set([...html.matchAll(/url\((?:'|")?(fonts\/[^)'"]+\.woff2)/g)].map((m) => m[1]))];
+    expect(fonts.length, 'self-hosted fonts').toBeGreaterThan(0);
+    for (const f of fonts) expect((await request.get(`/odna-privychka/${f}`)).status(), f).toBe(200);
+    const manifest = link(html, 'manifest');
+    expect(manifest, 'a manifest').toBeTruthy();
+    for (const m of [manifest!, 'manifest.webmanifest', 'manifest-en.webmanifest']) {
+      await expectManifest(request, `${BASE_URL}/odna-privychka/${m}`);
+      const desc = JSON.parse(await get(request, `/odna-privychka/${m}`)).description;
+      expect(desc, `${m}: the description`).toBe(m.endsWith('-en.webmanifest') ? '25 steps to a new habit.' : '25 шагов к новой привычке.');
+    }
+    const sw = await get(request, '/odna-privychka/sw.js');
+    expect(/privychka-v\d+/.test(sw), 'the service worker has a cache of its own').toBe(true);
+    expect(sw.includes('test-privychka'), 'not the stand cache').toBe(false);
+  });
+
+  test('the picture of its card on the main page answers 200 once it is released', async ({ request }) => {
+    test.skip(!(await release()).privychka, 'not released yet');
+    const res = await request.get('/privychka-card.jpg');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toMatch(/image\/jpeg/);
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { addDays, ASKS, countedOf, day, DAY_KEY, DRAFT_WINDOWS, fresh, habit, KEY, noonOf, openAt, sample, startHabit, type Design } from './helpers';
@@ -62,6 +62,35 @@ test.describe('Одна привычка · the start form @e2e', () => {
     await p.start.click();
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
     await expect(page.locator('.habit')).toHaveText(['Моя привычка: читать']); // no tiny version given, no second line
+  });
+
+  // Dasha, 13 Dec 2026, 23:23: «пока я не вписала привычку, начать не нажимается, но при этом поле, крошечный шаг, опционально»
+  test('a design and a tiny version without a habit: «Начать» stays off, Enter does nothing; the habit alone turns it on', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 5)));
+    await p.design('crystal').click();
+    await p.mini.fill('2 страницы');
+    await expect(p.start).toBeDisabled();
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти.');
+    await p.name.focus();
+    await page.keyboard.press('Enter');
+    await expect(p.name).toBeVisible(); // still the start form: nothing started
+    expect((await p.state())?.h ?? null, 'no habit started').toBeNull();
+    await p.name.fill('читать');
+    await expect(p.start).toBeEnabled();
+    // Б-62: the hint under «Начать» is drawn with the form and not updated while typing: it stays after the habit is typed
+    const need = page.locator('form[data-form=setup] .hint', { hasText: 'Напиши привычку' });
+    await expectKnownBug('Б-62', () => expect(need).toHaveCount(0, { timeout: 1_000 }));
+    await p.mini.fill('');
+    await expect(p.start, 'the tiny version is optional').toBeEnabled();
+    // after a reload the draft keeps the same rule, in English too
+    await p.name.fill('');
+    await page.goto('/test/odna-privychka/?lang=en', { waitUntil: 'load' });
+    await expect(p.start).toBeDisabled();
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Write down your habit and choose what will grow.');
+    await p.name.fill('read');
+    await expect(p.start).toBeEnabled();
+    await p.start.click();
+    await expect(page.locator('.habit')).toHaveText(['My habit: read']);
   });
 
   test('designs are pressed one at a time, in the order Tamagotchi, Crystal, Camellia; the page takes the design’s theme', async ({ page }) => {

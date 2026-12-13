@@ -28,7 +28,7 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 ## Conventions
 
 - One folder per suite: `tests/hub`, `tests/god-s-soboy`, `tests/slovo-dnya`, `tests/subboty`, `tests/itogi`,
-  `tests/odna-privychka` (One Habit, stand only for now), `tests/gate` (the release lock's own logic, no site).
+  `tests/odna-privychka` (One Habit: the stand; the real page from its release, `privychka.live`/`privychka.static`), `tests/gate` (the release lock's own logic, no site).
 - Paused suites (`PAUSED_SUITES` in playwright.config.ts) run neither in CI nor locally; `RUN_PAUSED=1` runs them.
   Paused now: none. «Одна привычка» is back in the runs and in the stand verdict (Dasha, 12 Dec 2026, 19:44: «пусть будут
   в прогонах»; paused before 10 Dec, 00:06–19:59, and 11 Dec, 14:00 – 12 Dec, 20:40). The calendar itself is still
@@ -36,6 +36,9 @@ Read this before changing anything here — it applies to Claude Code, the Playw
 - `*.static.spec.ts` = HTTP-only checks (project `static`, no browser).
 - Import `test`/`expect` from `src/fixtures/test.ts` (console-error guard, network log, clipboard spy).
 - Page objects in `src/pages`, helpers in `src/utils`, time travel via `page.clock` + `src/utils/dates.ts`.
+- What production has released is read from the site (`src/utils/release.ts`: the next main page, «Одна привычка»,
+  the «Слово дня» cache): production checks test what is really there, before and after a release, with no edit on
+  release day (Dasha, 13 Dec 2026, 23:04: production unfrozen). The next main page has its own baselines (`…-next.png`).
 - Tags: `@smoke @e2e @ui @visual @a11y @i18n @pwa @privacy @perf @seo @spoiler-guarded @live @parity @upgrade`.
   `@parity` = stand ↔ production code comparison by function names (what waits for its release), never code.
   `@upgrade` (Dasha, 10 Dec 2026, part of the release gate) = data a visitor enters with the version in production must

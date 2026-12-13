@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
@@ -45,6 +46,14 @@ test.describe('Hub · accessibility @a11y', () => {
   test('the calendar list is a labelled region with link cards', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
+    if ((await release()).nextHub) {
+      // the next main page (god/hub-next, production since its release): one region a section, named by its heading
+      const heads = await page.locator('#rows section.row:visible > h2').allInnerTexts();
+      expect(heads.length, 'at least one section of calendars').toBeGreaterThan(0);
+      for (const name of heads) await expect(page.getByRole('region', { name: name.trim(), exact: true }), name).toBeVisible();
+      await expect(page.locator('#rows').getByRole('link', { name: /Год с собой/ })).toBeVisible();
+      return;
+    }
     const region = page.getByRole('region', { name: 'Календари' });
     await expect(region.getByRole('link')).toHaveCount(4); // with «Офлайн-субботы» since 15d8711
     await expect(region.getByRole('link', { name: /Год с собой/ })).toBeVisible();

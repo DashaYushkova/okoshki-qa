@@ -2,6 +2,7 @@ import { test, expect } from '../../src/fixtures/test';
 import { BASE_URL, IS_LIVE } from '../../src/config/env';
 import { GOOGLE_FONTS } from '../../src/data/routes';
 import { DECLARED_ANALYTICS, isDeclaredAnalytics } from '../../src/data/known-issues';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { storageKeys } from '../../src/utils/storage';
@@ -110,9 +111,10 @@ test.describe('Hub · privacy promises @privacy', () => {
       const deny = () => { throw new DOMException('denied', 'SecurityError'); };
       Object.defineProperty(window, 'localStorage', { configurable: true, get: deny });
     });
+    await page.clock.install({ time: at(2026, 12, 20) });
     const hub = new HubPage(page);
     await hub.open();
-    await expect(hub.cards).toHaveCount(4);
+    await expect(hub.cards.filter({ visible: true })).toHaveCount((await release()).nextHub ? 5 : 4); // + «Одна привычка» on the next main page
     await hub.switchTo('en');
     expect(await hub.htmlLang()).toBe('en');
   });

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import { HubPage } from '../../src/pages/HubPage';
+import { release } from '../../src/utils/release';
 import { seedStorage } from '../../src/utils/storage';
 
 /**
@@ -46,3 +47,9 @@ export async function moveTo(page: Page, t: Target, day: string) {
   await page.reload();
   return new HubPage(page, t.route);
 }
+
+/**
+ * Whether `t` shows the next main page (god/hub-next: sections by date, the «Одна привычка» card): the stands' hub
+ * always (since 929c585), production from its release (src/utils/release.ts; Dasha, 13 Dec 2026, 23:04).
+ */
+export const isNext = async (t: Target) => t.env === 'stand' || (await release()).nextHub;

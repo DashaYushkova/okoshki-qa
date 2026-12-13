@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'; // HTTP only: no browser page n
 import { BASE_URL, PROD_ORIGIN, RUN_SPOILER_GUARDED } from '../../src/config/env';
 import { unscramble } from '../../src/utils/crypto';
 import { htmlLang, link, meta, swConst, swFiles, title, parity, namedFunctions } from '../../src/utils/html';
+import { release } from '../../src/utils/release';
 import { expectBasics, expectImage, expectManifest, expectSocialTags, onTarget } from '../../src/utils/static-checks';
 import { releasedStand } from '../../src/utils/upgrade';
 
@@ -67,6 +68,10 @@ test.describe('Слово дня · static checks @seo @pwa', () => {
   test('the service worker caches under "slovo-" and precaches files that exist', async ({ request }) => {
     const sw = await get(request, '/slovo-dnya/sw.js');
     expect(swConst(sw, 'CACHE')).toMatch(/^slovo-v\d+$/);
+    // the release with the next main page also brings Б-56 and Б-60 (stand c68fc48, 7f757dc): cache slovo-v16 or later,
+    // so visitors get the new page (src/utils/release.ts; production was on slovo-v14 before it)
+    const v = Number(swConst(sw, 'CACHE')?.replace('slovo-v', ''));
+    expect(v, 'the cache version').toBeGreaterThanOrEqual((await release()).nextHub ? 16 : 14);
     expect(sw).toMatch(/startsWith\(['"]slovo-['"]\)/);
     const files = swFiles(sw);
     expect(files).toEqual(expect.arrayContaining(MANIFESTS.map(([f]) => `./${f}`)));

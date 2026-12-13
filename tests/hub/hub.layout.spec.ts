@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 import { horizontalOverflow } from '../../src/utils/layout';
@@ -46,6 +47,7 @@ test.describe('Hub · responsive layout @ui', () => {
   });
 
   test('cards share a row on wide screens and stack on phones', async ({ page }) => {
+    test.skip((await release()).nextHub, 'the next main page lays out rows by date: hub.stand.next.spec.ts › «every row is full», production too');
     const hub = new HubPage(page);
     await hub.open();
     const tops = await Promise.all((await hub.cards.all()).map(async (c) => (await c.boundingBox())!.y));

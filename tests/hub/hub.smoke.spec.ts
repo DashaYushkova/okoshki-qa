@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { release } from '../../src/utils/release';
 import { HubPage } from '../../src/pages/HubPage';
 import { at } from '../../src/utils/dates';
 
@@ -27,6 +28,15 @@ test.describe('Hub · smoke @smoke', () => {
   test('lists the four live calendars in order', async ({ page }) => {
     const hub = new HubPage(page);
     await hub.open();
+    if ((await release()).nextHub) {
+      // the next main page (production since its release): «Одна привычка» joins; sections and order follow the date
+      // (hub.stand.next.spec.ts); every calendar that has a page is a link card with its h3
+      for (const [id, name] of [['aGod', 'Год с собой'], ['aSlovo', 'Слово дня'], ['aSub', 'Офлайн-субботы'], ['aHab', 'Одна привычка']] as const) {
+        await expect(page.locator(`a.cal#${id}`), name).toBeVisible();
+        await expect(page.locator(`#${id} h3`)).toHaveText(name);
+      }
+      return;
+    }
     await expect(hub.cards).toHaveCount(4);
     await expect(hub.cards.locator('h2')).toHaveText(['Итоги года', 'Год с собой', 'Слово дня', 'Офлайн-субботы']);
     for (const card of await hub.cards.all()) await expect(card.locator('.go')).toHaveText('Открыть календарь →');
@@ -36,6 +46,8 @@ test.describe('Hub · smoke @smoke', () => {
     const hub = new HubPage(page);
     await hub.open();
     await expect(hub.soon.locator('h2')).toHaveText('Скоро');
+    // the next main page: always the next four of the plan, by date (hub.stand.next.spec.ts names them day by day)
+    if ((await release()).nextHub) return void (await expect(hub.soonCards).toHaveCount(4));
     await expect(hub.soonCards.locator('h3')).toHaveText(['Одна привычка', 'Что-то новое', 'Креативность', 'ИИ в повседневной жизни']);
   });
 
