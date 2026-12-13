@@ -152,4 +152,48 @@ test.describe('Офлайн-субботы · «Поделиться» @e2e', ()
     expect(later.name, 'on the next Saturday the story is still the latest landed flight').toBe('okoshki-subboty-01.png');
     expect(later.bytes.equals(landed.bytes)).toBe(true);
   });
+
+  // «Сверка», пункт 7 (195f5b3): the landed pass is drawn from the flight's times, baggage and language; the logbook is
+  // not on it. Pictures are compared as bytes only.
+  test('the landed pass changes with a new baggage item and with the language, not with a logbook answer', async ({ page }) => {
+    await noShareSheet(page);
+    await stubInstagram(page);
+    const coarse = await isCoarse(page);
+    const grab = async () => {
+      await s.tab(/^(Табло|Board)$/).click();
+      const ig = igIn(onBoard(page));
+      const [d] = await Promise.all([page.waitForEvent('download'), coarse ? ig.click() : pressHidden(ig)]);
+      for (const t of page.context().pages()) if (t !== page) await t.close();
+      return pictureOf(d);
+    };
+    const s = await openStarted(page, T.firstSaturday);
+    await s.button('Взлёт').click();
+    await s.app.getByRole('textbox', { name: 'Сдать в багаж' }).fill('рецепт хлеба');
+    await s.button('Сдать').click();
+    await s.addHours(3);
+    await s.button('Посадка').click();
+    await s.button(/Поднять шторку/).click();
+    await s.app.locator('#ta').waitFor();
+    const landed = await grab();
+
+    await s.tab('Рейс').click();
+    const shade = s.button(/Поднять шторку/);
+    if (await shade.isVisible()) await shade.click();
+    await s.app.locator('#ta').fill('ответ в журнал');
+    await s.button('Дальше').click();
+    const afterLog = await grab();
+    expect(afterLog.bytes.equals(landed.bytes), 'a logbook answer is not on the pass').toBe(true);
+
+    await s.tab(/Багаж/).click();
+    await s.app.getByRole('textbox', { name: 'Сдать в багаж' }).fill('счёт матча');
+    await s.button('Сдать').click();
+    await expect(s.tab(/Багаж/)).toHaveText('Багаж2');
+    const moreBags = await grab();
+    expect(moreBags.bytes.equals(afterLog.bytes), 'a new baggage item makes a new pass').toBe(false);
+
+    await s.langButton('en').click();
+    const english = await grab();
+    expect(english.name).toBe('okoshki-subboty-01.png');
+    expect(english.bytes.equals(moreBags.bytes), 'the English pass is a new picture').toBe(false);
+  });
 });

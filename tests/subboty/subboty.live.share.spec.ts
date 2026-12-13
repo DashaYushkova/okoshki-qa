@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
 import { at } from '../../src/utils/dates';
-import { copiedSoFar, expectThreeButtons, fakeShareSheet, instagramOnComputer, isCoarse, noShareSheet, SHARE_LABELS, sharedSoFar, telegramOnClick } from '../../src/utils/share';
+import { copiedSoFar, expectThreeButtons, fakeShareSheet, instagramOnComputer, isCoarse, noShareSheet, pictureOf, pressHidden, SHARE_LABELS, sharedSoFar, stubInstagram, telegramOnClick } from '../../src/utils/share';
 
 /**
  * «Поделиться» on the REAL «Офлайн-субботы» (in production since 15d8711, stand 8025185): on the cover under «Как это
@@ -81,5 +81,41 @@ test.describe('Офлайн-субботы (live) · «Поделиться» @e
       expect(tab).toMatch(/^https:\/\/www\.instagram\.com\/?$/);
       expect(labels, 'the button said the picture was saved').toContain(SHARE_LABELS.ru.saved);
     }
+  });
+});
+
+// «Сверка», пункт 7 (195f5b3, in production since 15d8711): after a real landing the story picture is that flight's pass,
+// not the general one. Spoiler-safe: the flight is flown on 2 January 2027 but the shade is not raised (no logbook,
+// no surprise), and the pictures are compared as bytes only.
+test.describe('Офлайн-субботы (live) · the story picture after a landing @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('after the landing on 2 January the story is flight 01’s own pass, not the general one', async ({ page }) => {
+    await noShareSheet(page);
+    await stubInstagram(page);
+    const coarse = await isCoarse(page);
+    await page.clock.install({ time: at(2027, 1, 2, 9, 15) });
+    const s = new SubbotyPage(page, ROUTES.subboty);
+    await s.open();
+    await s.closeGuide();
+    const grab = async () => {
+      await s.tab('Табло').click();
+      const ig = onBoard(page).locator('[data-sh=ig]');
+      const [d] = await Promise.all([page.waitForEvent('download'), coarse ? ig.click() : pressHidden(ig)]);
+      for (const t of page.context().pages()) if (t !== page) await t.close();
+      return pictureOf(d);
+    };
+    await s.start();
+    await s.button('Взлёт').click();
+    const general = await grab();
+    expect([general.name, general.width, general.height]).toEqual(['okoshki-subboty-01.png', 1080, 1920]);
+    await page.clock.fastForward('06:00:00');
+    await s.reload();
+    await s.tab('Рейс').click();
+    await s.button('Посадка').click();
+    await expect(s.button('Посадка: 15:15')).toBeVisible();
+    const landed = await grab();
+    expect([landed.name, landed.width, landed.height]).toEqual(['okoshki-subboty-01.png', 1080, 1920]);
+    expect(landed.bytes.equals(general.bytes), 'the landed flight’s own pass').toBe(false);
   });
 });
