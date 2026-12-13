@@ -130,8 +130,6 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
     ['a day that did not happen', ['d', 'x'], 'Скучал, но ждёт тебя', 'Missed you, still waiting'],
     ['6 counted: the second stage', marks(6, 0, 0), 'Подрос: уже не малыш', 'Growing up: not a baby anymore'],
     ['6 counted, all «по минимуму»: the second stage too', marks(0, 6, 0), 'Подрос: уже не малыш', 'Growing up: not a baby anymore'],
-    ['13 counted: a teenager', marks(13, 0, 0), 'Уже подросток', 'A teenager already'],
-    ['13 counted after five «не вышло» days: a teenager all the same', mixed(13, 5), 'Уже подросток', 'A teenager already'],
     ['20 counted: grown', marks(20, 0, 0), 'Вырос!', 'All grown up!'],
     ['the day after it grew: how the day went again', marks(21, 0, 0), 'Сыт и счастлив', 'Full and happy'],
   ] as const)
@@ -144,6 +142,61 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
       await show(page, h, 'en');
       expect(await caption(page)).toBe(en);
     });
+
+  /**
+   * The teenager line (13efa2f, d449692; Dasha, 13 Dec 2026, 21:35 and 21:51): one of four, the same for the whole habit,
+   * picked by the day of its first step (the sum of the date's character codes, modulo 4).
+   */
+  const TEEN = {
+    ru: ['Уже не маленький', 'Почти взрослый', 'Совсем большой стал', 'Растёт не по дням, а по часам'],
+    en: ['Not so little anymore', 'Almost grown up', 'Getting so big!', 'Growing like a weed'],
+  };
+  const teenOf = (start: string) => [...start].reduce((t, c) => t + c.charCodeAt(0), 0) % 4;
+  test('13 counted: a teenager, one of four lines picked by the first step’s day; «не вышло» days change nothing', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    const seen = new Set<number>();
+    for (const start of [day(1, 1), day(1, 2), day(1, 3), day(1, 4)]) {
+      const k = teenOf(start);
+      seen.add(k);
+      for (const st of [marks(13, 0, 0), mixed(13, 5)]) {
+        const h = habit(st, { start, design: 'pet' });
+        await page.evaluate(([kk, v, dk, dv]) => { localStorage.setItem(kk, v); localStorage.setItem(dk, dv); }, [KEY, JSON.stringify({ ...fresh(), h }), DAY_KEY, noonOf(addDays(start, h.w.length - 1))] as const);
+        for (const lang of ['ru', 'en'] as const) {
+          await page.goto(`/test/odna-privychka/?lang=${lang}`, { waitUntil: 'load' });
+          expect(await caption(page), `${start}, ${st.length} days, ${lang}`).toBe(TEEN[lang][k]);
+        }
+      }
+    }
+    expect(seen.size, 'four starts, four different lines').toBe(4);
+  });
+
+  test('the old «Уже подросток» never shows (d449692)', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    for (const start of [day(1, 1), day(1, 2), day(1, 3), day(1, 4)]) {
+      await show(page, habit(marks(13, 0, 0), { start, design: 'pet' }));
+      expect(await caption(page)).not.toBe('Уже подросток');
+    }
+  });
+});
+
+/** The hearts at the bottom of the tamagotchi count the fives of steps (7b85109; Dasha, 13 Dec 2026, 20:09): min(5, ceil(N/5)). */
+test.describe('Одна привычка · the tamagotchi hearts @e2e', () => {
+  // an empty heart is drawn as four faint cells (opacity .18), a full one in the screen ink
+  const hearts = (page: Page) => page.locator('#stage svg').evaluate((s) => 5 - s.querySelectorAll('rect[opacity="0.18"]').length / 4);
+  test('steps 1 and 5: one; 6 and 10: two; 11: three; 20: four; 21, 25 and the end: five', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    for (const [n, want] of [[1, 1], [5, 1], [6, 2], [10, 2], [11, 3], [15, 3], [16, 4], [20, 4], [21, 5], [25, 5], [26, 5]] as const) {
+      await show(page, habitOf(marks(n - 1, 0, 0), 'pet'));
+      expect(await hearts(page), n === 26 ? 'the end' : `step ${n}`).toBe(want);
+    }
+  });
+  test('«не вышло» days add no heart, «по минимуму» counts like «сделано»', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    await show(page, habitOf(mixed(10, 4), 'pet')); // step 11 after four «не вышло» days
+    expect(await hearts(page)).toBe(3);
+    await show(page, habitOf(marks(0, 5, 0), 'pet')); // step 6
+    expect(await hearts(page)).toBe(2);
+  });
 });
 
 /** Where the captions sit, in the picture's 390 × 600 units (eefcde2, 4a07570; Dasha, 10 Dec 2026, 13:12–13:28). */
@@ -258,19 +311,7 @@ test.describe('Одна привычка · the camellia grows from the counted 
     }
   });
 
-  test('«Цветёт зимой…» under the picture on step 18 and at the end, from December to February', async ({ page }) => {
-    await openAt(page, noonOf(START));
-    const winter = await page.evaluate(() => { const m = new Date().getMonth(); return m === 11 || m < 2; });
-    for (const n of [17, 18, 19, 25, 26]) {
-      await show(page, habitOf(marks(n - 1, 0, 0), 'camellia'));
-      await expect(page.locator('.camnote'), `${n === 26 ? 'the end' : `step ${n}`}`).toHaveCount(winter && (n === 18 || n === 26) ? 1 : 0);
-    }
-    if (!winter) return;
-    await show(page, habitOf(marks(17, 0, 0), 'camellia'));
-    await expect(page.locator('.camnote')).toHaveText('Цветёт зимой, когда почти всё вокруг спит.');
-    await show(page, habitOf(marks(17, 0, 0), 'camellia'), 'en');
-    await expect(page.locator('.camnote')).toHaveText('It blooms in winter, when almost everything else is asleep.');
-  });
+  // «Цветёт зимой…» is gone since 395f1b6: privychka.stand.flow.spec.ts › «no camellia winter caption»
 });
 
 /** The saucer (809a919) and the camellia colours (c5e3c61). */
@@ -292,6 +333,14 @@ test.describe('Одна привычка · the camellia pot and colours @ui', (
       seen.set(color, JSON.stringify(p.sau));
     }
     expect(new Set(seen.values()).size, 'every colour paints the saucer its own way').toBe(4);
+  });
+
+  test('only the light (cream) and sage pots are speckled; terracotta and powder have no [data-speck] (13efa2f)', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    for (const [color, n] of [['cream', 1], ['sage', 1], ['terra', 0], ['powder', 0]] as const) {
+      await show(page, habitOf(marks(3, 0, 0), 'camellia', color));
+      await expect(page.locator('#stage svg [data-speck]'), color).toHaveCount(n);
+    }
   });
 
   test('an old camellia saved with the tamagotchi colour (aqua) is shown cream: page, pot and saucer', async ({ page }) => {
@@ -338,20 +387,25 @@ test.describe('Одна привычка · the crystal shape @ui', () => {
   });
 });
 
-/** The design cards on the start screen show how each picture starts, not what it grows into (99908b0, 1174a18). */
-test.describe('Одна привычка · the design cards show the beginning @ui', () => {
+/**
+ * The design cards on the start screen ([data-prev]) show each design in its final form since 395f1b6 (Dasha, 13 Dec
+ * 2026): the grown tamagotchi, the full cluster, the camellia in bloom, as on the final screen (25 counted). No text in
+ * the pictures (Б-42); the button names stay «Тамагочи», «Кристалл», «Камелия». Before 395f1b6 they showed window 1.
+ */
+test.describe('Одна привычка · the design cards show the final form @ui', () => {
   const drawing = (page: Page, root: string) => page.evaluate((r) => [...document.querySelectorAll(`${r} svg path, ${r} svg polygon, ${r} svg ellipse, ${r} svg rect, ${r} svg circle`)]
-    .filter((e) => !e.closest('.spark, .mote'))
+    .filter((e) => !e.closest('.spark, .mote, .note')) // the caption's drawn arrow is not part of the picture
     .map((e) => ['d', 'points', 'cx', 'cy', 'rx', 'ry', 'r', 'x', 'y', 'width', 'height', 'transform'].map((a) => e.getAttribute(a) ?? '').join(','))
     .join('|'), root);
 
   for (const design of ['pet', 'crystal', 'camellia'] as const)
-    test(`${design}: the card draws exactly window 1 of a new habit`, async ({ page }) => {
+    test(`${design}: the card draws exactly the final screen's picture, with no text in it`, async ({ page }) => {
       await openAt(page, noonOf(START));
       const card = await drawing(page, `[data-prev="${design}"]`);
       expect(card.length, 'the card has a picture').toBeGreaterThan(100);
-      await show(page, habitOf([], design));
-      await expect(page.locator('#wK')).toContainText('1');
+      await expect(page.locator(`[data-prev="${design}"] svg text`), 'no <text> in the card (Б-42)').toHaveCount(0);
+      await show(page, habitOf(marks(25, 0, 0), design));
+      await expect(page.locator('.stats'), 'the final screen').toBeVisible();
       expect(card).toBe(await drawing(page, '#stage'));
     });
 });

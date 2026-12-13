@@ -302,7 +302,7 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await startHabit(p);
     await p.goTo(noonOf(day(1, 7)));
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
-    await expect(p.miss).toHaveText('Этот шаг открылся 5 января. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.');
+    await expect(p.miss).toHaveText('Этот шаг открылся 5 января и ещё ждёт отметки: как прошёл день?'); // 33597b4
     await p.goTo(noonOf(day(1, 9)));
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
     expect((await p.state())?.h?.w).toHaveLength(1);
@@ -316,7 +316,7 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await startHabit(p);
     await p.goTo(`${day(1, 6)}T09:00`); // not checked in last night: the same window waits
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
-    await expect(p.miss).toHaveText('Этот шаг открылся 5 января. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.');
+    await expect(p.miss).toHaveText('Этот шаг открылся 5 января и ещё ждёт отметки: как прошёл день?');
     await p.mark('m').click();
     await expect(p.kicker).toHaveText('Утро · шаг 2 из 25');
     await expect(p.message).not.toBeEmpty(); // a draft text (a44876a): never checked or printed
@@ -339,7 +339,9 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
     await p.mark('x').click();
     await expect(p.kicker).toHaveText('Утро · шаг 1 из 25');
-    await expect(p.miss).toHaveText('Вчера не вышло. Бывает. Сегодня просто попробуй снова.');
+    // the «не вышло» attempt opened on the 5th, not yesterday: «В прошлый раз…» (395f1b6, П-10), one grey hint only
+    await expect(p.miss).toHaveText('В прошлый раз не вышло. Бывает. Сегодня просто попробуй снова.');
+    await expect(p.miss).toHaveCount(1);
     expect((await p.state())?.h?.w.map((x) => [x.d, x.m])).toEqual([[day(1, 5), 'x'], [day(1, 9), null]]);
   });
 
@@ -347,7 +349,7 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     const p = await openAt(page, noonOf(day(1, 5)), { lang: 'en' });
     await startHabit(p);
     await p.goTo(noonOf(day(1, 7)));
-    await expect(p.miss).toHaveText('This step opened on January 5. Check in on how that day went, and today’s step will open right away.');
+    await expect(p.miss).toHaveText('This step opened on January 5 and is still waiting for a check-in: how did that day go?');
   });
 
   test('after «не вышло» the same step opens again the next day and says to just try again (929c585)', async ({ page }) => {
@@ -585,65 +587,28 @@ test.describe('Одна привычка · the answer field @e2e', () => {
 });
 
 /**
- * The camellia caption «Цветёт зимой, когда почти всё вокруг спит.» (site c5e3c61, Dasha's request of 9 Dec 2026, 21:07):
- * camellia only, December to February only (the stand's month), on step 18 (the first flower opens; window 13 until the
- * new camellia of 929c585) and on the final screen.
+ * The camellia caption «Цветёт зимой, когда почти всё вокруг спит.» (c5e3c61) is gone everywhere since 395f1b6 (Dasha,
+ * 13 Dec 2026): not on step 18, not at the end, in no month, in no language.
  */
-test.describe('Одна привычка · the camellia winter caption @e2e', () => {
-  const RU = 'Цветёт зимой, когда почти всё вокруг спит.';
-  const EN = 'It blooms in winter, when almost everything else is asleep.';
+test.describe('Одна привычка · no camellia winter caption (395f1b6) @e2e', () => {
   const opened = (start: string, n: number, design: Design = 'camellia') => ({ state: { h: habit(Array(n - 1).fill('d'), { start, design }) } });
   const finished = (start: string, design: Design = 'camellia') => ({ state: { h: habit(Array(25).fill('d'), { start, design }) } });
 
-  for (const [month, start] of [['January', '2027-01-01'], ['February', '2027-02-01'], ['December', '2027-12-01']] as const) {
-    test(`${month}: on step 18`, async ({ page }) => {
-      const p = await openAt(page, noonOf(addDays(start, 17)), opened(start, 18));
-      await expect(p.kicker).toHaveText('Утро · шаг 18 из 25');
-      await expect(page.locator('p.camnote')).toHaveText(RU);
-    });
-    test(`${month}: on the final screen`, async ({ page }) => {
-      await openAt(page, noonOf(addDays(start, 25)), finished(start));
-      await expect(page.locator('p.camnote')).toHaveText(RU);
-    });
-  }
-
-  for (const [month, start] of [['March', '2027-03-01'], ['June', '2027-06-01'], ['November', '2027-11-01']] as const) {
-    test(`${month}: not on step 18`, async ({ page }) => {
-      const p = await openAt(page, noonOf(addDays(start, 17)), opened(start, 18));
-      await expect(p.kicker).toHaveText('Утро · шаг 18 из 25');
-      await expect(page.locator('.camnote')).toHaveCount(0);
-    });
-    test(`${month}: not on the final screen`, async ({ page }) => {
-      await openAt(page, noonOf(addDays(start, 25)), finished(start));
-      await expect(page.locator('.stats')).toBeVisible();
-      await expect(page.locator('.camnote')).toHaveCount(0);
-    });
-  }
-
-  for (const n of [1, 13, 17, 19, 25])
-    test(`January: not on step ${n}`, async ({ page }) => {
-      const p = await openAt(page, noonOf(addDays('2027-01-01', n - 1)), opened('2027-01-01', n));
-      await expect(p.kicker).toHaveText(`Утро · шаг ${n} из 25`);
-      await expect(page.locator('.camnote')).toHaveCount(0);
-    });
-
-  for (const d of ['crystal', 'pet'] as const) {
-    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'} on step 18`, async ({ page }) => {
-      const p = await openAt(page, noonOf('2027-01-18'), opened('2027-01-01', 18, d));
-      await expect(p.kicker).toHaveText('Утро · шаг 18 из 25');
-      await expect(page.locator('.camnote')).toHaveCount(0);
-    });
-    test(`January: never for the ${d === 'pet' ? 'tamagotchi' : 'crystal'} on the final screen`, async ({ page }) => {
-      await openAt(page, noonOf('2027-01-26'), finished('2027-01-01', d));
-      await expect(page.locator('.stats')).toBeVisible();
-      await expect(page.locator('.camnote')).toHaveCount(0);
-    });
-  }
-
-  test('in English', async ({ page }) => {
-    await openAt(page, noonOf('2027-01-18'), { ...opened('2027-01-01', 18), lang: 'en' });
-    await expect(page.locator('p.camnote')).toHaveText(EN);
-  });
+  for (const [month, start] of [['January', '2027-01-01'], ['February', '2027-02-01'], ['December', '2027-12-01'], ['June', '2027-06-01']] as const)
+    for (const lang of ['ru', 'en'] as const) {
+      test(`${month}, ${lang.toUpperCase()}: not on step 18`, async ({ page }) => {
+        const p = await openAt(page, noonOf(addDays(start, 17)), { ...opened(start, 18), lang });
+        await expect(p.kicker).toHaveText(lang === 'ru' ? 'Утро · шаг 18 из 25' : 'Morning · step 18 of 25');
+        await expect(page.locator('.camnote')).toHaveCount(0);
+        await expect(page.locator('#app')).not.toContainText(lang === 'ru' ? 'Цветёт зимой' : 'blooms in winter');
+      });
+      test(`${month}, ${lang.toUpperCase()}: not on the final screen`, async ({ page }) => {
+        await openAt(page, noonOf(addDays(start, 25)), { ...finished(start), lang });
+        await expect(page.locator('.stats')).toBeVisible();
+        await expect(page.locator('.camnote')).toHaveCount(0);
+        await expect(page.locator('#app')).not.toContainText(lang === 'ru' ? 'Цветёт зимой' : 'blooms in winter');
+      });
+    }
 });
 
 /** «Изменить привычку» opens a sheet (site 77f8c6e, Dasha's decisions of 9 Dec 2026, 21:25–21:30). */
@@ -1066,7 +1031,7 @@ test.describe('Одна привычка · start over and erase everything @e2e
     expect(st.past).toHaveLength(1);
     expect(st.past[0].w).toHaveLength(6);
     const item = page.locator('#past [data-pi]');
-    await expect(item.locator('.dt').last()).toHaveText('Остановлено на шаге 6'); // capitalised in 809a919
+    await expect(item.locator('.dt').last()).toHaveText('Остановлено на шаге 6 из 25'); // «из 25» since 395f1b6
     await expect(item.locator('svg')).toHaveCount(1);
   });
 

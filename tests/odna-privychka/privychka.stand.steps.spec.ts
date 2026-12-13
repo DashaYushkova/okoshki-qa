@@ -25,8 +25,9 @@ const T = {
     miss: 'Вчера не вышло. Бывает. Сегодня просто попробуй снова.',
     after: { d: 'Отмечено: сделано.', m: 'Отмечено: по минимуму. Это тоже считается.', x: 'Отмечено: не вышло. Завтра новый день.' },
     change: 'Поменять отметку можно до следующего шага. Он откроется завтра утром.',
-    changeX: 'Поменять отметку можно до завтрашнего утра. Тогда этот шаг откроется снова.',
-    stale: (d: string) => `Этот шаг открылся ${d}. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.`,
+    changeX: 'Поменять отметку можно до 4:00 ночи. Потом этот шаг откроется снова.', // 395f1b6, Dasha «да» 13 Dec, 14:32
+    stale: (d: string) => `Этот шаг открылся ${d} и ещё ждёт отметки: как прошёл день?`, // 33597b4 (without «тот»)
+    missLate: 'В прошлый раз не вышло. Бывает. Сегодня просто попробуй снова.', // 395f1b6 (П-10)
     last: 'Это последний шаг. Когда он будет засчитан, можно будет пройти ещё 25 шагов с этой привычкой или взять следующую из списка «На потом».',
     fin: 'Двадцать пять шагов позади',
     jan: (d: number) => `${d} января`,
@@ -36,8 +37,9 @@ const T = {
     miss: 'Yesterday didn’t happen. That’s okay. Just try again today.',
     after: { d: 'Checked in: done.', m: 'Checked in: the minimum. It still counts.', x: 'Checked in: didn’t happen. Tomorrow is a new day.' },
     change: 'You can change it until the next step opens tomorrow morning.',
-    changeX: 'You can change it until tomorrow morning, when this step opens again.',
-    stale: (d: string) => `This step opened on ${d}. Check in on how that day went, and today’s step will open right away.`,
+    changeX: 'You can change it until 4:00 a.m. After that, this step opens again.',
+    stale: (d: string) => `This step opened on ${d} and is still waiting for a check-in: how did that day go?`,
+    missLate: 'It didn’t happen last time. That’s okay. Just try again today.',
     last: 'This is the last step. Once it counts, you can do another 25 steps with this habit or pick the next one from your “For later” list.',
     fin: 'Twenty-five steps done',
     jan: (d: number) => `January ${d}`,
@@ -133,9 +135,11 @@ for (const lang of ['ru', 'en'] as const) {
       const p = await openAt(page, noonOf(day(1, 3)), { lang, state: { h: habit(['d'], { start: day(1, 1) }) } });
       await expect(p.kicker).toHaveText(t.kick(2));
       await p.goTo(`${day(1, 3)}T09:00`); // step 2 opened on 2 January and was not checked in
+      await expect(p.miss, 'one grey hint at a time (П-10)').toHaveCount(1);
       await expect(p.miss).toHaveText(t.stale(t.jan(2)));
       await p.mark('x').click();
       await expect(p.kicker, 'the same step, as today’s attempt').toHaveText(t.kick(2));
+      await expect(p.miss, 'the «не вышло» attempt opened yesterday: «Вчера не вышло…» only').toHaveCount(1);
       await expect(p.miss).toHaveText(t.miss);
       await expect(page.locator('button[data-mark][aria-pressed=true]')).toHaveCount(0);
       expect(await marks(p)).toEqual([[day(1, 1), 'd'], [day(1, 2), 'x'], [day(1, 3), null]]);
@@ -150,13 +154,20 @@ for (const lang of ['ru', 'en'] as const) {
       const p = await openAt(page, noonOf(day(1, 2)), { lang, state: { h: habit(['m'], { start: day(1, 1) }) } });
       await p.goTo(noonOf(day(1, 6)));
       await expect(p.kicker).toHaveText(t.kick(2));
+      await expect(p.miss, 'stale only, no «Вчера не вышло» (П-10)').toHaveCount(1);
       await expect(p.miss).toHaveText(t.stale(t.jan(2)));
       await p.mark('x').click();
       await expect(p.kicker).toHaveText(t.kick(2));
+      // the «не вышло» attempt opened four days ago: «В прошлый раз не вышло…», also after today's check-in (395f1b6)
+      await expect(p.miss).toHaveCount(1);
+      await expect(p.miss).toHaveText(t.missLate);
       expect(await marks(p)).toEqual([[day(1, 1), 'm'], [day(1, 2), 'x'], [day(1, 6), null]]);
       await expect(p.cells.nth(0)).toHaveClass(/\bm\b/);
       await expect(p.cells.nth(1)).toHaveClass(/\bt\b/);
       await expect(p.cells.nth(2)).not.toHaveClass(/\b[dmxt]\b/);
+      await p.mark('d').click();
+      await expect(p.miss, 'the text stays after the repeat is checked in that day').toHaveText(t.missLate);
+      await expect(p.miss).toHaveCount(1);
     });
   });
 

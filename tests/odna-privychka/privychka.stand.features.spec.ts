@@ -18,10 +18,16 @@ test.describe('Одна привычка · the start screen @e2e', () => {
     ru: 'В основе — идеи книги Джеймса Клира «Атомные привычки». Пересказ наш, задания тоже, плюс пара сюрпризов по пути.',
     en: 'Built on the ideas in James Clear’s Atomic Habits. Retold in our words, with tasks of our own and a few surprises along the way.',
   };
+  // the lead, Dasha «да» 13 Dec 2026, 14:32 (395f1b6): «С каждым шагом растёт то, что выберешь» is gone
+  const LEAD = {
+    ru: 'Месяц на одну привычку. Каждое утро маленький шаг: послание и небольшое задание. Вечером одна отметка: «сделано», «по минимуму» или «не вышло».',
+    en: 'A month for one habit. Every morning, a small step: a note and a little task. Every evening, one check-in: “done,” “the minimum,” or “didn’t happen.”',
+  };
   for (const lang of ['ru', 'en'] as const)
     for (const [screen, iso] of [['the start screen', noonOf(day(1, 5))], ['«Откроется 1 января»', '2026-12-15T12:00']] as const)
       test(`${lang.toUpperCase()}, ${screen}: the line about the book it builds on comes right after the lead (9145c53, 809a919)`, async ({ page }) => {
         await openAt(page, iso, { lang });
+        await expect(page.locator('.card .lead').first(), 'the approved lead (395f1b6)').toHaveText(LEAD[lang]);
         const honest = page.locator('.card p.honest');
         await expect(honest.first()).toHaveText(BASIS[lang]);
         await expect(page.locator('.card .lead + p.honest')).toHaveCount(1);
@@ -277,7 +283,7 @@ test.describe('Одна привычка · «Мои привычки» @e2e', (
     await expect(cut.locator('.cnt')).toHaveAttribute('role', 'img');
     await expect(cut.locator('.cnt')).toHaveAttribute('aria-label', 'Сделано 3, по минимуму 1, не вышло 1');
     // the step of its last attempt (929c585): «сделано», «сделано», «по минимуму», «не вышло» on step 4, then step 4 again
-    await expect(cut.locator('.dt').last()).toHaveText('Остановлено на шаге 4');
+    await expect(cut.locator('.dt').last()).toHaveText('Остановлено на шаге 4 из 25'); // 395f1b6
     await expect(full.locator('.dt')).toHaveCount(1);
     await expect(full.locator('.cnt')).toHaveAttribute('aria-label', 'Сделано 25, по минимуму 0, не вышло 0');
     for (const it of [cut, full]) await expect(it.locator('svg')).toHaveCount(1);
@@ -287,7 +293,7 @@ test.describe('Одна привычка · «Мои привычки» @e2e', (
     await openAt(page, noonOf(day(1, 5)), { lang: 'en', state: { past: [...pastOf(6), habit(['d', 'x'], { start: day(12, 1, 2026), id: 'cut', name: 'cut', open: false })] } });
     await expect(all(page)).toHaveText('Show all (7)');
     await expect(items(page).first().locator('.cnt')).toHaveAttribute('aria-label', 'Done 1, the minimum 0, didn’t happen 1');
-    await expect(items(page).first().locator('.dt').last()).toHaveText('Stopped at step 2');
+    await expect(items(page).first().locator('.dt').last()).toHaveText('Stopped at step 2 of 25');
     await all(page).click();
     await expect(all(page)).toHaveText('Show less');
   });
@@ -309,6 +315,9 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
 
   for (const [design, n, fill, ru, en] of [
     ['camellia', 1, 'd', 'Камелия будет расти вместе с привычкой', 'The camellia will grow along with your habit'],
+    ['camellia', 7, 'd', 'Появился первый бутон', 'The first bud has appeared'], // 395f1b6, Dasha «да» 13 Dec, 14:32
+    ['camellia', 11, 'd', 'Бутонов уже три', 'Three buds now'],
+    ['camellia', 7, 'm', 'Появился первый бутон', 'The first bud has appeared'],
     ['camellia', 18, 'd', 'Раскрывается первый цветок', 'The first flower is opening'],
     ['camellia', 19, 'd', 'Раскрывается второй цветок', 'The second flower is opening'],
     ['camellia', 21, 'd', 'Раскрывается верхний бутон', 'The top bud is opening'],

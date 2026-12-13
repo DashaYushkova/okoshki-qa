@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { test, expect, expectKnownBug } from '../../src/fixtures/test';
 import type { Locator, Page } from '@playwright/test';
 import { TARGETS, moveTo, openOn } from './targets';
 
@@ -67,7 +67,7 @@ for (const t of TARGETS) {
 
     test('in December «Итоги» count only the days of December so far', async ({ page }) => {
       const hub = await openOn(page, t, '2026-12-08', itogi(2, 1));
-      await expect(hub.chipItogi).toHaveText('Идёт сейчас');
+      await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'До 10 января' : 'Идёт сейчас'); // the stand (c2d46ec): «До 10 января» all December
       await expectProgress(hub.mineItogi, 'Твои итоги 2026:', ['открыто 2 окна из 31', 'ждут ответа: 7']);
     });
 
@@ -192,7 +192,7 @@ for (const t of TARGETS) {
     ] as const)
       test(`December ${standDay}: «Итоги» at zero (${waiting}), the 2027 calendars count down ${days} (c2be380)`, async ({ page }) => {
         const hub = await openOn(page, t, day, {});
-        await expect(hub.chipItogi).toHaveText('Идёт сейчас');
+        await expect(hub.chipItogi).toHaveText(t.env === 'stand' ? 'До 10 января' : 'Идёт сейчас'); // the stand (c2d46ec): «До 10 января» all December
         await expectProgress(await progressOf(hub.mineItogi), 'Твои итоги 2026:', ['открыто 0 окон из 31', waiting]);
         await expect(await hintOf(hub.mineGod)).toHaveText(`До старта ${days}`);
         await expect(await hintOf(hub.mineSlovo)).toHaveText(`До первого листка ${days}`);
@@ -262,7 +262,9 @@ for (const t of TARGETS) {
 
     test('the new description of «Год с собой» (b77e0bd)', async ({ page }) => {
       await openOn(page, t, '2027-01-02', {});
-      await expect(page.locator('#aGod p[data-t="gP"]')).toHaveText('Вопросы к себе на целый год. Окна по будням короткие, на пару минут, а воскресные побольше. У каждого месяца своя тема.');
+      // the stands' hub since a98b34d: descriptions evened out in length, waiting for Dasha's «да» — read by key, not word for word
+      if (t.env === 'stand') expect(((await page.locator('#aGod p[data-t="gP"]').textContent()) ?? '').trim().length).toBeGreaterThan(60);
+      else await expect(page.locator('#aGod p[data-t="gP"]')).toHaveText('Вопросы к себе на целый год. Окна по будням короткие, на пару минут, а воскресные побольше. У каждого месяца своя тема.');
     });
   });
 
@@ -338,22 +340,26 @@ for (const t of TARGETS) {
    * (stand only, Dasha 10 Dec 2026, 20:58) «Итоги» stay open until 10 January: the stand says «До 10 января» and moves
    * on to «Каждый декабрь» on the 11th; production keeps «Открыто до 31 января» until that release.
    */
-  const START: [string, string] = ['Старт 1 января 2027', 'Starts January 1, 2027'];
+  // the stands' hub since c2d46ec / 05a560a (Dasha, 13 Dec 2026): «Доступен с 1 января» before the start, and «Итоги»
+  // say «До 10 января» all December; production keeps «Старт 1 января 2027» and «Идёт сейчас» until that release
+  const stand = t.env === 'stand';
+  const START: [string, string] = stand ? ['Доступен с 1 января', 'Available starting January 1'] : ['Старт 1 января 2027', 'Starts January 1, 2027'];
   const allOf = (y: number): [string, string] => [`Весь ${y}-й год`, `All of ${y}`];
   const EVERY_DEC: [string, string] = ['Каждый декабрь', 'Every December'];
   // production too since the release of 11 Dec 2026 (15d8711)
   const JAN: [string, string] = ['До 10 января', 'Until January 10'];
   const LATE_JAN: [string, string] = EVERY_DEC;
+  const DEC: [string, string] = stand ? JAN : ['Идёт сейчас', 'Running now'];
   const CHIPS: { day: string; itogi: [string, string]; god: [string, string]; slovo: [string, string] }[] = [
     { day: '2026-11-30', itogi: EVERY_DEC, god: START, slovo: START },
-    { day: '2026-12-01', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
-    { day: '2026-12-31', itogi: ['Идёт сейчас', 'Running now'], god: START, slovo: START },
+    { day: '2026-12-01', itogi: DEC, god: START, slovo: START },
+    { day: '2026-12-31', itogi: DEC, god: START, slovo: START },
     { day: '2027-01-01', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-10', itogi: JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-11', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-01-31', itogi: LATE_JAN, god: allOf(2027), slovo: allOf(2027) },
     { day: '2027-02-01', itogi: EVERY_DEC, god: allOf(2027), slovo: allOf(2027) },
-    { day: '2027-12-20', itogi: ['Идёт сейчас', 'Running now'], god: allOf(2027), slovo: allOf(2027) },
+    { day: '2027-12-20', itogi: DEC, god: allOf(2027), slovo: allOf(2027) },
     { day: '2028-01-10', itogi: JAN, god: allOf(2028), slovo: ['2027', '2027'] },
     { day: '2028-06-01', itogi: EVERY_DEC, god: allOf(2028), slovo: ['2027', '2027'] },
     { day: '2029-01-05', itogi: JAN, god: allOf(2029), slovo: ['2027', '2027'] },
@@ -416,20 +422,23 @@ for (const t of TARGETS) {
 
 /**
  * «Скоро», the «Одна привычка» card (site 809a919, stand only; text chosen by Dasha on 10 Dec 2026, 00:21–00:35): the last
- * sentence names the book it builds on. The real hub keeps the old sentence until the release.
+ * sentence names the book it builds on. The real hub keeps the old sentence until the release. Since a98b34d the
+ * description is new and waits for Dasha's «да»: only the book's name is checked, not the wording.
  */
 test.describe('Stands hub /test/ · the «Одна привычка» card names its book (809a919) @ui', () => {
   const stand = TARGETS.find((x) => x.env === 'stand')!;
   test('RU', async ({ page }) => {
     await openOn(page, stand, '2027-01-02');
-    await expect(page.locator('p[data-t=hbP]')).toContainText('В основе — идеи книги Джеймса Клира «Атомные привычки». Пересказ наш, задания тоже, плюс пара сюрпризов по пути.');
+    await expect(page.locator('p[data-t=hbP]')).toContainText('«Атомные привычки»');
     await expect(page.locator('p[data-t=hbP]')).not.toContainText('С опорой на «Атомные привычки» и не только.');
   });
   test('EN, the title in italics', async ({ page }) => {
     await openOn(page, stand, '2027-01-02', {}, 'en');
     const p = page.locator('p[data-t=hbP]');
-    await expect(p).toContainText('Built on the ideas in James Clear’s Atomic Habits. Retold in our words, with tasks of our own and a few surprises along the way.');
-    await expect(p.locator('i')).toHaveText('Atomic Habits');
+    await expect(p).toContainText('James Clear’s');
+    await expect(p).toContainText('Atomic Habits');
+    // the title lost its italics in the new description of a98b34d (Б-61); the calendar page itself keeps them
+    await expectKnownBug('Б-61', () => expect(p.locator('i'), 'the book title in italics').toHaveText('Atomic Habits', { timeout: 2000 }));
     await expect(p).not.toContainText('Based on “Atomic Habits” and more.');
   });
 });
@@ -509,7 +518,9 @@ for (const H of TARGETS) {
         await expect(card.locator('[data-t=n52]')).toHaveText(b53 ? (lang === 'ru' ? '52 рейса' : '52 flights') : (lang === 'ru' ? '52 окна' : '52 windows'));
         // the card titles are h3 under the row headings on the stands’ hub since 929c585
         await expect(card.locator(H.env === 'stand' ? 'h3' : 'h2')).toHaveText(lang === 'ru' ? 'Офлайн-субботы' : 'Offline Saturdays');
-        expect(sp(await card.locator('[data-t=stP]').textContent()), 'the description (bug 53 on the stand)').toBe(SUB_P[b53 ? 'b53' : 'old'][lang]);
+        // the stands' hub since a98b34d: a new description waiting for Dasha's «да», read by key only
+        if (H.env === 'stand') expect(sp(await card.locator('[data-t=stP]').textContent()).length, 'a description').toBeGreaterThan(60);
+        else expect(sp(await card.locator('[data-t=stP]').textContent()), 'the description (bug 53)').toBe(SUB_P[b53 ? 'b53' : 'old'][lang]);
       });
 
     // chip and #mSub by date and data (1a69620, 68c3d69), RU and EN; the hint wording of bug 53 (e49c70b) on the stand;
@@ -524,7 +535,8 @@ for (const H of TARGETS) {
     type Mine = { hint: string } | { head: string; items: string[] } | { empty: true };
     for (const lang of ['ru', 'en'] as const) {
       const en = lang === 'en', b53 = hasBugs53to55(H);
-      const start = en ? 'Starts January 2, 2027' : 'Старт 2 января 2027', all = en ? 'All of 2027' : 'Весь 2027-й год';
+      // the stands' hub since 05a560a: «Первый рейс 2 января» until the first flight; production «Старт 2 января 2027»
+      const start = short ? (en ? 'First flight: January 2' : 'Первый рейс 2 января') : (en ? 'Starts January 2, 2027' : 'Старт 2 января 2027'), all = en ? 'All of 2027' : 'Весь 2027-й год';
       const rows: [string, string, unknown, string, Mine][] = [
         ['before 2 January', '2026-12-31', {}, start, { hint: en ? '2 days to the first flight' : 'До первого рейса 2 дня' }],
         ['the day before', '2027-01-01', {}, start, { hint: en ? 'The first flight is tomorrow' : 'Первый рейс завтра' }],

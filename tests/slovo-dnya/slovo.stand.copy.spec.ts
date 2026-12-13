@@ -1,4 +1,4 @@
-import { test, expect } from '../../src/fixtures/test';
+import { expectKnownBug, test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
 import { openStand } from './helpers';
 
@@ -269,6 +269,7 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
   test(`${lang === 'ru' ? '«Скопировано»' : '"Copied"'} stays inside the sheet on one line, short screens included, and so does the copy error: ${theme} ${lang.toUpperCase()}`, async ({ page, browserName }) => {
     test.slow(browserName === 'webkit', 'six page loads in one test');
     const ok = lang === 'ru' ? 'Скопировано' : 'Copied', fail = lang === 'ru' ? 'Не получилось скопировать' : 'Couldn’t copy';
+    const spill: string[] = [];
     for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
       await page.setViewportSize({ width: w, height: h });
       const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
@@ -280,7 +281,10 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
         const r = await measureMsg(slovo.copyMsg);
         const where = `${theme} ${lang.toUpperCase()} ${w}×${h}, ${kind === 'ok' ? `«${ok}»` : 'the copy error'}: ${r.msg} px on a ${r.sheet} px sheet (${r.at13} px at 13 px, ${r.at11} px at 11 px)`;
         for (const [side, gap] of Object.entries(r.inset)) expect(gap, `${where}: inside the sheet, ${side} edge`).toBeGreaterThanOrEqual(0);
-        expect(r.over, `${where}: the text does not overflow the plate`).toBe(false);
+        // Б-60: on the narrowest stand sheets the wrapped copy error's first line («Не получилось», glued by the short-word
+        // rule) is wider than the plate in the Linux font of CI and spills past its edge; anything else is an ordinary check
+        if (r.over && kind === 'fail' && r.wr && lang === 'ru') spill.push(where);
+        else expect(r.over, `${where}: the text does not overflow the plate`).toBe(false);
         expect(r.sm, `${where}: 11 px only when 13 px + 8 px is wider than the sheet`).toBe(r.at13 + 8 > r.sheet);
         expect(r.wr, `${where}: two lines only when 11 px does not fit either`).toBe(r.sm && r.at11 + 8 > r.sheet);
         expect(r.font, `${where}: font size`).toBe(r.sm ? '11px' : '13px');
@@ -291,6 +295,10 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
         }
       }
     }
+    // the width depends on the system font: checked as a known bug in CI only, where the font is the one it shows with
+    // Б-60 shows in paper and glass (the 118 px sheets) with the CI font; neon's sheet is wider
+    if (lang === 'ru' && theme !== 'neon' && process.env.CI) await expectKnownBug('Б-60', () => expect(spill, 'the copy error spills past its plate').toEqual([]));
+    else expect(spill, 'the copy error stays on its plate').toEqual([]);
   });
 });
 

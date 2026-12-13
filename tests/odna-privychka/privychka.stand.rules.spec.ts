@@ -20,14 +20,14 @@ const T = {
     kick: (n: number) => `Утро · шаг ${n} из 25`,
     after: { d: 'Отмечено: сделано.', m: 'Отмечено: по минимуму. Это тоже считается.' },
     change: 'Поменять отметку можно до следующего шага. Он откроется завтра утром.',
-    stale: (d: string) => `Этот шаг открылся ${d}. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.`,
+    stale: (d: string) => `Этот шаг открылся ${d} и ещё ждёт отметки: как прошёл день?`,
     jan5: '5 января',
   },
   en: {
     kick: (n: number) => `Morning · step ${n} of 25`,
     after: { d: 'Checked in: done.', m: 'Checked in: the minimum. It still counts.' },
     change: 'You can change it until the next step opens tomorrow morning.',
-    stale: (d: string) => `This step opened on ${d}. Check in on how that day went, and today’s step will open right away.`,
+    stale: (d: string) => `This step opened on ${d} and is still waiting for a check-in: how did that day go?`,
     jan5: 'January 5',
   },
 };
@@ -136,7 +136,7 @@ test.describe('Одна привычка · when a check-in can be changed · a 
     await expect(p.kicker).toHaveText('Утро · шаг 4 из 25');
     await p.goTo(noonOf(day(1, 9)));
     await expect(p.kicker, 'window 4 waits for its check-in').toHaveText('Утро · шаг 4 из 25');
-    await expect(p.miss).toHaveText('Этот шаг открылся 4 января. Отметь, как прошёл тот день, и сразу откроется шаг на сегодня.');
+    await expect(p.miss).toHaveText('Этот шаг открылся 4 января и ещё ждёт отметки: как прошёл день?');
     expect((await p.state())?.h?.w.map((x) => x.m)).toEqual(['d', 'm', 'm', null]);
   });
 });

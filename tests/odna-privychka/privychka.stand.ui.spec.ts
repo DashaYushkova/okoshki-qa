@@ -120,11 +120,13 @@ test.describe('Одна привычка · guide and saving @e2e', () => {
     await page.locator('button[data-act=how]').click();
     const steps = page.getByRole('dialog').locator('li');
     await expect(steps.nth(0)).toHaveText('Выбери одну привычку. Если хочешь, добавь её крошечную версию: так привычка выглядит в самый трудный день.');
+    await expect(steps.nth(2)).toHaveText('Вечером одна отметка: «сделано», «по минимуму» или «не вышло». «Сделано» и «по минимуму» засчитывают шаг, а «не вышло» даёт попробовать этот шаг ещё раз.'); // 395f1b6
     await expect(steps.nth(3)).toHaveText('Следующий шаг открывается на следующий день. Если не вышло, завтра будет тот же шаг: пропуск не страшен, просто попробуй снова.'); // cc6adc9
     await page.keyboard.press('Escape');
     await p.lang('en').click();
     await page.locator('button[data-act=how]').click();
     await expect(steps.nth(0)).toHaveText('Choose one habit. If you like, add its tiny version too: that’s the habit on your hardest day.');
+    await expect(steps.nth(2)).toHaveText('In the evening, one check-in: “done,” “the minimum,” or “didn’t happen.” “Done” and “the minimum” count the step; “didn’t happen” lets you try the same step again.');
     await expect(steps.nth(3)).toHaveText('The next step opens the next day. If it didn’t happen, you get the same step again tomorrow: missing a day is okay, just try again.');
   });
 

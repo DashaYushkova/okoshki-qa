@@ -28,8 +28,8 @@ test.describe('Stands hub /test/ @e2e', () => {
     const hub = await openStandHub(page);
     await expect(page).toHaveTitle('Okoshki · Календари для рефлексии · тест');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    // since 929c585 (god/hub-next): the row of the month («Одна привычка», «Итоги» until 10 January) and the row of the year
-    expect(await hub.cards.evaluateAll((cs) => cs.map((c) => c.id))).toEqual(['aHab', 'cItogi', 'aGod', 'aSlovo', 'aSub']);
+    // sections by date since c2d46ec: on 2 January «Последние дни» («Итоги») first, then «Новые в январе»
+    expect(await hub.cards.evaluateAll((cs) => cs.map((c) => c.id))).toEqual(['cItogi', 'aHab', 'aGod', 'aSlovo', 'aSub']);
     await expect(hub.h1).toBeVisible();
   });
 
@@ -47,9 +47,9 @@ test.describe('Stands hub /test/ @e2e', () => {
   test('the calendar cards lead to the stands next to it, in the page’s language', async ({ page }) => {
     const hub = await openStandHub(page);
     const cards = '.live a.cal:not([hidden])';
-    expect(await hrefs(page, cards)).toEqual([abs('/test/odna-privychka/?lang=ru'), abs('/test/itogi/'), abs('/test/god-s-soboy/?lang=ru'), abs('/test/slovo-dnya/?lang=ru'), abs('/test/subboty/?lang=ru')]);
+    expect(await hrefs(page, cards)).toEqual([abs('/test/itogi/'), abs('/test/odna-privychka/?lang=ru'), abs('/test/god-s-soboy/?lang=ru'), abs('/test/slovo-dnya/?lang=ru'), abs('/test/subboty/?lang=ru')]);
     await hub.langButton('en').click();
-    await expect.poll(() => hrefs(page, cards)).toEqual([abs('/test/odna-privychka/?lang=en'), abs('/test/itogi/?lang=en'), abs('/test/god-s-soboy/?lang=en'), abs('/test/slovo-dnya/?lang=en'), abs('/test/subboty/?lang=en')]);
+    await expect.poll(() => hrefs(page, cards)).toEqual([abs('/test/itogi/?lang=en'), abs('/test/odna-privychka/?lang=en'), abs('/test/god-s-soboy/?lang=en'), abs('/test/slovo-dnya/?lang=en'), abs('/test/subboty/?lang=en')]);
   });
 
   test('a card opens its stand', async ({ page }) => {
@@ -161,9 +161,7 @@ test.describe('«Все календари» on the stands leads to /test/ @e2e'
  */
 test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
   const WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1024, 1280, 1440, 1680, 1920];
-  const TEXTS = ['.lead', '#rowM', '#rowY', 'section.soon', 'section.project', 'section.about', 'section.contacts', 'footer'];
-  /** The footer's sections lost their glue with the footer's opening tag in 929c585 (Б-59). */
-  const B59 = /^\d+px section\.(project|about|contacts): /;
+  const TEXTS = ['.lead', '#rows', 'section.soon', 'section.project', 'section.about', 'section.contacts', 'footer'];
   for (const lang of ['ru', 'en'] as const)
     test(`${lang.toUpperCase()}: progress lines and all texts, 320–1920 px`, async ({ page }) => {
       const o: Record<number, number> = {}, a: Record<number, Record<number, string>> = {};
@@ -182,8 +180,7 @@ test.describe('Stands hub /test/ · no word hangs at a line end @ui', () => {
       }
       void hub;
       const rest = withoutKnownHanging('hub', found);
-      expect(rest.filter((f) => !B59.test(f))).toEqual([]);
-      if (lang === 'ru') await expectKnownBug('Б-59', () => expect(rest.filter((f) => B59.test(f)), 'short words in the footer’s sections').toEqual([]));
+      expect(rest).toEqual([]);
     });
 
   // Б-58 (13 Dec 2026), as on the real hub: a markup check, the same on every machine
@@ -220,8 +217,8 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
   for (const [lang, counts] of [['ru', ['31 окно', '365 окон', '365 листков']], ['en', ['31 windows', '365 windows', '365 sheets']]] as const)
     test(`${lang.toUpperCase()}: the chip and the short count share one line on every card, 320–1920 px`, async ({ page }) => {
       await openStandHub(page, lang);
-      // since 929c585 the row of the month comes first: «Одна привычка» (25 steps) and «Итоги» until 10 January
-      expect((await page.locator('.live a.cal:not([hidden]) .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual([lang === 'ru' ? '25 шагов' : '25 steps', ...counts, lang === 'ru' ? '52 рейса' : '52 flights']); // «52 рейса» since bug 53 (e49c70b)
+      // sections by date since c2d46ec: on 2 January «Итоги» first, then «Одна привычка» (25 steps) and the yearly ones
+      expect((await page.locator('.live a.cal:not([hidden]) .meta > span:not(.chip)').allTextContents()).map(sp)).toEqual([counts[0], lang === 'ru' ? '25 шагов' : '25 steps', ...counts.slice(1), lang === 'ru' ? '52 рейса' : '52 flights']); // «52 рейса» since bug 53 (e49c70b)
       for (const w of [320, 390, 768, 1280, 1920]) {
         await page.setViewportSize({ width: w, height: 900 });
         const off = await page.locator('.live a.cal:not([hidden]) .meta').evaluateAll((ms) => ms.map((m) => {
@@ -235,11 +232,11 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
   test('cards in one row share their rows: chip line, title, text, progress and link start at the same height', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await openStandHub(page);
-    // since 929c585: two big cards in the row of the month, three smaller ones in the row of the year; titles are h3
+    // sections by date since c2d46ec: on 2 January «Итоги» alone and wide, then «Новые в январе» two and two; titles are h3
     const tops = await page.locator('.live a.cal:not([hidden])').evaluateAll((cards) => cards.map((c) =>
       ['.meta', 'h3', 'p', '.mine', '.go'].map((s) => Math.round(c.querySelector(s)!.getBoundingClientRect().top))));
     expect(tops).toHaveLength(5);
-    for (const row of [[0, 1], [2, 3, 4]])
+    for (const row of [[1, 2], [3, 4]])
       for (const [i, part] of ['.meta', 'h3', 'p', '.mine', '.go'].entries()) {
         const col = row.map((r) => tops[r][i]);
         expect(Math.max(...col) - Math.min(...col), `${part}, cards ${row.join(' and ')}`).toBeLessThanOrEqual(1);

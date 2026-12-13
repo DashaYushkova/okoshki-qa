@@ -7,12 +7,19 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-59 — the stands' hub (929c585, god/hub-next): no `<footer>` opening tag** (13 Dec 2026, stand only; found by the
-  line-wrapping check). The page closes a footer it never opens, so «О проекте», «Об авторе» and the contacts are not in a
-  `<footer>`: the footer grid and the short-word glue (`footer p, footer li…`) miss them — «Я ⏎ давно», «по ⏎ обеспечению»,
-  «в ⏎ AI-индустрии» at 320–1680 px. The real hub and its next release (god/hub, god/hub-pending) are fine. Tests: «the
-  project, author and contacts sections sit in a <footer>» in `hub.stand.next.spec.ts` (markup) and the RU wrapping check in
-  `hub.stand.spec.ts`. Not approved: the stand verdict stays red until it is fixed or Dasha approves it.
+- **Б-61 — the stands' hub (a98b34d): the English «Одна привычка» card lost the italics of the book title** (13 Dec 2026,
+  stand only). The description evened out in a98b34d ends «…James Clear’s bestselling book Atomic Habits.» with the title
+  in plain type; since 809a919 it was `<i>Atomic Habits</i>`, as English sets book titles, and the calendar page itself
+  still italicises it. The Russian «Атомные привычки» in guillemets is fine. Test: «EN, the title in italics» in
+  `hub.cards.spec.ts`, the italics wrapped in `expectKnownBug('Б-61')`. Not approved.
+- **Б-60 — «Слово дня», stand: the wrapped copy error spills past its plate** (13 Dec 2026, stand 929c585, found in CI:
+  3 failures of the copy test, glass and paper, RU). On the 118 px sheets the stand panel leaves (320×460, 320×568,
+  375×553) the error wraps into two lines (class `wr`, 11 px); its plate is 102 px wide with 13 px padding, so 76 px for
+  text, and «Не получилось» is glued with U+00A0 and measures 95 px in DejaVu Sans (the CI font): it spills about 6 px past
+  the plate. Local fonts are narrower, so it shows only in CI. «Скопировано» fits. Possible fixes: smaller padding in the
+  `wr` state, or no glue after «Не» in the message. Test: the six-screen check in `slovo.stand.copy.spec.ts`, the RU
+  wrapped error wrapped in `expectKnownBug('Б-60')` (CI only). Not approved: the stand verdict stays red until it is fixed
+  or Dasha approves it.
 - **Б-58 — Russian texts: a spaced dash can start a line** (13 Dec 2026, stand and production; found when the hub
   baselines were re-shot after release 9b71511). On the hub «А февраль ⏎ — переходный месяц» in «Скоро» (412 and
   768 px) and «а Okoshki ⏎ —» in «О проекте» and the footer (320 and 360 px); on the Offline Saturdays cover one
@@ -43,6 +50,10 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-59 — the stands' hub (929c585, god/hub-next): no `<footer>` opening tag** (13 Dec 2026, stand only; found by the
+  line-wrapping check: «О проекте», «Об авторе» and the contacts missed the footer grid and the short-word glue). Fixed in
+  395f1b6 (13 Dec 2026, stand). Now ordinary checks: «the project, author and contacts sections sit in a <footer>» in
+  `hub.stand.next.spec.ts` and the RU wrapping check in `hub.stand.spec.ts`.
 - **Б-56 — «Слово дня», stand: «Скопировано» did not fit the sheet on the three short screens** (12 Dec 2026, stand
   e49c70b, found in CI: 125 px in the Linux font of CI on the 118–124 px sheet the stand panel leaves on 320×460,
   320×568 and 375×553, paper and glass styles). Fixed in c68fc48 (13 Dec 2026, stand only; production with the next
