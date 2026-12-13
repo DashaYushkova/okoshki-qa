@@ -211,24 +211,24 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
 - RU: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
 - EN: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
-- RU: «Офлайн-субботы» card before 2 January (2026-12-31): «Старт 2 января 2027»
-- RU: «Офлайн-субботы» card the day before (2027-01-01): «Старт 2 января 2027»
-- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card two landed flights (2027-01-20): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
-- EN: «Офлайн-субботы» card before 2 January (2026-12-31): «Starts January 2, 2027»
-- EN: «Офлайн-субботы» card the day before (2027-01-01): «Starts January 2, 2027»
-- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «All of 2027»
-- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «All of 2027»
-- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «All of 2027»
-- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «All of 2027»
-- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
-- EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
-- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- RU: «Офлайн-субботы» card before 2 January (2026-12-31): the chip and the line under it
+- RU: «Офлайн-субботы» card the day before (2027-01-01): the chip and the line under it
+- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): the chip and the line under it
+- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): the chip and the line under it
+- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): the chip and the line under it
+- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): the chip and the line under it
+- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): the chip and the line under it
+- RU: «Офлайн-субботы» card two landed flights (2027-01-20): the chip and the line under it
+- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card before 2 January (2026-12-31): the chip and the line under it
+- EN: «Офлайн-субботы» card the day before (2027-01-01): the chip and the line under it
+- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): the chip and the line under it
+- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): the chip and the line under it
+- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): the chip and the line under it
+- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card two landed flights (2027-01-20): the chip and the line under it
+- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): the chip and the line under it
 - the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
 - «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
@@ -266,24 +266,24 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - EN: «Скоро» has four cards, «ИИ в повседневной жизни» last, no «Офлайн-субботы»
 - RU: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
 - EN: the «Офлайн-субботы» card — picture, chip, «52 рейса» / «52 окна», texts and a link with the language
-- RU: «Офлайн-субботы» card before 2 January (2026-12-31): «Старт 2 января 2027»
-- RU: «Офлайн-субботы» card the day before (2027-01-01): «Старт 2 января 2027»
-- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card two landed flights (2027-01-20): «Весь 2027-й год»
-- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
-- EN: «Офлайн-субботы» card before 2 January (2026-12-31): «Starts January 2, 2027»
-- EN: «Офлайн-субботы» card the day before (2027-01-01): «Starts January 2, 2027»
-- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): «All of 2027»
-- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): «All of 2027»
-- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): «All of 2027»
-- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): «All of 2027»
-- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): «All of 2027»
-- EN: «Офлайн-субботы» card two landed flights (2027-01-20): «All of 2027»
-- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): «2027»
+- RU: «Офлайн-субботы» card before 2 January (2026-12-31): the chip and the line under it
+- RU: «Офлайн-субботы» card the day before (2027-01-01): the chip and the line under it
+- RU: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): the chip and the line under it
+- RU: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): the chip and the line under it
+- RU: «Офлайн-субботы» card a Friday before a new month (2027-04-30): the chip and the line under it
+- RU: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): the chip and the line under it
+- RU: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): the chip and the line under it
+- RU: «Офлайн-субботы» card two landed flights (2027-01-20): the chip and the line under it
+- RU: «Офлайн-субботы» card after the year, not joined (2028-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card before 2 January (2026-12-31): the chip and the line under it
+- EN: «Офлайн-субботы» card the day before (2027-01-01): the chip and the line under it
+- EN: «Офлайн-субботы» card a weekday of 2027, not joined (2027-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card a Sunday at the end of a month (2027-01-31): the chip and the line under it
+- EN: «Офлайн-субботы» card a Friday before a new month (2027-04-30): the chip and the line under it
+- EN: «Офлайн-субботы» card a Saturday, not joined (2027-01-09): the chip and the line under it
+- EN: «Офлайн-субботы» card joined (a boarding pass), no flights (2027-01-05): the chip and the line under it
+- EN: «Офлайн-субботы» card two landed flights (2027-01-20): the chip and the line under it
+- EN: «Офлайн-субботы» card after the year, not joined (2028-01-05): the chip and the line under it
 - the «Открыть календарь» link of the card is in its accent colour: the porthole blue on the stand (60560f4)
 - EN: «Your Saturdays in 2027:» and «1 offline flight»
 - «Офлайн-субботы» card: a takeoff without a landing neither counts nor joins (2027-01-05)
@@ -486,36 +486,87 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - never writes the project name in Cyrillic
 - loads without failed or 4xx/5xx requests
 
-## Stands hub /test/ · the next main page (god/hub-next, 929c585) @e2e
+## Stands hub /test/ · sections by date (god/hub-next; c2d46ec, fb8f43c, 05a560a) @e2e
 
-- 13 December, RU: the rows, their cards and «Скоро»
-- 13 December, EN: the rows, their cards and «Скоро»
-- 1 January, RU: the rows, their cards and «Скоро»
-- 1 January, EN: the rows, their cards and «Скоро»
-- 10 January, late evening, RU: the rows, their cards and «Скоро»
-- 10 January, late evening, EN: the rows, their cards and «Скоро»
-- 11 January, RU: the rows, their cards and «Скоро»
-- 11 January, EN: the rows, their cards and «Скоро»
-- 1 February, RU: the rows, their cards and «Скоро»
-- 1 February, EN: the rows, their cards and «Скоро»
-- every card title is an h3 under the row headings (h2)
-- on a computer the month row has two big cards and the year row three; below 860 px one a row
+- 13 December, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 13 December, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 January, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 January, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 10 January, late evening, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 10 January, late evening, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 11 January, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 11 January, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 January (six new, no «Следующий»), RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 January (six new, no «Следующий»), EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 February, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 February, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 February, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 February, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- calendars of the plan without a page are not links: «Скоро откроется» before their day, «Открыть календарь →» from it
+- 2026-12-13: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-01-01: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-01-15: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-02-01: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2026-12-13: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-01: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-13: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-14: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-15: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-31: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-02-01: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-02-15: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- every card title is an h3 under the section headings (h2)
 
-## Stands hub /test/ · «Что-то новое» from 11 January @e2e
+## Hub, production · sections by date (god/hub-next; c2d46ec, fb8f43c, 05a560a) @e2e
 
-- 2027-01-11: «Старт 15 января», the hint «До старта 4 дня»; not a link
-- 2027-01-14: «Старт 15 января», the hint «Старт завтра»; not a link
+- 13 December, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 13 December, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 January, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 January, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 10 January, late evening, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 10 January, late evening, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 11 January, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 11 January, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 January (six new, no «Следующий»), RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 January (six new, no «Следующий»), EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 February, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 1 February, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 February, RU: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- 15 February, EN: the sections, their cards in order with their chips, rows of 1–3, and «Скоро»
+- calendars of the plan without a page are not links: «Скоро откроется» before their day, «Открыть календарь →» from it
+- 2026-12-13: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-01-01: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-01-15: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2027-02-01: above 860 px (1280, 870) every row is full (as many cards as columns), one card is wide with its picture beside the text; at 860 px and below one a row
+- 2026-12-13: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-01: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-13: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-14: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-15: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-01-31: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-02-01: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- 2027-02-15: a line under the rule on every card; a closed one says when it opens, RU and EN (a98b34d)
+- every card title is an h3 under the section headings (h2)
 
 ## Stands hub /test/ · the «Одна привычка» card counts steps @e2e
 
 - «25 шагов»; a habit under way: «Твоя привычка: шаг N из 25», «не вышло» days repeat a step
 - a finished habit: «все 25 шагов позади»
 
+## Hub, production · the «Одна привычка» card counts steps @e2e
+
+- «25 шагов»; a habit under way: «Твоя привычка: шаг N из 25», «не вышло» days repeat a step
+- a finished habit: «все 25 шагов позади»
+
 ## Stands hub /test/ · the strip of dates @e2e
 
-- «Главная на дату»: 13 December, 1 January, 11 January, 1 February and «Сейчас»; a button moves the page to its day
+- «Главная на дату»: 13 December, 1, 11 and 15 January, 1 February and «Сейчас»; a button moves the page to its day
 
 ## Stands hub /test/ · the footer (Б-59) @ui
+
+- the project, author and contacts sections sit in a <footer>, as on the real hub
+
+## Hub, production · the footer (Б-59) @ui
 
 - the project, author and contacts sections sit in a <footer>, as on the real hub
 

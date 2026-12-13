@@ -12,9 +12,31 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the stand’s service worker has its own cache and every file it precaches exists _(HTTP)_
 - windows 1–3 hold draft texts and 4–25 sample texts; 2, 3, 10 and 17 ask a question _(HTTP)_
 
-## Одна привычка · not on the real site yet @live
+## Одна привычка · the real site @live @pwa
 
-- okoshki.space/odna-privychka/ answers 404 _(HTTP)_
+- okoshki.space/odna-privychka/: 404 before its release; after it the calendar, with a cache, manifests and fonts of its own _(HTTP)_
+- the picture of its card on the main page answers 200 once it is released _(HTTP)_
+
+## Одна привычка (live) · before the start @e2e @live
+
+- 15 December: «Откроется 1 января», «Через 17 дней», the three designs, no way to start, no stand panel
+- in English: «Opens on January 1»
+- 31 December, 3:30: «Уже завтра»; from 4:00 the start form, a day early
+
+## Одна привычка (live) · the start form @e2e @live
+
+- «Начать» waits for a habit and a design; the tiny version is optional (nothing is started here)
+- in English the form reads «Tiny version (optional)» and the designs are Tamagotchi, Crystal, Camellia
+
+## Одна привычка (live) · quality @a11y @ui @live
+
+- before the start: no accessibility violations; nothing wider than the screen at 320 px
+- the start form: no accessibility violations; nothing wider than the screen at 320 px
+- the page loads nothing from the stands (/test/)
+
+## Одна привычка (live) · the card on the main page @e2e @live
+
+- #aHab links to odna-privychka/ with the language, and its picture answers 200
 
 ## Одна привычка · wording @i18n
 
@@ -113,6 +135,9 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Одна привычка · captions on the picture @e2e
 
 - camellia, window 1: «Камелия будет расти вместе с привычкой»
+- camellia, window 7: «Появился первый бутон»
+- camellia, window 11: «Бутонов уже три»
+- camellia, window 7 (all «по минимуму»): «Появился первый бутон»
 - camellia, window 18: «Раскрывается первый цветок»
 - camellia, window 19: «Раскрывается второй цветок»
 - camellia, window 21: «Раскрывается верхний бутон»
@@ -161,6 +186,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Одна привычка · the start form @e2e
 
 - «Начать» waits for a habit and a design; the two-minute version may stay empty
+- a design and a tiny version without a habit: «Начать» stays off, Enter does nothing; the habit alone turns it on
 - designs are pressed one at a time, in the order Tamagotchi, Crystal, Camellia; the page takes the design’s theme
 - pet: four colours aqua / pink / peach / violet, the first by default, named in both languages (77f8c6e)
 - crystal: four colours aqua / violet / pink / silver, the first by default, named in both languages (77f8c6e)
@@ -232,30 +258,24 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - …and «Загрузить копию» brings it back on another device
 - in English: «Your answer»
 
-## Одна привычка · the camellia winter caption @e2e
+## Одна привычка · no camellia winter caption (395f1b6) @e2e
 
-- January: on step 18
-- January: on the final screen
-- February: on step 18
-- February: on the final screen
-- December: on step 18
-- December: on the final screen
-- March: not on step 18
-- March: not on the final screen
-- June: not on step 18
-- June: not on the final screen
-- November: not on step 18
-- November: not on the final screen
-- January: not on step 1
-- January: not on step 13
-- January: not on step 17
-- January: not on step 19
-- January: not on step 25
-- January: never for the crystal on step 18
-- January: never for the crystal on the final screen
-- January: never for the tamagotchi on step 18
-- January: never for the tamagotchi on the final screen
-- in English
+- January, RU: not on step 18
+- January, RU: not on the final screen
+- January, EN: not on step 18
+- January, EN: not on the final screen
+- February, RU: not on step 18
+- February, RU: not on the final screen
+- February, EN: not on step 18
+- February, EN: not on the final screen
+- December, RU: not on step 18
+- December, RU: not on the final screen
+- December, EN: not on step 18
+- December, EN: not on the final screen
+- June, RU: not on step 18
+- June, RU: not on the final screen
+- June, EN: not on step 18
+- June, EN: not on the final screen
 
 ## Одна привычка · editing the habit in a sheet @e2e
 
@@ -335,6 +355,39 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - «Да, начать заново»: the same habit from window 1 today, the old round in «Мои привычки» as «остановлено на окне 6»
 - «Стереть всё» asks first, «Отмена» keeps everything; «Да, стереть всё» starts afresh, keeps the language and other calendars
 
+## Одна привычка · the tamagotchi buttons (9627794) @e2e
+
+- three real buttons named «Выбрать», «Нажать», «Назад» / Select, Press, Back, only on the tamagotchi
+- no tamagotchi buttons on the crystal
+- no tamagotchi buttons on the camellia
+- «Выбрать» frames the icons in turn, sprout → heart → sun → star → sprout, and says which one
+- «Нажать» with nothing framed frames the sprout; «Назад» clears the frame
+- sprout, step 4, RU: the status screen says only «Шаг 4 из 25», the pet back after 2.6 s
+- sprout, the end, RU: the status screen says only «Все 25 шагов», the pet back after 2.6 s
+- sprout, step 12, EN: the status screen says only «Step 12 of 25», the pet back after 2.6 s
+- sprout, the end, EN: the status screen says only «All 25 steps», the pet back after 2.6 s
+- heart: hearts beside the pet for 1.9 s
+- star: a doughnut eaten in three bites, whole → bitten → half → crumbs, every 0.55 s
+- sun: arrows, the left and right buttons guess, «Угадал!» or «Мимо»; never a third «Мимо» in a row
+- sun without a guess: the game ends by itself after 8 s
+- «Назад» stops what is going on at once
+- a long run of presses never changes the saved habit, and the pet is always back within 3 s
+- no WCAG violations while an icon is framed and during the game
+
+## Одна привычка · the tamagotchi line in the middle (33597b4) @ui
+
+- 320 px: as much air above #note as below it (±2 px), also after a resize
+- 390 px: as much air above #note as below it (±2 px), also after a resize
+- 608 px: as much air above #note as below it (±2 px), also after a resize
+- 1280 px: as much air above #note as below it (±2 px), also after a resize
+- 1440 px: as much air above #note as below it (±2 px), also after a resize
+
+## Одна привычка · the footer buttons on the left (33597b4) @ui
+
+- 320 px: every row of footer chips starts at the same left edge
+- 390 px: every row of footer chips starts at the same left edge
+- 1280 px: every row of footer chips starts at the same left edge
+
 ## Одна привычка · one caption at the end and on step 20 (П-5) @e2e @i18n
 
 - crystal, the final screen, all «сделано»: «Друза выросла вместе с привычкой и сияет»
@@ -369,13 +422,27 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a day that did not happen: «Скучал, но ждёт тебя»
 - 6 counted: the second stage: «Подрос: уже не малыш»
 - 6 counted, all «по минимуму»: the second stage too: «Подрос: уже не малыш»
-- 13 counted: a teenager: «Уже подросток»
-- 13 counted after five «не вышло» days: a teenager all the same: «Уже подросток»
 - 20 counted: grown: «Вырос!»
 - the day after it grew: how the day went again: «Сыт и счастлив»
+- 13 counted: a teenager, one of four lines picked by the first step’s day; «не вышло» days change nothing
+- the old «Уже подросток» never shows (d449692)
+
+## Одна привычка · the tamagotchi hearts @e2e
+
+- steps 1 and 5: one; 6 and 10: two; 11: three; 20: four; 21, 25 and the end: five
+- «не вышло» days add no heart, «по минимуму» counts like «сделано»
+
+## Одна привычка · the crystal says «halfway» on step 13 @e2e @i18n
+
+- crystal, step 13 after 12 «сделано»: «Половина пути позади» in RU, «You’re halfway there» in EN
+- crystal, step 13 after 12 «по минимуму»: «Половина пути позади» in RU, «You’re halfway there» in EN
+- crystal, step 13 after 12 counted with three «не вышло» days: «Половина пути позади» in RU, «You’re halfway there» in EN
+- crystal, steps 12 and 14: no «halfway» caption, in RU or EN
+- camellia and tamagotchi, step 13: no «halfway» caption (the crystal only)
 
 ## Одна привычка · where the captions sit @ui
 
+- crystal, window 13 (c8581cd): left 234, top 128, 146 wide
 - crystal, window 20: left 234, top 128, 146 wide
 - crystal, window 25: left 234, top 128, 146 wide
 - crystal, the final screen: left 234, top 128, 146 wide
@@ -387,11 +454,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - buds on 7, 9, 11, 13 and 15; the flowers open from 18, 19 and 21
 - each flower opens a little more every step of its own five and is fully open on 25 and at the end
 - «не вышло» days add nothing: the same counted steps draw the same camellia, and «по минимуму» grows it like «сделано»
-- «Цветёт зимой…» under the picture on step 18 and at the end, from December to February
 
 ## Одна привычка · the camellia pot and colours @ui
 
 - the saucer has a side, a rim and a well, painted to match the camellia colour
+- only the light (cream) and sage pots are speckled; terracotta and powder have no [data-speck] (13efa2f)
 - an old camellia saved with the tamagotchi colour (aqua) is shown cream: page, pot and saucer
 
 ## Одна привычка · the crystal shape @ui
@@ -399,11 +466,11 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - the same check-ins draw the same crystals in every colour
 - «по минимуму» draws the same crystals as «сделано», «не вышло» days draw none, one more counted step draws more
 
-## Одна привычка · the design cards show the beginning @ui
+## Одна привычка · the design cards show the final form @ui
 
-- pet: the card draws exactly window 1 of a new habit
-- crystal: the card draws exactly window 1 of a new habit
-- camellia: the card draws exactly window 1 of a new habit
+- pet: the card draws exactly the final screen's picture, with no text in it
+- crystal: the card draws exactly the final screen's picture, with no text in it
+- camellia: the card draws exactly the final screen's picture, with no text in it
 
 ## Одна привычка · what moves @ui
 
@@ -411,7 +478,8 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 
 ## Одна привычка · what moves @ui › motion allowed
 
-- crystal: sparkles, specks and both highlights shimmer
+- crystal: sparkles, specks and the glint move on their own layer (svg.fx); the highlights stay put
+- crystal: no glint runs in the design cards of the start form, only on the step screen
 - tamagotchi: it bobs
 - crystal: the highlights follow the pointer, up to 10 px either way
 - crystal: the highlights follow the tilt of the phone, 10 px at 30° and no further
@@ -420,34 +488,34 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Одна привычка · when a check-in can be changed · RU, «Сделано» @e2e
 
 - rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
-- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
-- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
-- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+- rule 2: from 4:00 the next step is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s step opens at once, and the late check-in is final
+- several days unchecked: only the oldest step waits; one late check-in, and today’s step opens, the days between are not steps
 
 ## Одна привычка · when a check-in can be changed · RU, «По минимуму» @e2e
 
 - rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
-- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
-- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
-- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+- rule 2: from 4:00 the next step is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s step opens at once, and the late check-in is final
+- several days unchecked: only the oldest step waits; one late check-in, and today’s step opens, the days between are not steps
 
 ## Одна привычка · when a check-in can be changed · EN, «Сделано» @e2e
 
 - rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
-- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
-- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
-- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+- rule 2: from 4:00 the next step is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s step opens at once, and the late check-in is final
+- several days unchecked: only the oldest step waits; one late check-in, and today’s step opens, the days between are not steps
 
 ## Одна привычка · when a check-in can be changed · EN, «По минимуму» @e2e
 
 - rule 1: the same evening and the next night until 3:59 the check-in can be changed, and the change is kept
-- rule 2: from 4:00 the next window is on, and yesterday’s check-in stays as it was, with no way back to it
-- rule 3: an unchecked yesterday can be checked in late today, today’s window opens at once, and the late check-in is final
-- several days unchecked: only the oldest window waits; one late check-in, and today’s window opens, the days between are not windows
+- rule 2: from 4:00 the next step is on, and yesterday’s check-in stays as it was, with no way back to it
+- rule 3: an unchecked yesterday can be checked in late today, today’s step opens at once, and the late check-in is final
+- several days unchecked: only the oldest step waits; one late check-in, and today’s step opens, the days between are not steps
 
 ## Одна привычка · when a check-in can be changed · a saved habit @e2e
 
-- a window checked in yesterday: at 3:59 still changeable, at 4:00 the next one, on any later day the next one waits
+- a step checked in yesterday: at 3:59 still changeable, at 4:00 the next one, on any later day the next one waits
 
 ## Одна привычка · «Поделиться» @e2e @privacy
 
@@ -502,11 +570,17 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - «не вышло» on the first day: step 2 open, 1 cells counted
 - all «по минимуму»: step 4 open, 3 cells counted
 
+## Одна привычка · what a «не вышло» day leaves behind @e2e
+
+- the answer typed on a step is carried into its repeat; changing it there leaves yesterday’s as it was
+- crystal: no «Вчерашний» and no new crystal after a «не вышло» day; after a counted day there is
+
 ## Одна привычка · the reminder runs out after 30 days @e2e
 
 - no line without a download, however long the habit takes
 - a download keeps its day; the line is not there on day 29, it is there from day 30, with the same button
 - downloading from the line counts 30 days anew: the line goes, the focus moves to the reminder button of «Копия и напоминание»
+- a download before 4:00 belongs to the day before
 - in English
 - never after the end of the habit
 
@@ -651,7 +725,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 ## Одна привычка · visual snapshots @visual
 
 - tamagotchi: the heading «Одна привычка»
-- tamagotchi: the window card
+- tamagotchi: the step card
 - tamagotchi: «15 25 S» in Pixelify Sans 400, 500 and 600
 
 ## Одна привычка · every screen @visual
@@ -692,13 +766,13 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - pet in pink: the picture in window 13
 - pet in peach: the picture in window 13
 - pet in violet: the picture in window 13
-- camellia: window 10 with an answer, the strip and the legend
-- crystal: window 10 with an answer, the strip and the legend
-- pet: window 10 with an answer, the strip and the legend
+- camellia: step 10 with an answer, the strip and the legend
+- crystal: step 10 with an answer, the strip and the legend
+- pet: step 10 with an answer, the strip and the legend
 - camellia: the whole page on the final screen
 - crystal: the whole page on the final screen
 - pet: the whole page on the final screen
-- a window after «Не вышло» and a window opened on an earlier day
+- a step after «Не вышло» and a step opened on an earlier day
 - English: a tamagotchi window
 - «Как это работает»
 - «Изменить привычку» and its «Начать заново» question
