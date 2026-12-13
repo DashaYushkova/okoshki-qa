@@ -1339,5 +1339,63 @@
         "desktop-safari"
       ]
     }
+  },
+  "395f1b6a288e": {
+    "waitsForRelease": [
+      "Главная: applyLang, draw, statusText, layout (new)",
+      "Слово дня: bindCopy"
+    ],
+    "site": "395f1b6a288e",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49100952401",
+    "at": "2026-12-13T12:18:06.728Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 48,
+      "flaky": 3,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "hub": [
+          "failed"
+        ],
+        "odna-privychka": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ],
+        "*": [
+          "не досчитали: iphone-17-pro-max, ipad-mini"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "iphone-17-pro-max",
+        "ipad-mini"
+      ]
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58",
+        "П-2"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "*": [
+          "не досчитали: iphone-17-pro-max, ipad-mini"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "iphone-17-pro-max",
+        "ipad-mini"
+      ]
+    }
   }
 }

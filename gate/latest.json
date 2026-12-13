@@ -3,23 +3,21 @@
     "Главная: applyLang, draw, statusText, layout (new)",
     "Слово дня: bindCopy"
   ],
-  "site": "929c585ee52b",
+  "site": "395f1b6a288e",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49091845320",
-  "at": "2026-12-13T10:34:47.803Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49100952401",
+  "at": "2026-12-13T12:18:06.728Z",
   "stand": {
     "verdict": "red",
-    "failed": 3,
-    "flaky": 2,
+    "failed": 48,
+    "flaky": 3,
     "knownBugsApproved": [
       "Б-58"
     ],
-    "knownBugsNotApproved": [
-      "Б-59"
-    ],
+    "knownBugsNotApproved": [],
     "redSuites": {
       "hub": [
-        "Б-59"
+        "failed"
       ],
       "odna-privychka": [
         "failed"
@@ -28,12 +26,13 @@
         "failed"
       ],
       "*": [
-        "не досчитали: desktop-safari"
+        "не досчитали: iphone-17-pro-max, ipad-mini"
       ]
     },
     "carried": [],
     "missingDevices": [
-      "desktop-safari"
+      "iphone-17-pro-max",
+      "ipad-mini"
     ]
   },
   "prod": {
@@ -47,12 +46,13 @@
     "knownBugsNotApproved": [],
     "redSuites": {
       "*": [
-        "не досчитали: desktop-safari"
+        "не досчитали: iphone-17-pro-max, ipad-mini"
       ]
     },
     "carried": [],
     "missingDevices": [
-      "desktop-safari"
+      "iphone-17-pro-max",
+      "ipad-mini"
     ]
   }
 }
