@@ -40,6 +40,10 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - without a share sheet «Ещё» reads «Ссылка» and copies the real address
 - «Инстаграм» before the first boarding: flight 01’s general pass, 1080×1920
 
+## Офлайн-субботы (live) · the story picture after a landing @e2e
+
+- after the landing on 2 January the story is flight 01’s own pass, not the general one
+
 ## Офлайн-субботы (live) @e2e @smoke
 
 - opens on the cover with no stand panel
@@ -376,6 +380,7 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - at 320 px the board's row fits too
 - at 360 px the board's row fits too
 - after a landing the story is that flight’s real pass, and it stays the latest landed one
+- the landed pass changes with a new baggage item and with the language, not with a logbook answer
 
 ## Офлайн-субботы · when the browser can’t save @e2e
 

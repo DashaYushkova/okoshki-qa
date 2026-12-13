@@ -136,14 +136,20 @@ _Scenarios below are generated from the suite (`npm run docs`); each line is one
 - a sheet opened from the favourites has the button alone, at the right edge, and it copies
 - text on the page still cannot be selected
 
-## Слово дня · the copy message fits the sheet (Б-52) @ui
+## Слово дня · the copy message fits the sheet (Б-52, Б-56) @ui
 
-- «Скопировано» stays inside the sheet on one line, short screens included: paper RU
-- "Copied" stays inside the sheet on one line, short screens included: paper EN
-- «Скопировано» stays inside the sheet on one line, short screens included: neon RU
-- "Copied" stays inside the sheet on one line, short screens included: neon EN
-- «Скопировано» stays inside the sheet on one line, short screens included: glass RU
-- "Copied" stays inside the sheet on one line, short screens included: glass EN
+- «Скопировано» stays inside the sheet on one line, short screens included, and so does the copy error: paper RU
+- "Copied" stays inside the sheet on one line, short screens included, and so does the copy error: paper EN
+- «Скопировано» stays inside the sheet on one line, short screens included, and so does the copy error: neon RU
+- "Copied" stays inside the sheet on one line, short screens included, and so does the copy error: neon EN
+- «Скопировано» stays inside the sheet on one line, short screens included, and so does the copy error: glass RU
+- "Copied" stays inside the sheet on one line, short screens included, and so does the copy error: glass EN
+
+## Слово дня · the copy message plate (Б-56) @ui
+
+- a light plate in the tone of the style, text contrast at least 4.5:1, the copy error on the same plate: paper
+- a light plate in the tone of the style, text contrast at least 4.5:1, the copy error on the same plate: neon
+- a light plate in the tone of the style, text contrast at least 4.5:1, the copy error on the same plate: glass
 
 ## Слово дня · favourites @e2e
 
