@@ -19,8 +19,12 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     expect(htmlLang(html)).toBe('ru');
     // site e015654: before a design is chosen the page shows the aqua tamagotchi; the camellia keeps the plain names
     expect(link(html, 'manifest')).toBe('manifest-pet-aqua.webmanifest');
-    for (const m of ['manifest', 'manifest-en', ...['pet', 'crystal'].flatMap((d) => (d === 'pet' ? ['aqua', 'pink', 'peach', 'violet'] : ['aqua', 'violet', 'pink', 'silver']).flatMap((c) => [`manifest-${d}-${c}`, `manifest-${d}-${c}-en`]))])
+    for (const m of ['manifest', 'manifest-en', ...['pet', 'crystal'].flatMap((d) => (d === 'pet' ? ['aqua', 'pink', 'peach', 'violet'] : ['aqua', 'violet', 'pink', 'silver']).flatMap((c) => [`manifest-${d}-${c}`, `manifest-${d}-${c}-en`]))]) {
       await expectManifest(request, `${BASE_URL}${BASE}${m}.webmanifest`);
+      // «25 шагов на одну привычку.» / "25 steps for one habit." since 929c585 (steps, not windows)
+      const desc = JSON.parse(await get(request, `${BASE}${m}.webmanifest`)).description;
+      expect(desc, `${m}: the description`).toBe(m.endsWith('-en') ? '25 steps for one habit.' : '25 шагов на одну привычку.');
+    }
   });
 
   test('fonts are self-hosted, nothing from Google Fonts or other sites', async ({ request }) => {

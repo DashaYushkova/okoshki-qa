@@ -51,6 +51,7 @@ const drawing = (page: Page) => page.evaluate(() => [...document.querySelectorAl
   .join('|'));
 const marks = (p: PrivychkaPage) => p.state().then((s) => s?.h?.w.map((x) => [x.d, x.m]));
 const cellClass = (p: PrivychkaPage, i: number) => p.cells.nth(i).getAttribute('class');
+const p0 = (page: Page) => page.locator('#wK');
 
 for (const lang of ['ru', 'en'] as const) {
   const t = T[lang];
@@ -207,6 +208,36 @@ test.describe('Одна привычка · the strip and the step number from t
     });
 });
 
+test.describe('Одна привычка · what a «не вышло» day leaves behind @e2e', () => {
+  test('the answer typed on a step is carried into its repeat; changing it there leaves yesterday’s as it was', async ({ page }) => {
+    // step 10 asks a question (a sample text on the stand)
+    const p = await openAt(page, noonOf(day(1, 10)), { state: { h: habit(Array(9).fill('d'), { start: day(1, 1) }) } });
+    await page.locator('#ans').fill('на балконе в 7 утра');
+    await p.mark('x').click();
+    await p.goTo(`${day(1, 11)}T04:00`);
+    await expect(p.kicker).toHaveText(T.ru.kick(10));
+    await expect(page.locator('#ans'), 'the same answer in the repeat').toHaveValue('на балконе в 7 утра');
+    await page.locator('#ans').fill('после завтрака');
+    await p.mark('d').click();
+    const w = (await p.state())!.h!.w;
+    expect([w[9].a, w[10].a]).toEqual(['на балконе в 7 утра', 'после завтрака']);
+    await page.reload({ waitUntil: 'load' });
+    await expect(page.locator('#ans')).toHaveValue('после завтрака');
+  });
+
+  test('crystal: no «Вчерашний» and no new crystal after a «не вышло» day; after a counted day there is', async ({ page }) => {
+    const note = () => page.locator('#stage .note').innerText().then((t) => t.trim());
+    await openAt(page, noonOf(day(1, 4)), { state: { h: habit(['d', 'd', 'd'], { start: day(1, 1), design: 'crystal' }) } });
+    expect(await note()).toBe('Вчерашний');
+    const grown = await drawing(page);
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ ...fresh(), h: habit(['d', 'd', 'x'], { start: day(1, 1), design: 'crystal' }) })] as const);
+    await page.reload({ waitUntil: 'load' });
+    await expect(p0(page)).toHaveText(T.ru.kick(3));
+    expect(await note(), 'nothing grew yesterday').toBe('');
+    expect(await drawing(page), 'two crystals, not three').not.toBe(grown);
+  });
+});
+
 /**
  * The reminder (929c585, rules 16–18): one .ics event, 30 mornings. The download day goes to S.remD; from the 30th day
  * after it, while the habit is under way, the step card says the reminders have run out, with the same button; a new
@@ -234,6 +265,9 @@ test.describe('Одна привычка · the reminder runs out after 30 days 
     expect((await p.state() as Record<string, unknown> | null)?.remD, 'the download day is kept').toBe(day(1, 3));
     await p.goTo(noonOf(addDays(day(1, 3), 29)));
     await expect(remend(page), 'day 29: not yet').toHaveCount(0);
+    // days are the calendar's own: a day starts at 4:00, so day 30 begins at 4:00 too
+    await p.goTo(`${addDays(day(1, 3), 30)}T03:59`);
+    await expect(remend(page), 'day 30 at 3:59: still day 29').toHaveCount(0);
     await p.goTo(`${addDays(day(1, 3), 30)}T04:00`);
     await expect(remend(page), 'day 30').toHaveCount(1);
     await expect(remend(page).locator('.p')).toHaveText(T2.ru);
@@ -252,6 +286,12 @@ test.describe('Одна привычка · the reminder runs out after 30 days 
     await expect(remend(page), '29 days after the new download').toHaveCount(0);
     await p.goTo(noonOf(addDays(day(2, 5), 30)));
     await expect(remend(page), '30 days after it').toHaveCount(1);
+  });
+
+  test('a download before 4:00 belongs to the day before', async ({ page }) => {
+    const p = await openAt(page, `${day(1, 3)}T02:00`, { state: { h: habit(['d'], { start: day(1, 1) }) } });
+    await captureDownload(page, () => page.locator('button[data-act=rem]').first().click());
+    expect((await p.state() as Record<string, unknown> | null)?.remD).toBe(day(1, 2));
   });
 
   test('in English', async ({ page }) => {
