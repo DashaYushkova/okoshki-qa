@@ -115,6 +115,8 @@ test.describe('Слово дня (live) · the start on 1 January 2027 @e2e @smo
       await page.setViewportSize({ width: w, height: w < 400 ? 740 : 800 });
       const slovo = await openReal(page, at(2027, 1, 1, 12));
       await slovo.tearByKey();
+      // the torn cover flies off to the side (.fly) and is removed when it is gone; Safari in CI once measured it mid-flight
+      await expect(page.locator('#stack .page.fly')).toHaveCount(0, { timeout: 5_000 });
       await slovo.animationsDone();
       expect(await horizontalOverflow(page)).toEqual([]);
     });
