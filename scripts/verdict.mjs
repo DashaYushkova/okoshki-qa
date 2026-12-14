@@ -3,6 +3,7 @@
 // Usage: node scripts/verdict.mjs results.json
 // Env: SITE_SHA (site commit tested), SCOPE (what ran: "full", "affected: …"), RUN_URL,
 //      EXPECTED_PROJECTS (JSON list of devices that must report), STATIC_EXPECTED ("true": the HTTP checks too),
+//      MISSING_PARTS (comma list of halves of split devices that sent nothing, e.g. "iphone-15 (2/2)"),
 //      BASE_VERDICT (path to the verdict of the site commit this run was scoped against, if any),
 //      TESTED (the test folders that ran, e.g. "tests/hub tests/slovo-dnya"; empty or "all" for everything).
 // A run that tested only some folders carries over what was red in the others (from BASE_VERDICT): a verdict is
@@ -100,6 +101,10 @@ let missing = [];
 try {
   const expected = [...JSON.parse(process.env.EXPECTED_PROJECTS || '[]'), ...(process.env.STATIC_EXPECTED === 'true' ? ['static'] : [])];
   missing = expected.filter((p) => !seenProjects.has(p));
+  // a WebKit device runs in two halves since 14 Dec 2026: a half that sent nothing counts too («iphone-15 (2/2)»),
+  // unless its whole device is already missing
+  const parts = (process.env.MISSING_PARTS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  missing.push(...parts.filter((x) => !missing.includes(x.replace(/ \(.*\)$/, ''))));
 } catch { missing = []; }
 if (missing.length) for (const e of ['stand', 'prod']) redAdd(out[e], '*', `не досчитали: ${missing.join(', ')}`);
 

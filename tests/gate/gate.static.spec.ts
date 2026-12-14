@@ -93,6 +93,15 @@ test.describe('Release lock · the verdict script @smoke', () => {
     expect(v.stand.missingDevices).toEqual(['pixel-7']);
   });
 
+  // 14 Dec 2026: WebKit devices run in two halves (--shard); a half that sent nothing is as bad as a whole device
+  test('…and so does a half of a split device that sent nothing; a whole missing device is named once', () => {
+    const half = run([ok(STAND)], { MISSING_PARTS: 'iphone-15 (2/2)' }).v.stand;
+    expect(half.verdict).toBe('red');
+    expect(half.missingDevices).toEqual(['iphone-15 (2/2)']);
+    const both = run([{ ...ok(STAND), project: 'desktop-chrome' }], { MISSING_PARTS: 'pixel-7 (1/2),pixel-7 (2/2)' }).v.stand;
+    expect(both.missingDevices).toEqual(['pixel-7']);
+  });
+
   test('…and so do the HTTP checks when they were expected', () => {
     expect(run([ok(STAND)], { STATIC_EXPECTED: 'true' }).v.stand.missingDevices).toEqual(['static']);
   });

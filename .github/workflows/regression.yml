@@ -56,6 +56,7 @@ jobs:
       run: ${{ steps.decide.outputs.run }}
       key: ${{ steps.latest.outputs.key }}
       projects: ${{ steps.scope.outputs.projects }}
+      matrix: ${{ steps.scope.outputs.matrix }}
       paths: ${{ steps.scope.outputs.paths }}
       scope: ${{ steps.scope.outputs.scope }}
       changed: ${{ steps.scope.outputs.changed }}
@@ -184,6 +185,15 @@ jobs:
               if [ "$SCHEDULE" = "17 1 * * *" ]; then scope="full (night)"; else scope="full (watcher)"; fi ;;
           esac
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
+          # Dasha, 14 Dec 2026: the WebKit devices (Safari on Linux is 2–3× slower than Chrome) run in two halves, each
+          # on its own machine (--shard); WebKit halves first, then Chrome from the slowest to the quickest, so the two
+          # that wait for a free machine (at most 19 device jobs at once, see e2e) are the quick ones
+          webkit='["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'
+          order='["galaxy-a55","galaxy-z-fold-7","pixel-10-pro-xl","pixel-7","galaxy-tab-s9","galaxy-s9","desktop-chrome-fhd","galaxy-s24","desktop-chrome"]'
+          matrix=$(jq -cn --argjson p "$projects" --argjson w "$webkit" --argjson o "$order" '
+            [$p[] | select(. as $x | $w | index($x)) | ({project: ., shard: "1/2", part: "-1"}, {project: ., shard: "2/2", part: "-2"})]
+            + ([$p[] | select(. as $x | $w | index($x) | not)] | sort_by(. as $x | ($o | index($x)) // 99) | map({project: ., shard: "", part: ""}))')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "paths=$paths" >> "$GITHUB_OUTPUT"
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
@@ -216,7 +226,7 @@ jobs:
         with: { name: blob-report-static, path: blob-report, retention-days: 7 }
 
   e2e:
-    name: ${{ matrix.project }}
+    name: ${{ matrix.project }}${{ matrix.shard && format(' ({0})', matrix.shard) || '' }}
     needs: watch
     if: needs.watch.outputs.run == 'true'
     runs-on: ubuntu-latest
@@ -226,8 +236,10 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      # GitHub runs at most 20 jobs at once on this account: 19 device jobs + the HTTP checks (Dasha, 14 Dec 2026)
+      max-parallel: 19
       matrix:
-        project: ${{ fromJSON(needs.watch.outputs.projects) }}
+        include: ${{ fromJSON(needs.watch.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: "${{ needs.watch.outputs.changed && 50 || 1 }}" }
@@ -248,11 +260,11 @@ jobs:
           # the upgrade checks (@upgrade) read the released stand pages of the site through the GitHub API
           GITHUB_TOKEN: ${{ github.token }}
           SITE_SHA: ${{ needs.watch.outputs.site }}
-        run: npx playwright test ${{ needs.watch.outputs.paths }} --project=${{ matrix.project }} --update-snapshots=missing ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+        run: npx playwright test ${{ needs.watch.outputs.paths }} --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0} --pass-with-no-tests', matrix.shard) || '' }} --update-snapshots=missing ${CHANGED:+--only-changed=$CHANGED --pass-with-no-tests} ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
-          name: blob-report-${{ matrix.project }}
+          name: blob-report-${{ matrix.project }}${{ matrix.part }}
           path: blob-report
           retention-days: 7
       - name: Find newly created visual baselines
@@ -264,7 +276,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() && steps.nb.outputs.count != '' && steps.nb.outputs.count != '0' }}
         with:
-          name: new-baselines-${{ matrix.project }}
+          name: new-baselines-${{ matrix.project }}${{ matrix.part }}
           path: snapshots
           retention-days: 3
 
@@ -309,7 +321,19 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v5
-        with: { pattern: blob-report-*, path: all-blob-reports, merge-multiple: true }
+        with: { pattern: blob-report-*, path: parts }
+      - name: Every half of a split device reported
+        id: parts
+        env:
+          MATRIX: ${{ needs.watch.outputs.matrix }}
+        run: |
+          # a half of a WebKit device that sent nothing (e.g. cut off by the time limit) keeps the verdict red, like a
+          # whole device (verdict.mjs, EXPECTED_PROJECTS)
+          missing=$(jq -r '.[] | select(.part != "") | "\(.project)\(.part) \(.project) (\(.shard))"' <<< "$MATRIX" | while read -r dir label; do
+            ls parts/blob-report-$dir/*.zip >/dev/null 2>&1 || echo "$label"
+          done | paste -sd, -)
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+          mkdir -p all-blob-reports && { cp parts/*/*.zip all-blob-reports/ 2>/dev/null || true; }
       - name: Merge reports
         run: npx playwright merge-reports --reporter html,json ./all-blob-reports > results.json
       - name: Summary
@@ -324,6 +348,7 @@ jobs:
           # every device of a whole run (not "changed tests only", not a --grep run, where a device may have nothing
           # to run): one that reported nothing, e.g. cut off by the time limit, keeps the verdict red (11 Dec 2026)
           EXPECTED_PROJECTS: ${{ !needs.watch.outputs.changed && !inputs.grep && needs.watch.outputs.projects || '[]' }}
+          MISSING_PARTS: ${{ !needs.watch.outputs.changed && !inputs.grep && steps.parts.outputs.missing || '' }}
           STATIC_EXPECTED: ${{ !needs.watch.outputs.changed && !inputs.grep && needs.static.result != 'skipped' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
