@@ -4,13 +4,13 @@
     "Слово дня: bindCopy"
   ],
   "site": "c8581cd393cd",
-  "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49155316376",
-  "at": "2026-12-13T21:23:42.641Z",
+  "scope": "full (watcher)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49195702594",
+  "at": "2026-12-14T03:19:30.867Z",
   "stand": {
     "verdict": "red",
     "failed": 9,
-    "flaky": 4,
+    "flaky": 0,
     "knownBugsApproved": [
       "Б-58",
       "Б-62"
@@ -24,13 +24,14 @@
         "failed"
       ],
       "*": [
-        "не досчитали: iphone-15, ipad-mini"
+        "не досчитали: desktop-safari, iphone-15, iphone-17-pro-max"
       ]
     },
     "carried": [],
     "missingDevices": [
+      "desktop-safari",
       "iphone-15",
-      "ipad-mini"
+      "iphone-17-pro-max"
     ]
   },
   "prod": {
@@ -44,13 +45,14 @@
     "knownBugsNotApproved": [],
     "redSuites": {
       "*": [
-        "не досчитали: iphone-15, ipad-mini"
+        "не досчитали: desktop-safari, iphone-15, iphone-17-pro-max"
       ]
     },
     "carried": [],
     "missingDevices": [
+      "desktop-safari",
       "iphone-15",
-      "ipad-mini"
+      "iphone-17-pro-max"
     ]
   }
 }
