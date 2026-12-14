@@ -7,6 +7,10 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
+- **Б-63 — every stand: the panel's «▾» handle is 32×20 px, under the 24 px tap minimum** (14 Dec 2026, stand c8a3e43;
+  full run 49326138223: «controls are big enough to tap» in Word of the Day on iPhone SE, iPhone SE 3, Galaxy S9).
+  WCAG 2.5.8 asks for 24×24. Fix: a 24 px tall handle or a larger invisible hit area. The test stays an ordinary check
+  (no expectKnownBug): the fix is due before the next run, and a wrapped check would then fail with «looks fixed».
 - **Б-62 — «Одна привычка», stand: the start form's hint outlives its reason** (13 Dec 2026, stand c8581cd; found
   while covering Dasha's question of 23:23 about «Начать» and the optional tiny version). «Начать» is off until a habit
   is typed and a design chosen, and the tiny version is optional — that works. But the hint under the button
