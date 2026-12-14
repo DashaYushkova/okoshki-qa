@@ -61,6 +61,9 @@ test.describe('Одна привычка · what was entered before the last cha
   });
 
   test('a habit under way: window 10 opened but not checked in, its answer typed, the marks so far and «На потом» are kept', async ({ page }, info) => {
+    // WebKit in CI: the released page is served from GitHub, then the stand opened again — past 45 s at times
+    // (ipad-mini, iphone-se-3, iphone-17-pro-max; runs 49155316376 and 49195702594, 13–14 Dec 2026)
+    test.slow(info.project.use.browserName === 'webkit' || /safari|iphone|ipad/.test(info.project.name), 'WebKit: the released page and the stand in one test');
     await annotate(info);
     const back = await serveReleased(page, 'odna-privychka', ROUTES.standPrivychka);
     const p = await openAt(page, noonOf(day(1, 1)));

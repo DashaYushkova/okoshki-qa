@@ -286,7 +286,12 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
         expect(r.sm, `${where}: 11 px only when 13 px + 8 px is wider than the sheet`).toBe(r.at13 + 8 > r.sheet);
         expect(r.wr, `${where}: two lines only when 11 px does not fit either`).toBe(r.sm && r.at11 + 8 > r.sheet);
         expect(r.font, `${where}: font size`).toBe(r.sm ? '11px' : '13px');
-        expect(r.lines, `${where}: lines`).toBe(r.wr ? 2 : 1);
+        // `wr` lets the message wrap on a plate of the sheet minus 8 px with 6 px sides (7f757dc): «Не получилось
+        // скопировать» takes two lines there, a shorter one such as "Couldn’t copy" (111 px at 11 px in the CI font, one
+        // px too wide for the 118 px sheets with the usual sides) still fits one; never more than two
+        if (r.wr) expect(r.lines, `${where}: lines`).toBeLessThanOrEqual(2);
+        else expect(r.lines, `${where}: lines`).toBe(1);
+        if (kind === 'fail' && lang === 'ru' && r.wr) expect(r.lines, `${where}: «${fail}» on two lines`).toBe(2);
         if (kind === 'ok') {
           expect(r.wr, `${where}: «${ok}» never wraps`).toBe(false);
           if (lang === 'en') expect(r.font, `${where}: "Copied" is 13 px everywhere`).toBe('13px');

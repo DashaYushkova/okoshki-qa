@@ -152,12 +152,16 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
     en: ['Not so little anymore', 'Almost grown up', 'Getting so big!', 'Growing like a weed'],
   };
   const teenOf = (start: string) => [...start].reduce((t, c) => t + c.charCodeAt(0), 0) % 4;
-  test('13 counted: a teenager, one of four lines picked by the first step’s day; «не вышло» days change nothing', async ({ page }) => {
+  test('four first days, four different teenager lines', () => {
+    expect(new Set([day(1, 1), day(1, 2), day(1, 3), day(1, 4)].map(teenOf)).size).toBe(4);
+  });
+  // one test per first day: all sixteen page loads in one test did not fit the 45 s limit in WebKit (iPhone SE 3,
+  // iPhone 17 Pro Max; runs 49155316376 and 49195702594, 13–14 Dec 2026)
+  for (const start of [day(1, 1), day(1, 2), day(1, 3), day(1, 4)])
+  test(`13 counted, first step on ${start}: a teenager, the line its day picks; «не вышло» days change nothing`, async ({ page }) => {
     await openAt(page, noonOf(START));
-    const seen = new Set<number>();
-    for (const start of [day(1, 1), day(1, 2), day(1, 3), day(1, 4)]) {
+    {
       const k = teenOf(start);
-      seen.add(k);
       for (const st of [marks(13, 0, 0), mixed(13, 5)]) {
         const h = habit(st, { start, design: 'pet' });
         await page.evaluate(([kk, v, dk, dv]) => { localStorage.setItem(kk, v); localStorage.setItem(dk, dv); }, [KEY, JSON.stringify({ ...fresh(), h }), DAY_KEY, noonOf(addDays(start, h.w.length - 1))] as const);
@@ -167,7 +171,6 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
         }
       }
     }
-    expect(seen.size, 'four starts, four different lines').toBe(4);
   });
 
   test('the old «Уже подросток» never shows (d449692)', async ({ page }) => {
@@ -182,7 +185,7 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
 /** The hearts at the bottom of the tamagotchi count the fives of steps (7b85109; Dasha, 13 Dec 2026, 20:09): min(5, ceil(N/5)). */
 test.describe('Одна привычка · the tamagotchi hearts @e2e', () => {
   // an empty heart is drawn as four faint cells (opacity .18), a full one in the screen ink
-  const hearts = (page: Page) => page.locator('#stage svg').evaluate((s) => 5 - s.querySelectorAll('rect[opacity="0.18"]').length / 4);
+  const hearts = (page: Page) => page.locator('#stage svg[role=img]').evaluate((s) => 5 - s.querySelectorAll('rect[opacity="0.18"]').length / 4);
   test('steps 1 and 5: one; 6 and 10: two; 11: three; 20: four; 21, 25 and the end: five', async ({ page }) => {
     await openAt(page, noonOf(START));
     for (const [n, want] of [[1, 1], [5, 1], [6, 2], [10, 2], [11, 3], [15, 3], [16, 4], [20, 4], [21, 5], [25, 5], [26, 5]] as const) {

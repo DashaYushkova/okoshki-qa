@@ -276,9 +276,9 @@ test.describe('Одна привычка · a window a day @e2e', () => {
     for (const m of await page.locator('button[data-mark]').all()) await expect(m).toHaveAttribute('aria-pressed', 'false');
     await expect(p.cells).toHaveCount(25);
     await expect(p.cells.first()).toHaveClass(/\bt\b/);
-    await expect(p.stage.locator('svg')).toHaveCount(1);
-    await expect(p.stage.locator('svg')).toHaveAttribute('role', 'img');
-    await expect(p.stage.locator('svg')).toHaveAttribute('aria-label', /^Кристалл на камне/);
+    await expect(p.stage.locator('svg[role=img]'), 'one picture (the crystal adds its svg.fx layer since b202c46)').toHaveCount(1);
+    await expect(p.stage.locator('svg:not(.fx)')).toHaveAttribute('role', 'img');
+    await expect(p.stage.locator('svg:not(.fx)')).toHaveAttribute('aria-label', /^Кристалл на камне/);
     const st = await p.state();
     expect(st?.h?.w).toEqual([{ d: day(1, 5), m: null }]);
   });
@@ -305,9 +305,9 @@ test.describe('Одна привычка · a window a day @e2e', () => {
   test('the picture grows right after a check-in', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await startHabit(p, { design: 'camellia' });
-    const before = await p.stage.locator('svg').innerHTML();
+    const before = await p.stage.locator('svg[role=img]').innerHTML();
     await p.mark('d').click();
-    await expect.poll(() => p.stage.locator('svg').innerHTML()).not.toBe(before);
+    await expect.poll(() => p.stage.locator('svg[role=img]').innerHTML()).not.toBe(before);
   });
 
   test('the next window opens only on a new day, from 4:00, once this one is checked in', async ({ page }) => {
@@ -898,7 +898,7 @@ test.describe('Одна привычка · the habit block under the picture @u
           await expect(page.locator('#stage .habit, #stage [data-act=edit]')).toHaveCount(0); // nothing of the habit over the picture
           const hb = page.locator('section.card > .hb:first-child');
           await expect(hb.locator('.habit')).toHaveCount(2);
-          const [box, picture, kicker] = await Promise.all([hb.boundingBox(), page.locator('#stage svg').boundingBox(), page.locator('#wK').boundingBox()]);
+          const [box, picture, kicker] = await Promise.all([hb.boundingBox(), page.locator('#stage svg[role=img]').boundingBox(), page.locator('#wK').boundingBox()]);
           expect(box!.y, 'below the picture').toBeGreaterThanOrEqual(picture!.y + picture!.height - 1);
           expect(box!.y + box!.height, 'above «Утро · шаг …»').toBeLessThanOrEqual(kicker!.y + 1);
           for (const r of await hb.locator('.habit').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right))) expect(r).toBeLessThanOrEqual(w);
