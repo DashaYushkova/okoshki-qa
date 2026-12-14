@@ -186,9 +186,12 @@ test.describe('Одна привычка · what the tamagotchi says @e2e @i18n'
 test.describe('Одна привычка · the tamagotchi hearts @e2e', () => {
   // an empty heart is drawn as four faint cells (opacity .18), a full one in the screen ink
   const hearts = (page: Page) => page.locator('#stage svg[role=img]').evaluate((s) => 5 - s.querySelectorAll('rect[opacity="0.18"]').length / 4);
-  test('steps 1 and 5: one; 6 and 10: two; 11: three; 20: four; 21, 25 and the end: five', async ({ page }) => {
+  // one test per border pair: all eleven page loads in one test did not fit the 45 s limit on iPhone 15 and 17 Pro Max
+  // (run 49225338769, 14 Dec 2026)
+  for (const pair of [[[1, 1], [5, 1]], [[6, 2], [10, 2]], [[11, 3], [15, 3]], [[16, 4], [20, 4]], [[21, 5], [25, 5], [26, 5]]] as const)
+  test(`${pair.map(([n, want]) => `${n === 26 ? 'the end' : `step ${n}`}: ${want}`).join(', ')}`, async ({ page }) => {
     await openAt(page, noonOf(START));
-    for (const [n, want] of [[1, 1], [5, 1], [6, 2], [10, 2], [11, 3], [15, 3], [16, 4], [20, 4], [21, 5], [25, 5], [26, 5]] as const) {
+    for (const [n, want] of pair) {
       await show(page, habitOf(marks(n - 1, 0, 0), 'pet'));
       expect(await hearts(page), n === 26 ? 'the end' : `step ${n}`).toBe(want);
     }
