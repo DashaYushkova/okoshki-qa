@@ -4,13 +4,13 @@
     "Слово дня: bindCopy"
   ],
   "site": "c8a3e43168e4",
-  "scope": "affected: tests/god-s-soboy tests/hub tests/odna-privychka tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49265093780",
-  "at": "2026-12-14T11:24:37.301Z",
+  "scope": "full (night)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49326138223",
+  "at": "2026-12-14T16:56:48.243Z",
   "stand": {
     "verdict": "red",
-    "failed": 2,
-    "flaky": 8,
+    "failed": 1,
+    "flaky": 10,
     "knownBugsApproved": [
       "Б-58",
       "Б-62"
@@ -19,9 +19,6 @@
     "redSuites": {
       "slovo-dnya": [
         "failed"
-      ],
-      "subboty": [
-        "failed"
       ]
     },
     "carried": []
@@ -29,9 +26,10 @@
   "prod": {
     "verdict": "green",
     "failed": 0,
-    "flaky": 4,
+    "flaky": 0,
     "knownBugsApproved": [
-      "Б-58"
+      "Б-58",
+      "П-2"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {},
