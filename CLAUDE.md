@@ -55,13 +55,17 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   the 30-minute watcher run everything; a push to this repo runs only the changed tests. Failures are reported
   per environment, «🔴 СТЕНД · …» and «🔴 ПРОД · …» (scripts/verdict.mjs), and the verdict per site commit goes
   to `gate/verdicts.json` for the release lock (Б-27). A broken test is fixed here, never by weakening it.
-- Hand-off with the site's code chat goes through three docs of the claude.ai Project «Адвент»:
-  «Изменения для тестов» (site changes to cover; read it with project_search, never rewrite it: it is ~170 KB),
-  «Статус автотестов» (small: the marker lines «Стенд проверен», «CI», «Автотесты учли всё до коммита»; Dasha,
-  11 Dec 2026: moved out of «Изменения для тестов» so a check does not rewrite the big doc) and «Баги для
-  исправления» (every new defect or test-stand request, numbered Б-…, under «Исправить»; anything that needs
-  Dasha's decision under «Прояснить»; fixed ones move to «Исправлено»). Local copies live in .git/project-docs/
-  (bugs.md, status.md). Write them in Russian; never put calendar content in them.
+- Hand-off with the site's code chat (Dasha, 14 Dec 2026: save the usage limit):
+  - Site changes to cover are described in the stand commits of `okoshki/okoshki.github.io` (what changed and a
+    `Tests:` section): read `git log <last covered commit>..origin/main`. The two docs «Изменения для тестов» are
+    frozen (last entry c8a3e43, «Изменения для тестов (с 14 декабря)»).
+  - «Статус автотестов» (claude.ai Project «Адвент»): current state only, about 3 KB — every check rewrites its lines,
+    never appends history (that lives in gate/verdicts.json and this repo's commits).
+  - «Баги для исправления»: open bugs only (Б-… under «Исправить», decisions under «Прояснить»); a closed bug becomes
+    its number in the line «Закрыто», no details.
+  - Checks only at 10:00 and 22:00 Tbilisi, nothing in between. Read a piece of a Project doc with project_search;
+    read a whole doc only when it must be rewritten. Russian in the docs, never calendar content.
+  - «Автотесты — новая сессия» holds the current state and links only; standing rules live here.
 - Stand first, then production (Dasha, 8 Dec 2026): a change marked «только стенд» goes to `/test/` only. Run the
   stand suites on it and write the result to the line «Стенд проверен: <commit> — зелёное/красное» in «Статус
   автотестов» (green = everything passes except known issues; red = new Б-… entries). Production follows only after
@@ -72,3 +76,31 @@ Read this before changing anything here — it applies to Claude Code, the Playw
   "Lint & typecheck" workflow enforce it; never rewrite published history to get around it.
 - Visual baselines live in `snapshots/` and come from CI (Linux). Update them with the
   "Update visual baselines" workflow, not locally.
+
+## Working from a claude.ai chat (QA chat)
+
+- Setup: add_repo DashaYushkova/okoshki-qa (push), clone to /home/claude/okoshki-qa, `npm ci` (installs the commit-msg
+  hook, core.hooksPath = .githooks), `git config author.name "Dasha Yushkova"` and `author.email
+  "DashaYushkova@users.noreply.github.com"` (Dasha is the author, Claude only a `Co-Authored-By` line). The site:
+  `git clone --depth 30 https://github.com/okoshki/okoshki.github.io /home/claude/okoshki.github.io`, only
+  `git fetch origin` + `git reset --hard origin/main` there.
+- Local run: `(SITE_DIR=../okoshki.github.io PORT=4175 nohup node scripts/static-server.mjs > /tmp/server.log 2>&1 &)`,
+  then `BASE_URL=http://localhost:4175 FORCE_CHROMIUM=1 npx playwright test …` (no WebKit locally). Google Fonts do not
+  load there, and system-ui is narrower than in CI: compare widths of system-ui texts in CI (or with 'DejaVu Sans').
+- The next production can be built locally from okoshki/okoshki-src (read-only): see the header of
+  scripts/future-prod.py. Never print its pages.
+- CI artifacts cannot be downloaded from the chat: failures via
+  `gh api repos/DashaYushkova/okoshki-qa/check-runs/<job id>/annotations` (max 50 per job) and the issue the run
+  comments on; GraphQL is closed, so dispatch with `gh api -X POST …/actions/workflows/<file>.yml/dispatches -f ref=main
+  [-f 'inputs[grep]=…']`. A run cannot be cancelled from the chat: do not start extra ones. Do not wait for runs in the
+  chat: the next check reads the result.
+- A check: tests for every new stand commit first (stand, then production), a local Chromium run of what they touch,
+  commit and push, then a full Regression without grep (Dasha, 13 Dec 2026).
+- One test, at most ~6 page loads: WebKit in CI is 2–3× slower and the test limit is 45 s; split longer ones into a
+  loop of tests. seedStorage writes a key only if it is missing: another state in the same test via page.evaluate +
+  reload, or another test. Clocks only through `at()` (CI is UTC, the browser is in Tbilisi).
+- Visits from runs never reach the counter (src/utils/visits.ts stops them inside the page); never use page.route /
+  context.route for that (it turns the browser cache off and slows every request).
+- After a baseline re-shoot look at the pictures (compare old and new by pixels, look at what changed), fonts too.
+  `settle()` fails in Chrome when a page draws a fallback font (`fontsNotApplied`).
+- The original «Итоги» (dashayushkova.github.io/itogi/) is checked only for «opens» (Dasha, 12 Dec 2026).
