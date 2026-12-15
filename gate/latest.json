@@ -1,33 +1,38 @@
 {
-  "waitsForRelease": [
-    "Главная: applyLang, draw, statusText, layout (new), rowHeads (new), rowSizes (new), sections (new)",
-    "Слово дня: bindCopy"
-  ],
-  "site": "494ee1f5e44f",
-  "scope": "affected: tests/god-s-soboy tests/hub tests/odna-privychka tests/slovo-dnya tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49364332161",
-  "at": "2026-12-14T20:01:45.963Z",
+  "waitsForRelease": [],
+  "site": "8a57e2ac8695",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49487312324",
+  "at": "2026-12-15T08:54:19.865Z",
   "stand": {
-    "verdict": "green",
-    "failed": 0,
-    "flaky": 3,
-    "knownBugsApproved": [
-      "Б-58",
-      "Б-62"
-    ],
-    "knownBugsNotApproved": [],
-    "redSuites": {},
-    "carried": []
-  },
-  "prod": {
-    "verdict": "green",
-    "failed": 0,
-    "flaky": 0,
+    "verdict": "red",
+    "failed": 3,
+    "flaky": 2,
     "knownBugsApproved": [
       "Б-58"
     ],
     "knownBugsNotApproved": [],
-    "redSuites": {},
+    "redSuites": {
+      "odna-privychka": [
+        "failed"
+      ]
+    },
+    "carried": []
+  },
+  "prod": {
+    "verdict": "red",
+    "failed": 1,
+    "flaky": 3,
+    "knownBugsApproved": [
+      "Б-58",
+      "П-2"
+    ],
+    "knownBugsNotApproved": [],
+    "redSuites": {
+      "": [
+        "failed"
+      ]
+    },
     "carried": []
   }
 }
