@@ -1,13 +1,13 @@
 {
   "waitsForRelease": [],
-  "site": "8a57e2ac8695",
-  "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49487312324",
-  "at": "2026-12-15T08:54:19.865Z",
+  "site": "823f8c285b62",
+  "scope": "affected: tests/hub tests/odna-privychka ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49504388694",
+  "at": "2026-12-15T10:43:18.562Z",
   "stand": {
     "verdict": "red",
-    "failed": 3,
-    "flaky": 2,
+    "failed": 8,
+    "flaky": 1,
     "knownBugsApproved": [
       "Б-58"
     ],
@@ -21,11 +21,10 @@
   },
   "prod": {
     "verdict": "red",
-    "failed": 1,
-    "flaky": 3,
+    "failed": 0,
+    "flaky": 1,
     "knownBugsApproved": [
-      "Б-58",
-      "П-2"
+      "Б-58"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
@@ -33,6 +32,8 @@
         "failed"
       ]
     },
-    "carried": []
+    "carried": [
+      " (8a57e2a): упавшие тесты"
+    ]
   }
 }
