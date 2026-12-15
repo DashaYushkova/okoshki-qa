@@ -28,6 +28,27 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     }
   });
 
+  // 823f8c2: the link preview and the story covers; «25 шагов» instead of «25 окон» in the head
+  // the og:* tags are production-only (the stand page has none): they are checked on the real page after the release
+  test('link preview: og.png 1200×627 is served, a large twitter card, «25 шагов» in the description; the story covers are served and precached', async ({ request }) => {
+    const html = await get(request, BASE);
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(meta(head, 'twitter:card')).toBe('summary_large_image');
+    expect(meta(head, 'description')).toBe('Календарь на одну привычку: 25 шагов по утрам и одна отметка вечером. Начать можно в любой день с 1 января.');
+    expect(head.includes('25 окон'), 'no «25 окон» left in the head').toBe(false);
+    const og = await request.get(`${BASE_URL}${BASE}og.png`);
+    expect(og.status()).toBe(200);
+    expect(og.headers()['content-type']).toMatch(/image\/png/);
+    const b = await og.body();
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)], 'og.png size').toEqual([1200, 627]);
+    for (const f of ['story-ru.jpg', 'story-en.jpg']) {
+      const r = await request.get(`${BASE_URL}${BASE}${f}`);
+      expect(r.status(), f).toBe(200);
+      expect(r.headers()['content-type'], f).toMatch(/image\/jpeg/);
+    }
+    expect(swFiles(await get(request, `${BASE}sw.js`)), 'the covers work offline').toEqual(expect.arrayContaining(['./story-ru.jpg', './story-en.jpg']));
+  });
+
   test('fonts are self-hosted, nothing from Google Fonts or other sites', async ({ request }) => {
     const html = await get(request, BASE);
     expect(html).not.toContain('fonts.googleapis.com');
@@ -121,6 +142,15 @@ test.describe('Одна привычка · the real site @live @pwa', () => {
       await expectManifest(request, `${BASE_URL}/odna-privychka/${m}`);
       const desc = JSON.parse(await get(request, `/odna-privychka/${m}`)).description;
       expect(desc, `${m}: the description`).toBe(m.endsWith('-en.webmanifest') ? '25 steps to a new habit.' : '25 шагов к новой привычке.');
+    }
+    // 823f8c2 (next release): with «25 шагов» in og:description the link preview is complete
+    if ((meta(html, 'og:description') ?? '').startsWith('25 шагов')) {
+      expect(meta(html, 'og:description')).toBe('25 шагов на одну привычку: утром послание и маленькое задание, вечером отметка.');
+      expect(meta(html, 'og:image')).toBe('https://okoshki.space/odna-privychka/og.png');
+      expect([meta(html, 'og:image:width'), meta(html, 'og:image:height')]).toEqual(['1200', '627']);
+      expect(meta(html, 'og:image:alt')).toBe('Календарь «Одна привычка»: тамагочи, кристалл и камелия');
+      expect(meta(html, 'twitter:card')).toBe('summary_large_image');
+      expect((await request.get('/odna-privychka/og.png')).status()).toBe(200);
     }
     const sw = await get(request, '/odna-privychka/sw.js');
     expect(/privychka-v\d+/.test(sw), 'the service worker has a cache of its own').toBe(true);

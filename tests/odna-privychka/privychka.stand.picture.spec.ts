@@ -461,7 +461,14 @@ test.describe('Одна привычка · the design cards show the final form
 test.describe('Одна привычка · what moves @ui', () => {
   const running = (page: Page, sel: string) => page.evaluate((s) => [...document.querySelectorAll(s)]
     .reduce((n, e) => n + e.getAnimations().filter((a) => a.playState === 'running').length, 0), sel);
-  const tx = (page: Page) => page.locator('#stage').evaluate((s) => (s as HTMLElement).style.getPropertyValue('--tx'));
+  // 8a57e2a: the tilt moves two light layers (#stage > svg.tl.tlm), smoothed, in fractional px; the picture itself and
+  // the stage never carry --tx. tx(): the layers' values (both equal) as numbers; NaN when there are none.
+  const txs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('#stage > svg.tlm')].map((l) => (l as HTMLElement).style.getPropertyValue('--tx')));
+  const tx = async (page: Page) => {
+    const v = await txs(page);
+    return v.length && v.every((x) => x === v[0]) ? parseFloat(v[0]) : NaN;
+  };
+  const off = async (page: Page, want: number) => Math.abs((await tx(page)) - want); // NaN without layers: never passes
 
   test.describe('motion allowed', () => {
     test.use({ reducedMotion: 'no-preference' });
@@ -502,17 +509,46 @@ test.describe('Одна привычка · what moves @ui', () => {
       expect(await running(page, '#stage .pet-bob')).toBeGreaterThan(0);
     });
 
-    test('crystal: the highlights follow the pointer, up to 10 px either way', async ({ page }) => {
+    // 8a57e2a: the crystal and camellia cards play their growth (9 frames, steps 1, 4 … 25) over the grown picture
+    test('start cards: 9 growth frames in the crystal and camellia cards, none in the tamagotchi card; still one label each', async ({ page }) => {
+      await openAt(page, noonOf(START));
+      await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(9);
+      await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(9);
+      await expect(page.locator('button[data-design="pet"] svg.fr')).toHaveCount(0);
+      for (const f of await page.locator('button[data-design] svg.fr').all()) {
+        await expect(f).toHaveAttribute('aria-hidden', 'true');
+        expect(await f.locator('text').count(), 'no text in a frame').toBe(0);
+      }
+      expect(await page.locator('button[data-design]').evaluateAll((b) => b.map((x) => x.querySelector('svg') === x.querySelector('span.pv > svg:first-child') || !x.querySelector('span.pv')))).toEqual([true, true, true]);
+      for (const d of ['pet', 'crystal', 'camellia'] as const) await expect(page.locator(`button[data-design="${d}"]`)).toHaveAccessibleName(d === 'pet' ? 'Тамагочи' : d === 'crystal' ? 'Кристалл' : 'Камелия');
+    });
+
+    test('crystal: the step screen draws the tilt on its own layers: picture, 4 .tl layers (2 .tlm), sparkles', async ({ page }) => {
+      await openAt(page, noonOf(START));
+      await show(page, habitOf(marks(10, 0, 0), 'crystal'));
+      await expect(page.locator('#stage > svg')).toHaveCount(6);
+      await expect(page.locator('#stage > svg').first()).toHaveAttribute('role', 'img');
+      await expect(page.locator('#stage > svg.tl')).toHaveCount(4);
+      await expect(page.locator('#stage > svg.tl.tlm')).toHaveCount(2);
+      await expect(page.locator('#stage > svg.fx')).toHaveCount(1);
+      await expect(page.locator('#stage > svg').first(), 'its own crystals hidden under the layers').toHaveClass(/\btilted\b/);
+    });
+
+    test('crystal: the highlights follow the pointer, up to 10 px either way; the picture never moves', async ({ page }) => {
       await openAt(page, noonOf(START));
       await show(page, habitOf(marks(10, 0, 0), 'crystal'));
       const r = (await page.locator('#stage').boundingBox())!;
       await page.mouse.move(r.x + 1, r.y + r.height / 2);
-      // in steps of 0.5 px since b202c46
-      await expect.poll(() => tx(page)).toMatch(/^-(9\.5|10\.0)px$/);
+      await expect.poll(() => tx(page)).toBeLessThanOrEqual(-9.5);
+      expect(await tx(page)).toBeGreaterThanOrEqual(-10);
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-      await expect.poll(() => tx(page)).toMatch(/^-?0\.[05]px$/);
+      await expect.poll(() => off(page, 0)).toBeLessThanOrEqual(0.5);
       await page.mouse.move(r.x + r.width - 1, r.y + r.height / 2);
-      await expect.poll(() => tx(page)).toMatch(/^(9\.5|10\.0)px$/);
+      await expect.poll(() => tx(page)).toBeGreaterThanOrEqual(9.5);
+      expect(await tx(page)).toBeLessThanOrEqual(10);
+      const still = await page.evaluate(() => [document.getElementById('stage')!, document.querySelector('#stage > svg')!, ...document.querySelectorAll('#stage > svg.tl:not(.tlm)')]
+        .map((e) => (e as HTMLElement).style.getPropertyValue('--tx')));
+      expect(still, 'the stage, the picture, the stone and the reflection carry no --tx').toEqual(still.map(() => ''));
     });
 
     test('crystal: the highlights follow the tilt of the phone, 10 px at 30° and no further', async ({ page }) => {
@@ -524,10 +560,10 @@ test.describe('Одна привычка · what moves @ui', () => {
         catch { e = new Event('deviceorientation'); Object.defineProperty(e, 'gamma', { value: g }); }
         window.dispatchEvent(e);
       }, gamma);
-      // in steps of 0.5 px since b202c46: 5 px at 15°, 3.5 px at 10° (3.33 rounded to the half)
-      for (const [g, want] of [[15, '5.0px'], [10, '3.5px'], [30, '10.0px'], [-60, '-10.0px'], [0, '0.0px']] as const) {
+      // 8a57e2a: smoothed toward gamma / 3 px, in fractional px
+      for (const [g, want] of [[15, 5], [10, 10 / 3], [30, 10], [-60, -10], [-30, -10], [0, 0]] as const) {
         await tilt(g);
-        await expect.poll(() => tx(page), `gamma ${g}`).toBe(want);
+        await expect.poll(() => off(page, want), `gamma ${g}`).toBeLessThanOrEqual(0.3);
       }
     });
 
@@ -538,7 +574,7 @@ test.describe('Одна привычка · what moves @ui', () => {
         const r = (await page.locator('#stage').boundingBox())!;
         await page.mouse.move(r.x + 2, r.y + r.height / 2);
         await page.mouse.move(r.x + r.width - 2, r.y + r.height / 2);
-        expect(await tx(page), design).toBe('');
+        expect(await txs(page), `${design}: no tilt layers`).toEqual([]);
       }
     });
   });
@@ -551,5 +587,14 @@ test.describe('Одна привычка · what moves @ui', () => {
     expect(await page.locator('#stage .spec').first().evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0s');
     await show(page, habitOf(marks(8, 0, 0), 'pet'));
     expect(await running(page, '#stage .pet-bob, #stage .pet-jump, #stage .pet-mood')).toBe(0);
+  });
+
+  // 8a57e2a: with «reduce motion» no tilt layers and no growing previews
+  test('with «reduce motion» the crystal has no tilt layers (the picture and the sparkles layer only), the start cards no growth frames', async ({ page }) => {
+    await openAt(page, noonOf(START));
+    await expect(page.locator('button[data-design] svg.fr')).toHaveCount(0);
+    await show(page, habitOf(marks(10, 0, 0), 'crystal'));
+    await expect(page.locator('#stage > svg')).toHaveCount(2);
+    await expect(page.locator('#stage > svg.tl')).toHaveCount(0);
   });
 });

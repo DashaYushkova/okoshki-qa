@@ -65,7 +65,7 @@ test.describe('Одна привычка (live) · the start form @e2e @live', (
     await openReal(page, at(2027, 1, 5));
     const start = page.locator('form[data-form=setup] [type=submit]');
     await expect(start).toBeDisabled();
-    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти.');
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText(/^Напиши\s+привычку\s+и\s+выбери,\s+что\s+будет\s+расти(?:\s+вместе\s+с\s+ней)?\.$/); // «…вместе с ней» from the release after 8bc9de8
     expect(await labels(page, 'button[data-design]')).toEqual(['Тамагочи', 'Кристалл', 'Камелия']);
     await page.locator('#q1').fill('читать');
     await expect(start).toBeDisabled();

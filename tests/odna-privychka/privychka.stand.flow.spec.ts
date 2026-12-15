@@ -1,4 +1,4 @@
-import { test, expect, expectKnownBug } from '../../src/fixtures/test';
+import { test, expect } from '../../src/fixtures/test';
 import { captureDownload } from '../../src/utils/files';
 import { readStorage, seedStorage } from '../../src/utils/storage';
 import { addDays, ASKS, countedOf, day, DAY_KEY, DRAFT_WINDOWS, fresh, habit, KEY, noonOf, openAt, sample, startHabit, type Design } from './helpers';
@@ -50,7 +50,7 @@ test.describe('Одна привычка · the start form @e2e', () => {
   test('«Начать» waits for a habit and a design; the two-minute version may stay empty', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 5)));
     await expect(p.start).toBeDisabled();
-    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти.');
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти вместе с ней.');
     await p.name.fill('читать');
     await expect(p.start).toBeDisabled();
     await p.design('camellia').click();
@@ -70,23 +70,29 @@ test.describe('Одна привычка · the start form @e2e', () => {
     await p.design('crystal').click();
     await p.mini.fill('2 страницы');
     await expect(p.start).toBeDisabled();
-    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти.');
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Напиши привычку и выбери, что будет расти вместе с ней.');
     await p.name.focus();
     await page.keyboard.press('Enter');
     await expect(p.name).toBeVisible(); // still the start form: nothing started
     expect((await p.state())?.h ?? null, 'no habit started').toBeNull();
     await p.name.fill('читать');
     await expect(p.start).toBeEnabled();
-    // Б-62: the hint under «Начать» is drawn with the form and not updated while typing: it stays after the habit is typed
-    const need = page.locator('form[data-form=setup] .hint', { hasText: 'Напиши привычку' });
-    await expectKnownBug('Б-62', () => expect(need).toHaveCount(0, { timeout: 1_000 }));
+    // Б-62, fixed on the stand in e80b3f9: the hint follows the button on every keystroke — gone once «Начать» is on,
+    // back when the habit is cleared, never two (production keeps the bug until its next release)
+    const hints = page.locator('form[data-form=setup] .hint', { hasText: 'Напиши привычку' });
+    await expect(hints).toHaveCount(0);
+    await p.name.fill('');
+    await expect(p.start).toBeDisabled();
+    await expect(hints).toHaveCount(1);
+    await p.name.fill('читать');
+    await expect(hints).toHaveCount(0);
     await p.mini.fill('');
     await expect(p.start, 'the tiny version is optional').toBeEnabled();
     // after a reload the draft keeps the same rule, in English too
     await p.name.fill('');
     await page.goto('/test/odna-privychka/?lang=en', { waitUntil: 'load' });
     await expect(p.start).toBeDisabled();
-    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Write down your habit and choose what will grow.');
+    await expect(page.locator('form[data-form=setup] .hint').last()).toHaveText('Write down your habit and choose what will grow along with it.');
     await p.name.fill('read');
     await expect(p.start).toBeEnabled();
     await p.start.click();

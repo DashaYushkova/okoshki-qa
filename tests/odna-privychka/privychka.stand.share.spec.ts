@@ -99,6 +99,23 @@ test.describe('Одна привычка · «Поделиться» @e2e @priva
       await expect(ig).not.toHaveText('Не получилось');
     });
 
+  // 823f8c2: before a habit the story is the calendar's cover (story-ru.jpg / story-en.jpg), one for each language; with a
+  // habit, the person's picture as before
+  test('before a habit the story is the cover, 1080×1920, its own in RU and in EN; a started habit gives another picture', async ({ page }) => {
+    await noShareSheet(page);
+    const p = await openAt(page, today);
+    const size = (b: Buffer) => [b.readUInt32BE(16), b.readUInt32BE(20)];
+    const ru = await (await storyGrabber(page, row(page).locator('[data-sh=ig]')))();
+    expect(size(ru)).toEqual([1080, 1920]);
+    await page.goto('/test/odna-privychka/?lang=en', { waitUntil: 'load' });
+    const grab = await storyGrabber(page, row(page).locator('[data-sh=ig]'));
+    const en = await grab();
+    expect(size(en)).toEqual([1080, 1920]);
+    expect(en.equals(ru), 'the English cover is not the Russian one').toBe(false);
+    await startHabit(p, { design: 'crystal' });
+    await expect.poll(async () => (await grab()).equals(en), { timeout: 10_000 }).toBe(false);
+  });
+
   test('the habit’s name is not in the picture: another name, the same picture', async ({ page }) => {
     await noShareSheet(page);
     const p = await openAt(page, today, { state: secretState() });

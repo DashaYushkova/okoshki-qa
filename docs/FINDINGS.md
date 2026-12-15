@@ -14,7 +14,8 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
   habit typed after it, the button turns on while the hint stays, until the next redraw. Fix: the input handler that
   toggles the button should add or remove the hint too. Test: «a design and a tiny version without a habit …» in
   `privychka.stand.flow`. Dasha, 13 Dec 2026, 23:31: approved for production («пускай этот баг не блокирует прод»),
-  to be fixed after the morning runs of 14 Dec.
+  to be fixed after the morning runs of 14 Dec. Fixed on the stand in e80b3f9 (15 Dec), production keeps it until its
+  next release; the stand test is an ordinary check again.
 - **Б-58 — Russian texts: a spaced dash can start a line** (13 Dec 2026, stand and production; found when the hub
   baselines were re-shot after release 9b71511). On the hub «А февраль ⏎ — переходный месяц» in «Скоро» (412 and
   768 px) and «а Okoshki ⏎ —» in «О проекте» and the footer (320 and 360 px); on the Offline Saturdays cover one
