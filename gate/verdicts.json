@@ -1792,5 +1792,50 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "4fb7a09bd98a": {
+    "waitsForRelease": [
+      "Год с собой: merge, fillIn (new)",
+      "Офлайн-субботы: cover, importMerge, passStory, satTab"
+    ],
+    "site": "4fb7a09bd98a",
+    "scope": "affected: tests/god-s-soboy tests/hub tests/odna-privychka tests/slovo-dnya tests/subboty ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49869874042",
+    "at": "2026-12-16T20:40:48.998Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 30,
+      "flaky": 5,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "god-s-soboy": [
+          "failed"
+        ],
+        "odna-privychka": [
+          "failed"
+        ],
+        "slovo-dnya": [
+          "failed"
+        ],
+        "subboty": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
