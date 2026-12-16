@@ -48,15 +48,16 @@ test.describe('Офлайн-субботы · «Поделиться» @e2e', ()
     await expect.poll(() => sharedSoFar(page)).toEqual([expect.objectContaining({ text: `${LINE.ru}\n\n${SITE.ru}` })]);
   });
 
-  test('without a share sheet «Ещё» reads «Ссылка» and copies the address', async ({ page, clipboard }) => {
+  test('without a share sheet «Ещё» stays «Ещё» and copies the address, no «Ссылка» on the page (ff880bf)', async ({ page, clipboard }) => {
     void clipboard;
     await noShareSheet(page);
     await openStand(page, T.newYearsEve);
     const more = onCover(page).locator('[data-sh=more]');
-    await expect(more).toHaveText(SHARE_LABELS.ru.link);
+    await expect(more).toHaveText(SHARE_LABELS.ru.more);
     await more.click();
     await expect(more).toHaveText(SHARE_LABELS.ru.copied);
     expect(await copiedSoFar(page)).toEqual([SITE.ru]);
+    await expect(page.getByRole('button', { name: /^(Ссылка|Link)$/ }), 'no «Ссылка» label left (ff880bf)').toHaveCount(0);
   });
 
   test('«Инстаграм»: the nearest flight’s boarding pass, 1080×1920, by the share sheet on a phone, saved plus instagram.com on a computer', async ({ page }) => {

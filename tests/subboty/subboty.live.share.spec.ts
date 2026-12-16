@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { releasedAfter16Dec } from '../../src/utils/release';
 import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
@@ -56,12 +57,13 @@ test.describe('Офлайн-субботы (live) · «Поделиться» @e
     await expect.poll(() => sharedSoFar(page)).toEqual([expect.objectContaining({ text: `${LINE.ru}\n\n${SITE.ru}` })]);
   });
 
-  test('without a share sheet «Ещё» reads «Ссылка» and copies the real address', async ({ page, clipboard }) => {
+  test('without a share sheet «Ещё» reads «Ссылка» (from the release of stand ff880bf: still «Ещё») and copies the real address', async ({ page, clipboard }) => {
     void clipboard;
+    const label = (await releasedAfter16Dec('subboty')) ? SHARE_LABELS.ru.more : SHARE_LABELS.ru.link;
     await noShareSheet(page);
     await openReal(page);
     const more = onCover(page).locator('[data-sh=more]');
-    await expect(more).toHaveText(SHARE_LABELS.ru.link);
+    await expect(more).toHaveText(label);
     await more.click();
     await expect(more).toHaveText(SHARE_LABELS.ru.copied);
     expect(await copiedSoFar(page)).toEqual([SITE.ru]);

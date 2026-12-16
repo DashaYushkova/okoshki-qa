@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
-import { flyAndLand, openStand, openStarted, T } from './helpers';
+import { flyAndLand, openStand, openStarted, T, backToFlight, cancelTakeOff } from './helpers';
 
 /** A browser that can’t save, and the calendar open in two tabs at once. */
 const NOSAVE_RU = 'Этот браузер не даёт сохранять. Скопируй ответ, чтобы не потерять';
@@ -116,7 +116,7 @@ test.describe('Офлайн-субботы · when the browser can’t save @e2e
     await s.button('Взлёт').click();
     await expect(page.locator('#nosave')).toBeVisible();
     await failSave(page, false);
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await expect(page.locator('#nosave')).toBeHidden();
   });
 });

@@ -41,16 +41,17 @@ test.describe('Год с собой · «Поделиться» @e2e', () => {
     await expect.poll(() => sharedSoFar(page)).toEqual([expect.objectContaining({ text: `${LINE.ru}\n\n${SITE.ru}` })]);
   });
 
-  test('without a share sheet «Ещё» reads «Ссылка» and copies the address', async ({ page, clipboard }) => {
+  test('without a share sheet «Ещё» stays «Ещё» and copies the address, no «Ссылка» on the page (ff880bf)', async ({ page, clipboard }) => {
     void clipboard;
     await noShareSheet(page);
     await openStand(page, 5);
     const more = card(page).locator('[data-sh=more]');
-    await expect(more).toHaveText(SHARE_LABELS.ru.link);
+    await expect(more).toHaveText(SHARE_LABELS.ru.more);
     await more.click();
     await expect(more).toHaveText(SHARE_LABELS.ru.copied);
     expect(await copiedSoFar(page)).toContain(SITE.ru);
-    await expect(more).toHaveText(SHARE_LABELS.ru.link, { timeout: 5000 });
+    await expect(page.getByRole('button', { name: /^(Ссылка|Link)$/ }), 'no «Ссылка» label left (ff880bf)').toHaveCount(0);
+    await expect(more).toHaveText(SHARE_LABELS.ru.more, { timeout: 5000 });
   });
 
   test('«Инстаграм»: the cover as a 1080×1920 story, by the share sheet on a phone, saved plus instagram.com on a computer', async ({ page }) => {

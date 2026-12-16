@@ -47,7 +47,7 @@ test.describe('Одна привычка · «Поделиться» @e2e @priva
 
   test('on the start screen the row is there too', async ({ page }) => {
     await openAt(page, noonOf(day(1, 5)));
-    await expectThreeButtons(row(page), 'ru', { line: LINE.ru, site: SITE.ru, moreLabel: (await page.evaluate(() => 'share' in navigator && !!navigator.share)) ? 'more' : 'link' });
+    await expectThreeButtons(row(page), 'ru', { line: LINE.ru, site: SITE.ru, moreLabel: 'more' }); // «Ещё» also without a share sheet (ff880bf)
   });
 
   test('«Ещё» hands the share sheet the same message, nothing more', async ({ page }) => {
@@ -60,15 +60,16 @@ test.describe('Одна привычка · «Поделиться» @e2e @priva
     expect(s.files).toBeUndefined();
   });
 
-  test('without a share sheet «Ещё» reads «Ссылка» and copies the address', async ({ page, clipboard }) => {
+  test('without a share sheet «Ещё» stays «Ещё» and copies the address, no «Ссылка» on the page (ff880bf)', async ({ page, clipboard }) => {
     void clipboard;
     await noShareSheet(page);
     await openAt(page, today, { state: secretState() });
     const more = row(page).locator('[data-sh=more]');
-    await expect(more).toHaveText(SHARE_LABELS.ru.link);
+    await expect(more).toHaveText(SHARE_LABELS.ru.more);
     await more.click();
     await expect(more).toHaveText(SHARE_LABELS.ru.copied);
     expect(await copiedSoFar(page)).toEqual([SITE.ru]);
+    await expect(page.getByRole('button', { name: /^(Ссылка|Link)$/ }), 'no «Ссылка» label left (ff880bf)').toHaveCount(0);
   });
 
   test('«Инстаграм»: 1080×1920, by the share sheet on a phone, saved plus instagram.com on a computer', async ({ page }) => {

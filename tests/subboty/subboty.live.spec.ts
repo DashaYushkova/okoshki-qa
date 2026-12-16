@@ -7,6 +7,8 @@ import { at } from '../../src/utils/dates';
 import { captureDownload } from '../../src/utils/files';
 import { icsLineProblems, readIcs } from '../../src/utils/ics';
 import { hangingAtWidths, horizontalOverflow, settle, TYPO_WIDTHS, unGluedDashes } from '../../src/utils/layout';
+import { releasedAfter16Dec } from '../../src/utils/release';
+import { cancelTakeOff } from './helpers';
 
 /**
  * The REAL «Офлайн-субботы». Spoiler-safe: the weekly surprise is decoded only when its Saturday
@@ -97,7 +99,8 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     const s = await openReal(page, at(2027, 1, 2, 10));
     await s.start();
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    if (await releasedAfter16Dec('subboty')) await cancelTakeOff(s); // the second tap confirms (stand 5fc6db4)
+    else await s.button('Отменить взлёт').click();
     await expect(s.button('Взлёт: —')).toBeVisible();
     await page.clock.fastForward('42:00:00'); // Monday 4 January, 04:00
     await s.reload();

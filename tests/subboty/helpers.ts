@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import type { Lang } from '../../src/pages/BasePage';
 import { SubbotyPage } from '../../src/pages/SubbotyPage';
@@ -57,4 +57,21 @@ export function landedFlights(n: number, o: { rate?: number; pulls?: string[] } 
   const e: Record<number, unknown> = {};
   for (let i = 0; i < n; i++) e[i] = { a: { moment: `момент ${i + 1}` }, pull: o.pulls ?? [], rate: o.rate ?? 4, done: true, t1: 600 + 1440 * (i === 0 ? 1 : 0), t2: 960 + 1440 * (i === 0 ? 1 : 0) };
   return { started: true, first: 0, e, list: [], tab: 'sat', step: -1, view: null, ui: {} };
+}
+
+/**
+ * «Отменить взлёт» and «Ещё в полёте? Вернуться в полёт» ask first since stand 5fc6db4 (Dasha, 16 Dec 2026, 22:02): the
+ * first tap turns the link into «Точно …?», the second one acts.
+ */
+export async function cancelTakeOff(s: SubbotyPage) {
+  const b = s.app.locator('button[data-act=untakeoff]');
+  await b.click();
+  await expect(b).toHaveText(/^(Точно\sотменить\sвзлёт\?|Really\scancel\stake-off\?)$/);
+  await b.click();
+}
+export async function backToFlight(s: SubbotyPage) {
+  const b = s.app.locator('button[data-act=unland]');
+  await b.click();
+  await expect(b).toHaveText(/^(Точно\sвернуться\sв\sполёт\?|Really\sgo\sback\sto\sthe\sflight\?)$/);
+  await b.click();
 }

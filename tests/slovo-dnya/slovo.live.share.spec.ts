@@ -1,4 +1,5 @@
 import { test, expect } from '../../src/fixtures/test';
+import { releasedAfter16Dec } from '../../src/utils/release';
 import type { Page } from '@playwright/test';
 import { ROUTES } from '../../src/data/routes';
 import { SlovoPage } from '../../src/pages/SlovoPage';
@@ -60,11 +61,12 @@ test.describe('Слово дня (live) · «Поделиться» on the cover
     await expect.poll(() => sharedSoFar(page)).toEqual([expect.objectContaining({ text: `${LINE.ru}\n\n${SITE.ru}` })]);
   });
 
-  test('without a share sheet «Ещё» reads «Ссылка» and copies the real address', async ({ page, clipboard }) => {
+  test('without a share sheet «Ещё» reads «Ссылка» (from the release of stand ff880bf: still «Ещё») and copies the real address', async ({ page, clipboard }) => {
     void clipboard;
+    const label = (await releasedAfter16Dec('slovo')) ? SHARE_LABELS.ru.more : SHARE_LABELS.ru.link;
     await noShareSheet(page);
     await openCover(page, 'ru');
-    await expect(more(page)).toHaveText(SHARE_LABELS.ru.link);
+    await expect(more(page)).toHaveText(label);
     await more(page).click();
     await expect(more(page)).toHaveText(SHARE_LABELS.ru.copied);
     expect(await copiedSoFar(page)).toEqual([SITE.ru]);

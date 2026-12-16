@@ -1,6 +1,6 @@
 import { test, expect } from '../../src/fixtures/test';
 import { readStorage } from '../../src/utils/storage';
-import { flyAndLand, standHours, openStand, openStarted, T } from './helpers';
+import { flyAndLand, standHours, openStand, openStarted, T, backToFlight, cancelTakeOff } from './helpers';
 
 /** A Saturday as a flight: boarding pass, take-off when the internet goes off, landing in the evening. */
 test.describe('Офлайн-субботы · a flight @e2e', () => {
@@ -56,7 +56,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('take-off can be cancelled', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await expect(s.button('Взлёт')).toBeVisible();
     await expect(s.button('Взлёт: —')).toBeVisible();
   });
@@ -75,7 +75,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
     await s.button('Посадка').click();
-    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await backToFlight(s);
     await expect(s.button('Посадка', true)).toBeVisible();
     await expect(s.button('Посадка: —')).toBeVisible();
   });
@@ -94,7 +94,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('a cancelled take-off stays cancelled after a reload', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await s.reload();
     await s.closeGuide();
     await expect(s.button('Взлёт')).toBeVisible();
@@ -104,7 +104,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('after a cancelled take-off, the next take-off stamps the new time', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await s.addHours(3);
     await s.button('Взлёт').click();
     await expect(s.button('Взлёт: 13:00')).toBeVisible();
@@ -116,7 +116,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(3);
     await s.button('Посадка').click();
-    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await backToFlight(s);
     await s.reload();
     await s.closeGuide();
     await expect(s.button('Посадка', true)).toBeVisible();
@@ -236,7 +236,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(3);
     await s.button('Посадка').click();
-    await s.button('Ещё в полёте? Вернуться в полёт').click();
+    await backToFlight(s);
     await s.tab('Табло').click();
     await expect(s.app.getByRole('button', { name: /02\.01 Рейс 01 В ПОЛЁТЕ/i })).toBeVisible();
   });
@@ -278,7 +278,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('«Отменить взлёт» on the first flight moves the start back: no take-off left, nothing counted (0ffbbb3)', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await s.addHours(42); // Monday 04:00
     await s.tab('Табло').click();
     await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
@@ -293,8 +293,8 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.addHours(6);
     await s.button('Посадка').click();
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
-    await s.button('Ещё в полёте? Вернуться в полёт').click();
-    await s.button('Отменить взлёт').click();
+    await backToFlight(s);
+    await cancelTakeOff(s);
     await expect(s.button('Взлёт: —')).toBeVisible();
     await s.addHours(42); // Monday 4 January, 16:00
     await s.tab('Табло').click();
@@ -309,7 +309,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('after «Отменить взлёт» on flight 01 the count starts with flight 02, the first that really took off', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await s.button('Отменить взлёт').click();
+    await cancelTakeOff(s);
     await s.addHours(7 * 24); // Saturday 9 January, 10:00: flight 02
     await s.button('Взлёт').click();
     await s.addHours(3);
