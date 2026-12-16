@@ -50,14 +50,56 @@ test.describe('Год с собой · backup and restore @e2e', () => {
     await expect(god.answered).toHaveText('3');
   });
 
-  test('restoring merges: the newer answer for the same day wins', async ({ page }) => {
+  // Б-64 (stand 6d0375e, Dasha, 16 Dec 2026, 21:46): what is written in the copy replaces what is here, whatever the times
+  test('restoring: the copy’s answer replaces the one here even when this one is newer (Б-64)', async ({ page }) => {
     await seedStorage(page, { 'god-2027': backup({ [jan(1)]: 'на этом устройстве (новее)' }, 2000) }, { stand: true });
     const god = await openStand(page, 2);
     await god.importInput.setInputFiles(file(backup({ [jan(1)]: 'из копии (старее)', [jan(2)]: 'только в копии' }, 1000)));
     await expect(god.backupMsg).toHaveText('Копия загружена.'); // the file is read asynchronously
     const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
-    expect(st!.ans[jan(1)]['0']).toBe('на этом устройстве (новее)');
+    expect(st!.ans[jan(1)]['0']).toBe('из копии (старее)');
     expect(st!.ans[jan(2)]['0']).toBe('только в копии');
+  });
+
+  test('restoring (Б-64): a wiped day takes the copy’s text, an answer empty in the copy keeps the one here, and so do letters', async ({ page }) => {
+    const here: Backup = {
+      ...backup({}, 0),
+      opened: { [jan(3)]: 1, [jan(5)]: 1, [jan(6)]: 1, [jan(7)]: 1 },
+      ans: { [jan(3)]: { 0: ' ' }, [jan(5)]: { 0: 'local5' }, [jan(6)]: { 0: 'L6a', 1: 'L6b' }, [jan(7)]: { 0: 'L7' } },
+      t: { [jan(3)]: 9000, [jan(5)]: 9000, [jan(6)]: 9000, [jan(7)]: 1000 },
+      letters: { 1: '', year: 'Lyear' }, lt: { 1: 9000, year: 1000 },
+    };
+    await seedStorage(page, { 'god-2027': here }, { stand: true });
+    const god = await openStand(page, 9);
+    const copy: Backup = {
+      ...backup({}, 0),
+      opened: { [jan(3)]: 1, [jan(5)]: 1, [jan(6)]: 1, [jan(7)]: 1 },
+      ans: { [jan(3)]: { 0: 'B3' }, [jan(5)]: { 0: 'B5' }, [jan(6)]: { 0: 'B6a', 1: '' }, [jan(7)]: { 0: '' } },
+      t: { [jan(3)]: 1000, [jan(5)]: 1000, [jan(6)]: 1000, [jan(7)]: 9000 },
+      letters: { 1: 'Blet', year: '' }, lt: { 1: 1000, year: 9000 },
+    };
+    await god.importInput.setInputFiles(file(copy));
+    await expect(god.backupMsg).toHaveText('Копия загружена.');
+    const st = await readStorage<Backup>(page, 'god-2027', { stand: true });
+    expect(st!.ans[jan(3)]['0'], 'typed in and wiped here: the copy’s text').toBe('B3');
+    expect(st!.ans[jan(5)]['0'], 'newer here: still the copy’s text').toBe('B5');
+    expect(st!.ans[jan(6)], 'answer by answer').toEqual({ 0: 'B6a', 1: 'L6b' });
+    expect(st!.ans[jan(7)]['0'], 'a day empty in the copy keeps this one').toBe('L7');
+    expect(st!.letters['1'], 'a wiped letter takes the copy’s').toBe('Blet');
+    expect(st!.letters.year, 'a letter empty in the copy keeps this one').toBe('Lyear');
+    await god.openDoor(jan(6));
+    await expect(page.locator('#sheet textarea, #sheet input[type=text]').first()).toHaveValue('B6a');
+  });
+
+  test('restoring (Б-64): a copy of another app or broken JSON changes nothing here', async ({ page }) => {
+    await seedStorage(page, { 'god-2027': backup({ [jan(1)]: 'здесь' }, 1000) }, { stand: true });
+    const god = await openStand(page, 2);
+    const before = await readStorage<Backup>(page, 'god-2027', { stand: true });
+    for (const bad of [{ app: 'subboty', v: 1, data: {} }, '{"app":"god-s-soboy",']) {
+      await god.importInput.setInputFiles(file(bad));
+      await expect(god.backupMsg).toHaveText('Не получилось прочитать файл. Нужна копия, сохранённая этой страницей.');
+      expect(await readStorage<Backup>(page, 'god-2027', { stand: true })).toEqual(before);
+    }
   });
 
   test('restoring merges: a newer answer from the backup replaces the local one', async ({ page }) => {

@@ -61,6 +61,8 @@ test.describe('Одна привычка (live) · before the start @e2e @live',
 });
 
 test.describe('Одна привычка (live) · the start form @e2e @live', () => {
+  // The form's logic, not its motion (that is the next block): the growing cards keep WebKit in CI too busy for a click
+  test.use({ reducedMotion: 'reduce' });
   test('«Начать» waits for a habit and a design; the tiny version is optional (nothing is started here)', async ({ page }) => {
     await openReal(page, at(2027, 1, 5));
     const start = page.locator('form[data-form=setup] [type=submit]');
@@ -72,7 +74,16 @@ test.describe('Одна привычка (live) · the start form @e2e @live', (
     await page.locator('button[data-design="crystal"]').click();
     await expect(start).toBeEnabled();
     await expect(page.locator('label[for=q2]')).toHaveText('Крошечная версия (необязательно)');
+    // Б-62, fixed in production 0f07031: the hint follows the button on every keystroke — gone once «Начать» is on,
+    // back when the habit is cleared, never two
+    const hints = page.locator('form[data-form=setup] .hint', { hasText: 'Напиши привычку' });
+    await expect(hints).toHaveCount(0);
     await page.locator('#q1').fill('   ');
+    await expect(start).toBeDisabled();
+    await expect(hints).toHaveCount(1);
+    await page.locator('#q1').fill('читать');
+    await expect(hints).toHaveCount(0);
+    await page.locator('#q1').fill('');
     await expect(start).toBeDisabled();
     // the draft is kept, as on the stand, and nothing else is stored: no habit has started
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('privychka') ?? 'null'));
@@ -83,6 +94,34 @@ test.describe('Одна привычка (live) · the start form @e2e @live', (
     await openReal(page, at(2027, 1, 5), 'en');
     await expect(page.locator('label[for=q2]')).toHaveText('Tiny version (optional)');
     expect(await labels(page, 'button[data-design]')).toEqual(['Tamagotchi', 'Crystal', 'Camellia']);
+  });
+});
+
+test.describe('Одна привычка (live) · the start cards grow @ui @live', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  /** 9 frames in privychka-v3 (release 0f07031), 13 from privychka-v4 (stand ced0362), read from the live service worker. */
+  const framesNow = async (page: Page) => {
+    const sw = await (await page.request.get(ROUTE + 'sw.js')).text();
+    const v = Number(/privychka-v(\d+)/.exec(sw)?.[1]);
+    expect(v, 'the cache version in sw.js').toBeGreaterThanOrEqual(3);
+    return v >= 4 ? 13 : 9;
+  };
+
+  test('crystal and camellia play their growth frames, the tamagotchi none; the frames are hidden pictures without text', async ({ page }) => {
+    await openReal(page, at(2027, 1, 5));
+    const n = await framesNow(page);
+    await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(n);
+    await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(n);
+    await expect(page.locator('button[data-design="pet"] svg.fr')).toHaveCount(0);
+    expect(await page.locator('button[data-design] svg.fr').evaluateAll((fs) =>
+      fs.every((f) => f.getAttribute('aria-hidden') === 'true' && !f.querySelector('text') && f.getAnimations().length === 1))).toBe(true);
+  });
+
+  test('with reduce motion the cards keep the grown picture only', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openReal(page, at(2027, 1, 5));
+    await expect(page.locator('button[data-design="crystal"] svg')).toHaveCount(1);
+    await expect(page.locator('button[data-design] svg.fr')).toHaveCount(0);
   });
 });
 

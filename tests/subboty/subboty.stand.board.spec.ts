@@ -132,6 +132,36 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       await expect(s.app.getByRole('button', { name: /09\.01 Рейс 02 ПРИБЫЛ/i })).toBeVisible();
     });
 
+    // Б-64 (stand 6d0375e, Dasha, 16 Dec 2026, 21:46): an entry written in the copy replaces the one here, whatever the
+    // times; an answer empty in the copy keeps the one here; an entry empty in the copy keeps this one
+    test('a backup (Б-64): the copy’s entry replaces this one, an empty answer or entry in the copy keeps what is here', async ({ page }) => {
+      const here = landedFlights(3);
+      here.e[0] = { a: { moment: '' }, pull: [], at: 9000 };
+      here.e[1] = { ...(here.e[1] as object), a: { moment: 'L1', easy: 'L2' }, at: 9000 };
+      here.e[2] = { ...(here.e[2] as object), a: { moment: 'L3' }, at: 100 };
+      const s = await openStand(page, standHours(1, 18, 10), { state: { ...here, tab: 'year' } });
+      const copy = landedFlights(3);
+      copy.e[0] = { ...(copy.e[0] as object), a: { moment: 'B0' }, at: 1 };
+      copy.e[1] = { ...(copy.e[1] as object), a: { moment: 'B1', easy: '' }, at: 1 };
+      copy.e[2] = { a: {}, pull: [], at: 99999 };
+      await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'subboty', v: 1, data: copy })) });
+      await expect(s.app.locator('#msg')).toHaveText('Копия загружена.');
+      const e = (await readStorage<{ e: Record<string, { a: Record<string, string>; done?: boolean; rate?: number }> }>(page, 'subboty-2027', { stand: true }))!.e;
+      expect(e['0'], 'only an empty answer here (newer): the copy’s logged entry').toMatchObject({ done: true, rate: 4, a: { moment: 'B0' } });
+      expect(e['1'].a, 'answer by answer').toEqual({ moment: 'B1', easy: 'L2' });
+      expect(e['2'].a, 'an entry empty in the copy keeps this one').toEqual({ moment: 'L3' });
+    });
+
+    test('a copy of another app or broken JSON (Б-64): the same message, nothing changes', async ({ page }) => {
+      const s = await openStand(page, T.secondSaturday, { state: { ...landedFlights(1), tab: 'year' } });
+      const before = await readStorage(page, 'subboty-2027', { stand: true });
+      for (const bad of [JSON.stringify({ app: 'privychka', v: 1, data: {} }), '{"app":"subboty",']) {
+        await s.app.locator('#fImp').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(bad) });
+        await expect(s.app.locator('#msg')).toHaveText('Не получилось прочитать файл.');
+        expect(await readStorage(page, 'subboty-2027', { stand: true })).toEqual(before);
+      }
+    });
+
     test('the file picker accepts JSON only', async ({ page }) => {
       const s = await openStarted(page, T.firstSaturday);
       await s.tab('Табло').click();
@@ -182,18 +212,20 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       expect(dialogs).toEqual([]);
     });
 
-    test('per flight, the entry changed last wins', async ({ page }) => {
+    // Б-64 (stand 6d0375e): times no longer decide — an entry written in the copy replaces the one here
+    test('per flight, the copy’s written entry wins whatever the times (Б-64; before it, the entry changed last)', async ({ page }) => {
       const s = await openStand(page, T.secondSaturday + 48, {
         state: state({ 0: entry({ a: { moment: 'здесь новее' }, done: true, at: 2000 }), 1: entry({ a: { moment: 'здесь старее' }, done: true, at: 1000 }) }),
       });
       await s.tab('Табло').click();
       await load(s, state({ 0: entry({ a: { moment: 'из копии старее' }, done: true, at: 1000 }), 1: entry({ a: { moment: 'из копии новее' }, done: true, at: 5000 }) }));
       const st = await stored(page);
-      expect(st.e['0'].a?.moment).toBe('здесь новее');
+      expect(st.e['0'].a?.moment).toBe('из копии старее');
       expect(st.e['1'].a?.moment).toBe('из копии новее');
     });
 
-    test('without change times: a logged flight beats an unlogged one, then the fuller one, then this device’s', async ({ page }) => {
+    // Б-64: without times too, an entry written in the copy replaces this one, answer by answer
+    test('without change times: the copy’s written entry replaces this one, an answer empty in the copy keeps this device’s (Б-64)', async ({ page }) => {
       const s = await openStand(page, T.secondSaturday + 48 + 7 * 24, {
         state: state({
           0: entry({ t1: 600 }), // here: only a take-off
@@ -210,8 +242,8 @@ test.describe('Офлайн-субботы · board, stats and settings @e2e', (
       const st = await stored(page);
       expect(st.e['0'].done).toBe(true);
       expect(st.e['0'].a?.moment).toBe('из копии');
-      expect(st.e['1'].a?.moment).toBe('здесь');
-      expect(st.e['2'].a?.moment).toBe('здесь');
+      expect(st.e['1'].a, 'the copy’s moment, this device’s other answer').toEqual({ moment: 'из копии', easy: 'здесь' });
+      expect(st.e['2'].a?.moment).toBe('из копии');
     });
 
     test('baggage is joined by id, without duplicates', async ({ page }) => {

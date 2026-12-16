@@ -7,15 +7,6 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Open
 
-- **Б-62 — «Одна привычка», stand: the start form's hint outlives its reason** (13 Dec 2026, stand c8581cd; found
-  while covering Dasha's question of 23:23 about «Начать» and the optional tiny version). «Начать» is off until a habit
-  is typed and a design chosen, and the tiny version is optional — that works. But the hint under the button
-  («Напиши привычку и выбери, что будет расти.») is drawn only with the form: when the design is chosen first and the
-  habit typed after it, the button turns on while the hint stays, until the next redraw. Fix: the input handler that
-  toggles the button should add or remove the hint too. Test: «a design and a tiny version without a habit …» in
-  `privychka.stand.flow`. Dasha, 13 Dec 2026, 23:31: approved for production («пускай этот баг не блокирует прод»),
-  to be fixed after the morning runs of 14 Dec. Fixed on the stand in e80b3f9 (15 Dec), production keeps it until its
-  next release; the stand test is an ordinary check again.
 - **Б-58 — Russian texts: a spaced dash can start a line** (13 Dec 2026, stand and production; found when the hub
   baselines were re-shot after release 9b71511). On the hub «А февраль ⏎ — переходный месяц» in «Скоро» (412 and
   768 px) and «а Okoshki ⏎ —» in «О проекте» and the footer (320 and 360 px); on the Offline Saturdays cover one
@@ -46,6 +37,15 @@ to «Resolved» here and out of `src/data/known-issues.ts`.
 
 ## Resolved
 
+- **Б-62 — «Одна привычка», stand: the start form's hint outlives its reason** (13 Dec 2026, stand c8581cd; found
+  while covering Dasha's question of 23:23 about «Начать» and the optional tiny version). «Начать» is off until a habit
+  is typed and a design chosen, and the tiny version is optional — that works. But the hint under the button
+  («Напиши привычку и выбери, что будет расти.») is drawn only with the form: when the design is chosen first and the
+  habit typed after it, the button turns on while the hint stays, until the next redraw. Fix: the input handler that
+  toggles the button should add or remove the hint too. Test: «a design and a tiny version without a habit …» in
+  `privychka.stand.flow`. Dasha, 13 Dec 2026, 23:31: approved for production («пускай этот баг не блокирует прод»),
+  to be fixed after the morning runs of 14 Dec. Fixed on the stand in e80b3f9 (15 Dec), production keeps it until its
+  next release; the stand test is an ordinary check again. Fixed in production 0f07031 (16 Dec 2026); the live test checks it.
 - **Б-63** — the stand panel handle is 32×24 since stand 494ee1f (14 Dec 2026); green in run 49364332161.
 
 - **Б-61 — the stands' hub (a98b34d): the English «Одна привычка» card lost the italics of the book title** (13 Dec 2026,

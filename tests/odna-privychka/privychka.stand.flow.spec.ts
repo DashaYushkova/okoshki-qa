@@ -498,6 +498,40 @@ test.describe('Одна привычка · backup and reminder @e2e', () => {
     await expect(page.locator('section[aria-labelledby=lH] li span')).toHaveText(['рисовать']);
   });
 
+  // Б-64 (stand 6d0375e, Dasha, 16 Dec 2026, 21:46): a step written in the copy replaces the one here, whatever the times;
+  // an answer empty in the copy keeps the one here; a step empty in the copy keeps this one
+  test('«Загрузить копию» (Б-64): the copy’s step replaces this one, an empty answer or step in the copy keeps what is here', async ({ page }) => {
+    const h = habit(['d', 'd', 'm', 'd'], { start: day(1, 1) });
+    Object.assign(h.w[0], { a: 'L1', at: 90 });
+    Object.assign(h.w[1], { m: null, a: '', at: 90 });
+    Object.assign(h.w[2], { a: 'L3', at: 90 });
+    Object.assign(h.w[3], { a: 'L4', at: 1 });
+    const p = await openAt(page, noonOf(day(1, 5)), { state: { h } });
+    const copy = habit(['d', 'd', 'd'], { start: day(1, 1), open: false });
+    copy.w.push({ d: day(1, 4), m: null, a: '', at: 99 });
+    Object.assign(copy.w[0], { a: 'B1', at: 1 });
+    Object.assign(copy.w[1], { a: 'B2', at: 1 });
+    Object.assign(copy.w[2], { a: '', at: 1 });
+    await page.locator('#impF').setInputFiles({ name: 'odna-privychka-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'privychka', v: 1, data: { ...fresh(), h: copy } })) });
+    await expect(page.locator('#setMsg')).toHaveText('Копия загружена.');
+    const w = (await p.state())!.h!.w;
+    expect(w[0], 'newer here: still the copy’s').toMatchObject({ m: 'd', a: 'B1' });
+    expect(w[1], 'typed in and wiped here: the copy’s mark and answer').toMatchObject({ m: 'd', a: 'B2' });
+    expect(w[2], 'the copy’s mark, the answer from here').toMatchObject({ m: 'd', a: 'L3' });
+    expect(w[3], 'a step empty in the copy keeps this one').toMatchObject({ m: 'd', a: 'L4' });
+    expect(w[4]).toMatchObject({ d: day(1, 5), m: null });
+  });
+
+  test('«Загрузить копию» (Б-64): a copy of another app or broken JSON changes nothing', async ({ page }) => {
+    const p = await openAt(page, noonOf(day(1, 2)), { state: { h: habit(['d'], { start: day(1, 1) }) } });
+    const before = await p.state();
+    for (const bad of [JSON.stringify({ app: 'subboty', v: 1, data: {} }), '{"app":"privychka",']) {
+      await page.locator('#impF').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(bad) });
+      await expect(page.locator('#setMsg')).toHaveText('Не получилось прочитать файл.');
+      expect(await p.state()).toEqual(before);
+    }
+  });
+
   test('a file that is not a backup of this calendar is refused with a message', async ({ page }) => {
     const p = await openAt(page, noonOf(day(1, 2)), { state: { h: habit(['d'], { start: day(1, 1) }) } });
     await page.locator('#impF').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'god', data: {} })) });

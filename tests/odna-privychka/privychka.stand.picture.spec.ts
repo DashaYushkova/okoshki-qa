@@ -509,11 +509,12 @@ test.describe('Одна привычка · what moves @ui', () => {
       expect(await running(page, '#stage .pet-bob')).toBeGreaterThan(0);
     });
 
-    // 8a57e2a: the crystal and camellia cards play their growth (9 frames, steps 1, 4 … 25) over the grown picture
-    test('start cards: 9 growth frames in the crystal and camellia cards, none in the tamagotchi card; still one label each', async ({ page }) => {
+    // 8a57e2a: the crystal and camellia cards play their growth over the grown picture; ced0362 (Dasha, 16 Dec 2026, 13:00):
+    // 13 frames (steps 1, 3 … 25) instead of 9, each fading in until the next one, so neighbours always blend; loop 6.5 s
+    test('start cards: 13 growth frames in the crystal and camellia cards, none in the tamagotchi card; still one label each', async ({ page }) => {
       await openAt(page, noonOf(START));
-      await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(9);
-      await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(9);
+      await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(13);
+      await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(13);
       await expect(page.locator('button[data-design="pet"] svg.fr')).toHaveCount(0);
       for (const f of await page.locator('button[data-design] svg.fr').all()) {
         await expect(f).toHaveAttribute('aria-hidden', 'true');
@@ -521,6 +522,23 @@ test.describe('Одна привычка · what moves @ui', () => {
       }
       expect(await page.locator('button[data-design]').evaluateAll((b) => b.map((x) => x.querySelector('svg') === x.querySelector('span.pv > svg:first-child') || !x.querySelector('span.pv')))).toEqual([true, true, true]);
       for (const d of ['pet', 'crystal', 'camellia'] as const) await expect(page.locator(`button[data-design="${d}"]`)).toHaveAccessibleName(d === 'pet' ? 'Тамагочи' : d === 'crystal' ? 'Кристалл' : 'Камелия');
+    });
+
+    test('start cards: every frame has one running animation of 6.5 s, looping, all on one clock', async ({ page }) => {
+      await openAt(page, noonOf(START));
+      await expect(page.locator('button[data-design] svg.fr')).toHaveCount(26);
+      const anims = await page.locator('button[data-design] svg.fr').evaluateAll((fs) =>
+        fs.map((f) => f.getAnimations().map((a) => {
+          const t = a.effect?.getComputedTiming();
+          return { state: a.playState, duration: t?.duration, iterations: t?.iterations, start: a.startTime };
+        })));
+      expect(anims.map((a) => a.length), 'one animation per frame').toEqual(Array(26).fill(1));
+      for (const [a] of anims) {
+        expect(a.state).toBe('running');
+        expect(a.duration).toBe(6500);
+        expect(a.iterations).toBe(Infinity);
+      }
+      expect(new Set(anims.map(([a]) => a.start)).size, 'the same startTime for every frame').toBe(1);
     });
 
     test('crystal: the step screen draws the tilt on its own layers: picture, 4 .tl layers (2 .tlm), sparkles', async ({ page }) => {

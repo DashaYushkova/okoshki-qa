@@ -72,11 +72,6 @@ export const KNOWN_BUGS = {
     where: 'stand+prod',
     approved: 'Dasha, 12 Dec 2026, 23:14 (development chat, recorded 13 Dec, 11:00): «Нет, не приклеивать тире… если за что-нибудь мой глаз зацепится, я тогда скажу поменять, пока что ничего» — not to be fixed until she asks',
   },
-  'Б-62': {
-    title: '«Одна привычка», start form: the hint «Напиши привычку и выбери, что будет расти» stays once the habit is typed after the design was chosen (it is not updated while typing); fixed on the stand in e80b3f9, production keeps it until its next release',
-    where: 'prod',
-    approved: 'Dasha, 13 Dec 2026, 23:31 (QA chat): «Да, я одобряю, пускай в прод идет этот баг, потом починится… Пускай этот баг не блокирует прод» — to be fixed after the morning runs of 14 Dec',
-  },
 } satisfies Record<string, KnownBug>;
 
 export type KnownBugId = keyof typeof KNOWN_BUGS;
