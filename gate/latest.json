@@ -1,12 +1,12 @@
 {
   "waitsForRelease": [],
-  "site": "0f07031a5c22",
+  "site": "ced0362f7b95",
   "scope": "affected: tests/hub tests/odna-privychka ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49737658985",
-  "at": "2026-12-16T08:53:41.135Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49759210069",
+  "at": "2026-12-16T09:50:39.511Z",
   "stand": {
     "verdict": "red",
-    "failed": 1,
+    "failed": 2,
     "flaky": 0,
     "knownBugsApproved": [
       "Б-58"
