@@ -1,19 +1,22 @@
 {
   "waitsForRelease": [],
-  "site": "ced0362f7b95",
-  "scope": "affected: tests/hub tests/odna-privychka ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49759210069",
-  "at": "2026-12-16T09:50:39.511Z",
+  "site": "e0d4f3ab2541",
+  "scope": "affected: tests/hub tests/odna-privychka tests/subboty ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49800179495",
+  "at": "2026-12-16T13:49:15.959Z",
   "stand": {
     "verdict": "red",
-    "failed": 2,
-    "flaky": 0,
+    "failed": 5,
+    "flaky": 8,
     "knownBugsApproved": [
       "Б-58"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
       "odna-privychka": [
+        "failed"
+      ],
+      "subboty": [
         "failed"
       ]
     },
@@ -22,7 +25,7 @@
   "prod": {
     "verdict": "green",
     "failed": 0,
-    "flaky": 1,
+    "flaky": 2,
     "knownBugsApproved": [
       "Б-58"
     ],
