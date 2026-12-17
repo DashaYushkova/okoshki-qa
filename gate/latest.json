@@ -4,28 +4,19 @@
     "Офлайн-субботы: cover, importMerge, passStory, satTab"
   ],
   "site": "4fb7a09bd98a",
-  "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49988800865",
-  "at": "2026-12-17T07:23:00.458Z",
+  "scope": "full (night)",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50000089200",
+  "at": "2026-12-17T08:42:15.633Z",
   "stand": {
     "verdict": "red",
-    "failed": 7,
-    "flaky": 2,
+    "failed": 2,
+    "flaky": 5,
     "knownBugsApproved": [
       "Б-58"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
-      "god-s-soboy": [
-        "failed"
-      ],
       "odna-privychka": [
-        "failed"
-      ],
-      "slovo-dnya": [
-        "failed"
-      ],
-      "subboty": [
         "failed"
       ]
     },
