@@ -538,7 +538,9 @@ test.describe('Одна привычка · what moves @ui', () => {
         expect(a.duration).toBe(6500);
         expect(a.iterations).toBe(Infinity);
       }
-      expect(new Set(anims.map(([a]) => a.start)).size, 'the same startTime for every frame').toBe(1);
+      // one clock: the same startTime (Chrome may read the same value back as 1294.1 or 1294.1000000000001)
+      const starts = anims.map(([a]) => Number(a.start));
+      expect(Math.max(...starts) - Math.min(...starts), `the same startTime for every frame: ${[...new Set(starts)].join(', ')}`).toBeLessThan(0.01);
     });
 
     test('crystal: the step screen draws the tilt on its own layers: picture, 4 .tl layers (2 .tlm), sparkles', async ({ page }) => {
