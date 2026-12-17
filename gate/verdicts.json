@@ -1800,12 +1800,12 @@
     ],
     "site": "4fb7a09bd98a",
     "scope": "full (watcher)",
-    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49933292076",
-    "at": "2026-12-17T00:46:59.283Z",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/49969714910",
+    "at": "2026-12-17T04:54:22.265Z",
     "stand": {
       "verdict": "red",
-      "failed": 8,
-      "flaky": 8,
+      "failed": 7,
+      "flaky": 5,
       "knownBugsApproved": [
         "Б-58"
       ],
@@ -1813,18 +1813,12 @@
       "redSuites": {
         "odna-privychka": [
           "failed"
-        ],
-        "*": [
-          "не досчитали: iphone-15 (1/2)"
         ]
       },
-      "carried": [],
-      "missingDevices": [
-        "iphone-15 (1/2)"
-      ]
+      "carried": []
     },
     "prod": {
-      "verdict": "red",
+      "verdict": "green",
       "failed": 0,
       "flaky": 0,
       "knownBugsApproved": [
@@ -1832,15 +1826,8 @@
         "П-2"
       ],
       "knownBugsNotApproved": [],
-      "redSuites": {
-        "*": [
-          "не досчитали: iphone-15 (1/2)"
-        ]
-      },
-      "carried": [],
-      "missingDevices": [
-        "iphone-15 (1/2)"
-      ]
+      "redSuites": {},
+      "carried": []
     }
   }
 }
