@@ -1,6 +1,7 @@
 import { test, expect } from '../../src/fixtures/test';
 import { icsLineProblems, readIcs, unfold } from '../../src/utils/ics';
 import { captureDownload } from '../../src/utils/files';
+import { timeBox } from '../../src/utils/time-field';
 import { openStand } from './helpers';
 
 /** The daily reminder is an .ics file for the phone or desktop calendar. Long lines are folded (Б-50), so read them unfolded. */
@@ -88,24 +89,32 @@ test.describe('Год с собой · the reminder as a calendar app reads it @
 });
 
 /**
- * The reminder's time field (site 3b4a03a, Dasha 11 Dec 2026: «криво время», «08:00 AM» below the middle on an iPhone):
- * a fixed 44 px height with no vertical padding and a 41 px line, so Safari centres the time too. The geometry is
- * checked on every project: the one text line fills the field between its borders.
+ * The reminder's time field since 825cb89 (stand, 17 Dec 2026, Dasha «Да, все отлично»): a framed box fitted to the time,
+ * which span.ttv shows in the device's format (24-hour here: the projects run in ru-RU); the browser's own time field lies
+ * invisible over it, so a tap still opens the picker. Replaces the 44 px field of 3b4a03a and the width script of 762993c.
  */
-test.describe('Год с собой · the reminder time sits in the middle of its field (3b4a03a) @ui', () => {
-  test('44 px high, no vertical padding, a 41 px line; the time centred vertically', async ({ page }) => {
+test.describe('Год с собой · the reminder time: a framed box fitted to the time (825cb89) @ui', () => {
+  test('44 px high, as wide as the time and its padding, the time in the middle; the field itself invisible over it', async ({ page }) => {
     await openStand(page, 5);
-    const f = page.locator('#rTime');
-    await expect(f).toHaveCSS('height', '44px');
-    await expect(f).toHaveCSS('padding-top', '0px');
-    await expect(f).toHaveCSS('padding-bottom', '0px');
-    await expect(f).toHaveCSS('line-height', '41px');
-    // the one text line fills the field between its borders, so the time cannot sit lower than the middle
-    const spare = await f.evaluate((e) => {
-      const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-      return r.height - parseFloat(c.borderTopWidth) - parseFloat(c.borderBottomWidth) - parseFloat(c.lineHeight);
-    });
-    expect(spare, 'px left over around the line').toBeGreaterThanOrEqual(0);
-    expect(spare, 'px left over around the line').toBeLessThanOrEqual(2);
+    const b = await timeBox(page.locator('#rTime'));
+    expect(b.wrapped, 'span.tt with span.ttv').toBe(true);
+    expect(b.shown).toBe('21:00');
+    expect(b.shownHidden).toBe('true');
+    expect(b.input).toEqual({ opacity: '0', position: 'absolute', covers: true });
+    expect(Math.round(b.box.height)).toBe(44);
+    expect(b.box.borderTop, 'framed').toBe('solid');
+    expect(b.box.width, 'about the time and its padding (RU ~71-82 px)').toBeGreaterThanOrEqual(b.text.width + b.box.paddingLeft + b.box.paddingRight);
+    expect(b.box.width).toBeLessThanOrEqual(b.text.width + b.box.paddingLeft + b.box.paddingRight + 12);
+    expect(b.box.width).toBeLessThan(100);
+    expect(Math.abs(b.text.left - b.text.right), 'centred across').toBeLessThanOrEqual(2);
+    expect(Math.abs(b.text.top - b.text.bottom), 'centred top to bottom').toBeLessThanOrEqual(2);
+  });
+
+  test('a new time shows at once, and the box fits it', async ({ page }) => {
+    await openStand(page, 5);
+    await page.locator('#rTime').fill('07:30');
+    await expect(page.locator('.tt:has(#rTime) .ttv')).toHaveText('07:30');
+    const b = await timeBox(page.locator('#rTime'));
+    expect(Math.abs(b.text.left - b.text.right)).toBeLessThanOrEqual(2);
   });
 });

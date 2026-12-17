@@ -47,7 +47,7 @@ test.describe('Офлайн-субботы · when the browser can’t save @e2e
   test('storage blocked: a whole flight works for this visit', async ({ page }) => {
     // with nothing readable the stand starts at its own default, 31 December 20:00
     const s = await openStand(page, T.firstSaturday, { storage: 'blocked' });
-    await s.pressStand(s.plusDay); // Friday 1 January: the first flight is open
+    await s.pressStand(s.toSaturday); // Saturday 2 January, 10:00: the first flight is open (since Б-65 not on Friday any more)
     await s.start();
     await flyAndLand(s);
     await s.app.locator('#ta').fill('ответ без сохранения');
@@ -89,7 +89,7 @@ test.describe('Офлайн-субботы · when the browser can’t save @e2e
 
   test('storage blocked: checking baggage in warns too', async ({ page }) => {
     const s = await openStand(page, T.firstSaturday, { storage: 'blocked' });
-    await s.pressStand(s.plusDay);
+    await s.pressStand(s.toSaturday); // Saturday 2 January, 10:00 (Б-65)
     await s.start();
     await checkIn(s, 'зонт');
     await expect(page.locator('#nosave')).toHaveText(NOSAVE_RU);
@@ -170,7 +170,7 @@ test.describe('Офлайн-субботы · open in two tabs @e2e', () => {
     const a = await openStarted(page, T.firstSaturday);
     const b = await openStand(await context.newPage(), T.firstSaturday);
     await a.button('Взлёт').click();
-    await expect(b.button('Взлёт: 10:00')).toBeVisible();
+    await expect(b.passTime('Взлёт: 10:00')).toBeVisible();
   });
 
   test('typing in the logbook is not interrupted when the other tab saves', async ({ page, context }) => {

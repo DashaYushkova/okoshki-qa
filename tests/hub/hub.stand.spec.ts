@@ -262,3 +262,49 @@ test.describe('Stands hub /test/ · cards and footer of 10 December @ui', () => 
     await expect(boosty).toHaveText('Boosty ↗');
   });
 });
+
+/**
+ * The «Одна привычка» card on the stands' main page plays a short looped video of its three designs over the still
+ * picture (dfddfa8, then 5519616: it starts moving at once, ?v=2; Dasha approved 19:41, 17 Dec 2026).
+ */
+test.describe('Hub stand · the «Одна привычка» card video (dfddfa8, 5519616) @ui', () => {
+  const card = (page: import('@playwright/test').Page) => page.locator('#aHab .pic.hab');
+
+  test('one muted, looping, hidden-from-readers video over the still, which stays the card background', async ({ page, request }) => {
+    const hub = new HubPage(page, ROUTES.standHub);
+    await hub.open();
+    await expect(card(page).locator('video')).toHaveCount(1);
+    const v = await card(page).locator('video').evaluate((x) => {
+      const u = new URL((x as HTMLVideoElement).src);
+      return {
+        src: u.pathname.replace(/^.*\//, '') + u.search,
+        attrs: ['muted', 'playsinline', 'autoplay', 'loop'].filter((a) => x.hasAttribute(a)),
+        hidden: x.getAttribute('aria-hidden'),
+        clicks: getComputedStyle(x).pointerEvents,
+        still: getComputedStyle(x.parentElement!).backgroundImage,
+      };
+    });
+    expect(v).toEqual({ src: 'privychka-card.mp4?v=2', attrs: ['muted', 'playsinline', 'autoplay', 'loop'], hidden: 'true', clicks: 'none', still: expect.stringContaining('privychka-card.jpg') });
+    const res = await request.get(`${BASE_URL}${ROUTES.standHub}privychka-card.mp4?v=2`);
+    expect(res.status()).toBe(200);
+    expect((await res.body()).subarray(4, 8).toString('latin1'), 'an MP4').toBe('ftyp');
+  });
+
+  test('the card link still works: the video does not catch the tap', async ({ page }) => {
+    const hub = new HubPage(page, ROUTES.standHub);
+    await hub.open();
+    const box = (await card(page).boundingBox())!;
+    const hit = await page.evaluate(([x, y]) => (document.elementFromPoint(x, y) as Element | null)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, box.y + box.height / 2]);
+    expect(hit, 'the middle of the picture belongs to the card link').toMatch(/odna-privychka/);
+  });
+
+  test.describe('with «reduce motion»', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('no video: the still stays', async ({ page }) => {
+      const hub = new HubPage(page, ROUTES.standHub);
+      await hub.open();
+      await expect(card(page)).toBeVisible();
+      await expect(card(page).locator('video')).toHaveCount(0);
+    });
+  });
+});

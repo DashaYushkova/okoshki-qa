@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { BasePage, type Lang } from './BasePage';
 
 /** «Офлайн-субботы» — 52 offline Saturdays told as flights. Works for the real calendar and its stand. */
@@ -32,6 +32,18 @@ export class SubbotyPage extends BasePage {
   }
 
   button(name: string | RegExp, exact = true) { return this.app.getByRole('button', { name, exact }); }
+  /**
+   * A take-off or landing time on the pass, by its name («Взлёт: 10:00», «Посадка: —»). Until 825cb89 (stand, 17 Dec
+   * 2026; production until its next release) it is a button that opens the time field; since then the time field itself,
+   * invisible over the time text, carries that name.
+   */
+  passTime(name: string) { return this.button(name).or(this.app.locator(`input[type=time][data-time][aria-label="${name}"]`)); }
+  /** Get the pass ready to change a time: press its button where there is one (before 825cb89); the field is there anyway after it. */
+  async editTime(name: string) {
+    await expect(this.passTime(name)).toBeVisible();
+    const b = this.button(name);
+    if (await b.count()) await b.click();
+  }
 
   // «Как это работает»: a four-step guide that opens by itself until it is closed once (S.ui.how).
   readonly guide = this.page.locator('.sheet.how');

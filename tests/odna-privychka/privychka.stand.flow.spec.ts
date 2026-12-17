@@ -14,7 +14,7 @@ const labels = (page: import('@playwright/test').Page, sel: string) =>
   page.locator(sel).evaluateAll((b) => b.map((x) => [...x.childNodes].filter((n) => n.nodeName.toLowerCase() !== 'svg').map((n) => n.textContent).join('').trim()));
 
 test.describe('Одна привычка · before the start @e2e', () => {
-  test('before 31 December 2026, 4:00 it says when it opens and shows the three designs, with no way to start', async ({ page }) => {
+  test('before 31 December 2026, 12:00 it says when it opens and shows the three designs, with no way to start', async ({ page }) => {
     const p = await openAt(page, '2026-12-15T12:00');
     await expect(page.locator('h2')).toHaveText('Откроется 1 января');
     await expect(page.locator('.card .p').first()).toHaveText('Через 17 дней. Начать можно в любой удобный день.') // proofread in 809a919;
@@ -39,11 +39,26 @@ test.describe('Одна привычка · before the start @e2e', () => {
     expect(await labels(page, '#dzs [data-prev]')).toEqual(['Tamagotchi', 'Crystal', 'Camellia']);
   });
 
-  test('it opens on 31 December 2026 at 4:00, a day early, with the start form', async ({ page }) => {
-    const p = await openAt(page, '2026-12-31T04:00');
+  // Б-66 (stand 3276734, Dasha 17 Dec 2026, 15:31): the start form opens on 31 December at 12:00 (it was 4:00); the
+  // countdown before it still counts to 1 January
+  test('Б-66: on 31 December at 11:59 it is still «Откроется 1 января»', async ({ page }) => {
+    const p = await openAt(page, '2026-12-31T11:59');
+    await expect(page.locator('h2')).toHaveText('Откроется 1 января');
+    await expect(p.name).toHaveCount(0);
+  });
+
+  test('Б-66: it opens on 31 December 2026 at 12:00, half a day early, with the start form', async ({ page }) => {
+    const p = await openAt(page, '2026-12-31T12:00');
     await expect(p.name).toBeVisible();
     await expect(page.locator('h2', { hasText: 'Откроется 1 января' })).toHaveCount(0);
   });
+
+  for (const [iso, text] of [['2026-12-17T12:00', 'Через 15 дней.'], ['2026-12-31T09:00', 'Уже завтра.'], ['2026-12-31T11:59', 'Уже завтра.']] as const)
+    test(`Б-66: the countdown on ${iso} still counts to 1 January: «${text}»`, async ({ page }) => {
+      await openAt(page, iso);
+      await expect(page.locator('h2')).toHaveText('Откроется 1 января');
+      await expect(page.locator('.card .p').first()).toContainText(text);
+    });
 });
 
 test.describe('Одна привычка · the start form @e2e', () => {

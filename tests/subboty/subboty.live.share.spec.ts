@@ -115,7 +115,7 @@ test.describe('Офлайн-субботы (live) · the story picture after a l
     await s.reload();
     await s.tab('Рейс').click();
     await s.button('Посадка').click();
-    await expect(s.button('Посадка: 15:15')).toBeVisible();
+    await expect(s.passTime('Посадка: 15:15')).toBeVisible();
     const landed = await grab();
     expect([landed.name, landed.width, landed.height]).toEqual(['okoshki-subboty-01.png', 1080, 1920]);
     expect(landed.bytes.equals(general.bytes), 'the landed flight’s own pass').toBe(false);

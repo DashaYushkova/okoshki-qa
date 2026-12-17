@@ -5,6 +5,13 @@ import { settle } from '../../src/utils/layout';
 import { release } from '../../src/utils/release';
 
 /**
+ * The «Одна привычка» card plays a looped video over its still (stand dfddfa8 / 5519616, 17 Dec 2026; production from the
+ * release after it): any frame may be on screen, so snapshots hide the video and keep the still under it. The video has
+ * its own test in hub.stand.spec.ts.
+ */
+const stillCardVideo = (page: import('@playwright/test').Page) => page.addStyleTag({ content: '.pic.hab > video { visibility: hidden !important; }' });
+
+/**
  * Visual regression: pixel snapshots of the hub on every device.
  * Baselines live in /snapshots and are refreshed with the "Update snapshots" workflow.
  * The clock is frozen so date-dependent chips never change the picture.
@@ -26,6 +33,7 @@ test.describe('Hub · visual snapshots @visual', () => {
       const hub = new HubPage(page);
       await hub.open({ lang });
       await settle(page);
+      await stillCardVideo(page);
       await expect(page).toHaveScreenshot(`hub-first-screen-${lang}${await sfx()}.png`);
     });
 
@@ -33,6 +41,7 @@ test.describe('Hub · visual snapshots @visual', () => {
       const hub = new HubPage(page);
       await hub.open({ lang });
       await settle(page);
+      await stillCardVideo(page);
       await expect(page).toHaveScreenshot(`hub-full-${lang}${await sfx()}.png`, { fullPage: true });
     });
   }
@@ -41,6 +50,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     const hub = new HubPage(page);
     await hub.open();
     await settle(page);
+    await stillCardVideo(page);
     await expect((await release()).nextHub ? page.locator('#rows') : hub.calendars).toHaveScreenshot(`hub-cards${await sfx()}.png`);
   });
 
@@ -49,6 +59,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     await hub.open();
     await hub.soon.scrollIntoViewIfNeeded();
     await settle(page);
+    await stillCardVideo(page);
     await expect(hub.soon).toHaveScreenshot(`hub-soon${await sfx()}.png`);
   });
 
@@ -57,6 +68,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     await hub.open();
     await hub.footer.scrollIntoViewIfNeeded();
     await settle(page);
+    await stillCardVideo(page);
     await expect(hub.footer).toHaveScreenshot(`hub-footer${await sfx()}.png`);
   });
 
@@ -67,6 +79,7 @@ test.describe('Hub · visual snapshots @visual', () => {
     const hub = new HubPage(page);
     await hub.open();
     await settle(page);
+    await stillCardVideo(page);
     await expect(hub.god).toHaveScreenshot(`hub-god-card-progress${await sfx()}.png`);
   });
 
@@ -83,6 +96,7 @@ test.describe('Hub · visual snapshots @visual', () => {
       await hub.open();
       await expect(hub.picItogi.locator('.doors i.on')).toHaveCount(n);
       await settle(page);
+      await stillCardVideo(page);
       await expect(hub.picItogi).toHaveScreenshot(`hub-itogi-preview-${n}${await sfx()}.png`);
     });
   }
@@ -97,11 +111,13 @@ test.describe('Stands hub · visual snapshots @visual', () => {
     test(`first screen · ${lang}`, async ({ page }) => {
       await new HubPage(page, '/test/').open({ lang });
       await settle(page);
+      await stillCardVideo(page);
       await expect(page).toHaveScreenshot(`stand-hub-first-screen-${lang}.png`);
     });
     test(`full page · ${lang}`, async ({ page }) => {
       await new HubPage(page, '/test/').open({ lang });
       await settle(page);
+      await stillCardVideo(page);
       await expect(page).toHaveScreenshot(`stand-hub-full-${lang}.png`, { fullPage: true });
     });
   }

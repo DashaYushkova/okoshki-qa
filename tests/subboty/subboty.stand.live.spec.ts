@@ -51,13 +51,14 @@ test.describe('Офлайн-субботы · stand panel «Реальное в�
     await expect(now(page)).toHaveText('Чт, 31 декабря 2026 · 23:00');
   });
 
-  test('«Суббота →» goes to the boarding days at the device’s time of day: Fri 1 January (+16 дн), then Sat 2 January (+17 дн)', async ({ page }) => {
+  // since Б-65 (3276734, 17 Dec 2026) the first flight opens on Saturday 2 January too: no Friday stop any more
+  test('«Суббота →» goes to the boarding days at the device’s time of day: Sat 2 January (+17 дн), then Sat 9 January (+24 дн)', async ({ page }) => {
     const s = await openStand(page, 0);
     await s.pressStand(live(page));
     await s.pressStand(s.toSaturday);
-    await expect(now(page)).toHaveText(liveLine('сдвиг +16 дн', 'Пт, 1 января 2027', '16:44'));
-    await s.pressStand(s.toSaturday);
     await expect(now(page)).toHaveText(liveLine('сдвиг +17 дн', 'Сб, 2 января 2027', '16:44'));
+    await s.pressStand(s.toSaturday);
+    await expect(now(page)).toHaveText(liveLine('сдвиг +24 дн', 'Сб, 9 января 2027', '16:44'));
   });
 
   test('«+1 день» moves the date only; «Пример» lands on Sat 20 February at the device’s time', async ({ page }) => {
@@ -73,10 +74,9 @@ test.describe('Офлайн-субботы · stand panel «Реальное в�
     const s = await openStarted(page, 0);
     await s.pressStand(live(page));
     await s.pressStand(s.toSaturday);
-    await s.pressStand(s.toSaturday);
     await expect(now(page)).toHaveText(liveLine('сдвиг +17 дн', 'Сб, 2 января 2027', '16:44'));
     await s.button('Взлёт').click();
-    await expect(s.button('Взлёт: 16:44')).toBeVisible();
+    await expect(s.passTime('Взлёт: 16:44')).toBeVisible();
     await page.clock.runFor(60_000);
     await expect(s.app).toContainText('В полёте 0 ч 01 мин');
     await page.clock.runFor(59 * 60_000);
@@ -93,7 +93,7 @@ test.describe('Офлайн-субботы · stand panel «Реальное в�
     await page.reload({ waitUntil: 'load' });
     await expect(live(page)).toHaveAttribute('aria-pressed', 'true');
     await expect(s.plus3h).toBeDisabled();
-    await expect(now(page)).toHaveText(liveLine('сдвиг +16 дн', 'Пт, 1 января 2027', '16:44'));
+    await expect(now(page)).toHaveText(liveLine('сдвиг +17 дн', 'Сб, 2 января 2027', '16:44'));
     await s.pressStand(s.reset);
     await expect(now(page)).toHaveText(liveLine('реальное время', 'Ср, 16 декабря 2026', '16:44'));
     await expect(live(page), 'still live after «Сначала»').toHaveAttribute('aria-pressed', 'true');

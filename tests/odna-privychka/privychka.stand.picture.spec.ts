@@ -509,38 +509,48 @@ test.describe('Одна привычка · what moves @ui', () => {
       expect(await running(page, '#stage .pet-bob')).toBeGreaterThan(0);
     });
 
-    // 8a57e2a: the crystal and camellia cards play their growth over the grown picture; ced0362 (Dasha, 16 Dec 2026, 13:00):
-    // 13 frames (steps 1, 3 … 25) instead of 9, each fading in until the next one, so neighbours always blend; loop 6.5 s
-    test('start cards: 13 growth frames in the crystal and camellia cards, none in the tamagotchi card; still one label each', async ({ page }) => {
+    // 1d4b630 (stand, 17 Dec 2026): the crystal and camellia cards play a short looped video of their own drawing growing
+    // (pv-<design>-<colour>.mp4) over the grown picture, instead of the cross-faded svg.fr frames of 8a57e2a / ced0362
+    const videos = (page: Page) => page.locator('button[data-design] video.pvv').evaluateAll((vs) =>
+      vs.map((v) => {
+        const x = v as HTMLVideoElement;
+        return {
+          design: x.closest('button')!.getAttribute('data-design'),
+          src: new URL(x.src).pathname.replace(/^.*\//, '') + new URL(x.src).search,
+          attrs: ['muted', 'playsinline', 'autoplay', 'loop'].filter((a) => x.hasAttribute(a)),
+          hidden: x.getAttribute('aria-hidden'),
+          overPicture: x.parentElement!.matches('span.pv') && x.parentElement!.querySelector(':scope > svg') !== null,
+          clicks: getComputedStyle(x).pointerEvents,
+        };
+      }));
+
+    test('start cards: a growth video in the crystal and the camellia card, over the grown picture; none in the tamagotchi card; no frames left', async ({ page }) => {
       await openAt(page, noonOf(START));
-      await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(13);
-      await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(13);
-      await expect(page.locator('button[data-design="pet"] svg.fr')).toHaveCount(0);
-      for (const f of await page.locator('button[data-design] svg.fr').all()) {
-        await expect(f).toHaveAttribute('aria-hidden', 'true');
-        expect(await f.locator('text').count(), 'no text in a frame').toBe(0);
-      }
-      expect(await page.locator('button[data-design]').evaluateAll((b) => b.map((x) => x.querySelector('svg') === x.querySelector('span.pv > svg:first-child') || !x.querySelector('span.pv')))).toEqual([true, true, true]);
+      await expect(page.locator('button[data-design] video.pvv')).toHaveCount(2);
+      expect(await videos(page)).toEqual([
+        { design: 'crystal', src: 'pv-crystal-aqua.mp4?v=1', attrs: ['muted', 'playsinline', 'autoplay', 'loop'], hidden: 'true', overPicture: true, clicks: 'none' },
+        { design: 'camellia', src: 'pv-camellia-cream.mp4?v=1', attrs: ['muted', 'playsinline', 'autoplay', 'loop'], hidden: 'true', overPicture: true, clicks: 'none' },
+      ]);
+      await expect(page.locator('button[data-design] svg.fr'), 'the svg.fr frames are gone').toHaveCount(0);
       for (const d of ['pet', 'crystal', 'camellia'] as const) await expect(page.locator(`button[data-design="${d}"]`)).toHaveAccessibleName(d === 'pet' ? 'Тамагочи' : d === 'crystal' ? 'Кристалл' : 'Камелия');
     });
 
-    test('start cards: every frame has one running animation of 6.5 s, looping, all on one clock', async ({ page }) => {
+    test('start cards: the video follows the chosen colour', async ({ page }) => {
+      const p = await openAt(page, noonOf(START));
+      await p.design('crystal').click();
+      await p.color('violet').click();
+      await expect.poll(async () => (await videos(page)).find((v) => v.design === 'crystal')?.src).toBe('pv-crystal-violet.mp4?v=1');
+      await p.design('camellia').click();
+      await p.color('sage').click();
+      await expect.poll(async () => (await videos(page)).find((v) => v.design === 'camellia')?.src).toBe('pv-camellia-sage.mp4?v=1');
+    });
+
+    test('start cards: the tamagotchi keeps jumping and blinking (0.9 s and 1.4 s)', async ({ page }) => {
       await openAt(page, noonOf(START));
-      await expect(page.locator('button[data-design] svg.fr')).toHaveCount(26);
-      const anims = await page.locator('button[data-design] svg.fr').evaluateAll((fs) =>
-        fs.map((f) => f.getAnimations().map((a) => {
-          const t = a.effect?.getComputedTiming();
-          return { state: a.playState, duration: t?.duration, iterations: t?.iterations, start: a.startTime };
-        })));
-      expect(anims.map((a) => a.length), 'one animation per frame').toEqual(Array(26).fill(1));
-      for (const [a] of anims) {
-        expect(a.state).toBe('running');
-        expect(a.duration).toBe(6500);
-        expect(a.iterations).toBe(Infinity);
-      }
-      // one clock: the same startTime (Chrome may read the same value back as 1294.1 or 1294.1000000000001)
-      const starts = anims.map(([a]) => Number(a.start));
-      expect(Math.max(...starts) - Math.min(...starts), `the same startTime for every frame: ${[...new Set(starts)].join(', ')}`).toBeLessThan(0.01);
+      await expect(page.locator('button[data-design="pet"]')).toBeVisible();
+      const durations = await page.locator('button[data-design="pet"]').evaluate((b) =>
+        b.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').map((a) => a.effect?.getComputedTiming().duration));
+      expect(durations).toEqual(expect.arrayContaining([900, 1400]));
     });
 
     test('crystal: the step screen draws the tilt on its own layers: picture, 4 .tl layers (2 .tlm), sparkles', async ({ page }) => {
@@ -610,8 +620,10 @@ test.describe('Одна привычка · what moves @ui', () => {
   });
 
   // 8a57e2a: with «reduce motion» no tilt layers and no growing previews
-  test('with «reduce motion» the crystal has no tilt layers (the picture and the sparkles layer only), the start cards no growth frames', async ({ page }) => {
+  test('with «reduce motion» the crystal has no tilt layers (the picture and the sparkles layer only), the start cards no growth video', async ({ page }) => {
     await openAt(page, noonOf(START));
+    await expect(page.locator('button[data-design] svg').first()).toBeVisible();
+    await expect(page.locator('button[data-design] video'), 'no video: the grown picture stays (1d4b630)').toHaveCount(0);
     await expect(page.locator('button[data-design] svg.fr')).toHaveCount(0);
     await show(page, habitOf(marks(10, 0, 0), 'crystal'));
     await expect(page.locator('#stage > svg')).toHaveCount(2);

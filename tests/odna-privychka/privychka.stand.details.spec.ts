@@ -4,6 +4,7 @@ import { DECLARED_ANALYTICS } from '../../src/data/known-issues';
 import { captureDownload } from '../../src/utils/files';
 import { horizontalOverflow } from '../../src/utils/layout';
 import { day, habit, noonOf, openAt, startHabit } from './helpers';
+import { timeBox } from '../../src/utils/time-field';
 
 /**
  * Smaller things of «Одна привычка» (stand) with no test of their own until now: the wording from the proofreading
@@ -84,18 +85,24 @@ test.describe('Одна привычка · a long task wraps @ui', () => {
       });
 });
 
-/** The reminder time (3b4a03a; Dasha: «криво время», «08:00 AM» sat low on an iPhone): 44 px, text in the middle. */
+/** The reminder time since 825cb89 (stand, 17 Dec 2026): a framed 44 px box fitted to the time, the time in the middle
+ * (it was a 44 px field with a 42 px line, 3b4a03a; Dasha: «криво время», «08:00 AM» sat low on an iPhone). */
 test.describe('Одна привычка · the reminder time field @ui', () => {
   for (const w of [320, 390, 768])
-    test(`${w} px: 44 px tall, no padding above or below, a 42 px line, so the time sits in the middle`, async ({ page }) => {
+    test(`${w} px: a framed 44 px box as wide as the time, the time in the middle; the field invisible over it`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 800 });
       await openAt(page, noonOf(day(1, 3)), { state: { h: habit(['d', 'd'], { start: day(1, 1) }) } });
-      const f = await page.locator('#remT').evaluate((e) => {
-        const cs = getComputedStyle(e), r = e.getBoundingClientRect();
-        return { h: Math.round(r.height), pt: cs.paddingTop, pb: cs.paddingBottom, lh: cs.lineHeight };
-      });
-      expect(f).toEqual({ h: 44, pt: '0px', pb: '0px', lh: '42px' });
       await expect(page.locator('#remT')).toHaveValue('08:00');
+      const b = await timeBox(page.locator('#remT'));
+      expect(b.wrapped).toBe(true);
+      expect(b.shown).toBe('08:00');
+      expect(b.input).toEqual({ opacity: '0', position: 'absolute', covers: true });
+      expect(Math.round(b.box.height)).toBe(44);
+      expect(b.box.borderTop).toBe('solid');
+      expect(b.box.width).toBeGreaterThanOrEqual(b.text.width + b.box.paddingLeft + b.box.paddingRight);
+      expect(b.box.width).toBeLessThan(100);
+      expect(Math.abs(b.text.left - b.text.right)).toBeLessThanOrEqual(2);
+      expect(Math.abs(b.text.top - b.text.bottom)).toBeLessThanOrEqual(2);
     });
 });
 

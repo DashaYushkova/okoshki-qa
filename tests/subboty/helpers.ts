@@ -14,7 +14,7 @@ export const standHours = (m: number, d: number, h: number) => Math.round((Date.
 /** Moments used across the suite (Tbilisi time). */
 export const T = {
   newYearsEve: standHours(12, 31, 20), // before boarding
-  earlyBoarding: standHours(1, 1, 10), // Friday: the first flight opens a day early
+  earlyBoarding: standHours(1, 1, 10), // Friday 1 January: the first flight is still closed (Б-65, 17 Dec 2026; it opened a day early before)
   firstSaturday: standHours(1, 2, 10),
   firstSunday: standHours(1, 3, 12),
   afterFirstClosed: standHours(1, 4, 5), // Monday after 4:00

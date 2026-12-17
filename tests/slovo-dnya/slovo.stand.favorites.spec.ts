@@ -221,3 +221,22 @@ test.describe('Слово дня · a long «Избранное» (69346f7) @ui'
       await expect.poll(layers).toEqual(['visible', 'visible']);
     });
 });
+
+/**
+ * The heart on the round Favorites button is redrawn (stand a3e722f, Dasha 17 Dec 2026, 18:32): both halves the same and
+ * plump; same 18×18 size (viewBox 0 0 24 24) and colours per style. The heart on the sheet and the app icons are unchanged.
+ */
+test.describe('Слово дня · the Favorites heart is symmetric (a3e722f) @ui', () => {
+  for (const theme of ['paper', 'neon', 'glass'] as const)
+    test(`${theme}: the heart is centred at x = 12 of its 24-unit box, 18×18 px`, async ({ page }) => {
+      const slovo = await openStand(page, 5, { idx: 4, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
+      await expect(slovo.favs).toBeVisible();
+      const h = await page.locator('#favs svg').evaluate((svg) => {
+        const p = svg.querySelector('path') as SVGPathElement, b = p.getBBox(), r = svg.getBoundingClientRect();
+        return { viewBox: svg.getAttribute('viewBox'), cx: b.x + b.width / 2, w: Math.round(r.width), h: Math.round(r.height) };
+      });
+      expect(h.viewBox).toBe('0 0 24 24');
+      expect(Math.abs(h.cx - 12), `the heart's centre is at x = ${h.cx.toFixed(2)}`).toBeLessThanOrEqual(0.15);
+      expect([h.w, h.h]).toEqual([18, 18]);
+    });
+});

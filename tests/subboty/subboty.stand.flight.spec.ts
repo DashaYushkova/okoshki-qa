@@ -24,16 +24,43 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
 
   test('before boarding the pass shows «Рейс 01» on 2 January and a countdown', async ({ page }) => {
     const s = await openStarted(page, T.newYearsEve);
-    await expect(s.app).toContainText('Следующий рейс через 1 день');
+    await expect(s.app).toContainText('Следующий рейс через 2 дня'); // to 2 January since Б-65 (3276734)
     await expect(s.app).toContainText('Рейс 01');
     await expect(s.app).toContainText('2 янв');
     await expect(s.button('Взлёт')).toHaveCount(0);
   });
 
-  test('the first flight boards a day early, on Friday 1 January', async ({ page }) => {
-    const s = await openStarted(page, T.earlyBoarding);
-    await expect(s.app).toContainText('Посадка на первый рейс уже открыта');
+  // Б-65 (stand 3276734, Dasha 17 Dec 2026, 15:28): every flight opens on its Saturday at 00:00, the first one too (it
+  // opened a day early, on Friday 1 January); the counter and the porthole count to 2 January
+  test('Б-65: on Friday 1 January the first flight is still closed, and opens on Saturday 2 January at 0:00', async ({ page }) => {
+    const s = await openStarted(page, standHours(1, 1, 23));
+    await expect(s.button('Взлёт')).toHaveCount(0);
+    await expect(s.app).toContainText('Следующий рейс через 1 день');
+    await expect(s.app).not.toContainText('Посадка на первый рейс уже открыта');
+    await s.pressStand(s.plus3h); // Saturday 2 January, 2:00
+    await expect(s.standNow).toHaveText('Сб, 2 января 2027 · 02:00');
     await expect(s.button('Взлёт')).toBeVisible();
+  });
+
+  for (const [when, hours, ru, en] of [
+    ['17 December', standHours(12, 17, 12), 'Следующий рейс через 16 дней', 'Next flight in 16 days'],
+    ['30 December', standHours(12, 30, 12), 'Следующий рейс через 3 дня', 'Next flight in 3 days'],
+    ['31 December', standHours(12, 31, 12), 'Следующий рейс через 2 дня', 'Next flight in 2 days'],
+    ['1 January', standHours(1, 1, 12), 'Следующий рейс через 1 день', 'Next flight in 1 day'],
+    ['an ordinary Friday, 8 January', standHours(1, 8, 12), 'Следующий рейс через 1 день', 'Next flight in 1 day'],
+  ] as const)
+    test(`Б-65: on ${when} the counter says «${ru}», and in English "${en}"`, async ({ page }) => {
+      const s = await openStarted(page, hours);
+      await expect(s.app).toContainText(ru);
+      await s.langButton('en').click();
+      await expect(s.app).toContainText(en);
+    });
+
+  test('Б-65: before the first flight the porthole says boarding is on 2 January, RU and EN', async ({ page }) => {
+    const s = await openStarted(page, standHours(12, 30, 12));
+    await expect(page.locator('#port'), 'the porthole (aria-hidden, the text is on its shade)').toContainText(/Посадка\s+на\s+первый\s+рейс\s*2\s+января/);
+    await s.langButton('en').click();
+    await expect(page.locator('#port')).toContainText(/Boarding\s+for\s+the\s+first\s+flight\s*January\s+2/);
   });
 
   test('the second Saturday is «Рейс 02»', async ({ page }) => {
@@ -46,7 +73,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
   test('take-off stamps the time and starts the in-flight timer', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
-    await expect(s.button('Взлёт: 10:00')).toBeVisible();
+    await expect(s.passTime('Взлёт: 10:00')).toBeVisible();
     await expect(s.app).toContainText('В полёте 0 ч 00 мин');
     await s.addHours(3);
     await expect(s.app).toContainText('В полёте 3 ч 00 мин');
@@ -58,7 +85,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await cancelTakeOff(s);
     await expect(s.button('Взлёт')).toBeVisible();
-    await expect(s.button('Взлёт: —')).toBeVisible();
+    await expect(s.passTime('Взлёт: —')).toBeVisible();
   });
 
   test('landing stamps the time and computes the offline duration', async ({ page }) => {
@@ -66,7 +93,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(6);
     await s.button('Посадка').click();
-    await expect(s.button('Посадка: 16:00')).toBeVisible();
+    await expect(s.passTime('Посадка: 16:00')).toBeVisible();
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
     await expect(s.button('Поднять шторку')).toBeVisible();
   });
@@ -77,17 +104,17 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Посадка').click();
     await backToFlight(s);
     await expect(s.button('Посадка', true)).toBeVisible();
-    await expect(s.button('Посадка: —')).toBeVisible();
+    await expect(s.passTime('Посадка: —')).toBeVisible();
   });
 
   test('take-off time can be corrected on the pass', async ({ page }) => {
     const s = await openStarted(page, T.firstSaturday);
     await s.button('Взлёт').click();
     await s.addHours(3);
-    await s.button('Взлёт: 10:00').click();
+    await s.editTime('Взлёт: 10:00');
     const input = s.app.locator('input[data-time="t1"]');
     await input.fill('08:30'); // fill() fires input + change
-    await expect(s.button('Взлёт: 08:30')).toBeVisible();
+    await expect(s.passTime('Взлёт: 08:30')).toBeVisible();
     await expect(s.app).toContainText('В полёте 4 ч 30 мин');
   });
 
@@ -98,7 +125,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.reload();
     await s.closeGuide();
     await expect(s.button('Взлёт')).toBeVisible();
-    await expect(s.button('Взлёт: —')).toBeVisible();
+    await expect(s.passTime('Взлёт: —')).toBeVisible();
   });
 
   test('after a cancelled take-off, the next take-off stamps the new time', async ({ page }) => {
@@ -107,7 +134,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await cancelTakeOff(s);
     await s.addHours(3);
     await s.button('Взлёт').click();
-    await expect(s.button('Взлёт: 13:00')).toBeVisible();
+    await expect(s.passTime('Взлёт: 13:00')).toBeVisible();
     await expect(s.app).toContainText('В полёте 0 ч 00 мин');
   });
 
@@ -120,10 +147,10 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.reload();
     await s.closeGuide();
     await expect(s.button('Посадка', true)).toBeVisible();
-    await expect(s.button('Взлёт: 10:00')).toBeVisible();
+    await expect(s.passTime('Взлёт: 10:00')).toBeVisible();
     await s.addHours(3);
     await s.button('Посадка').click();
-    await expect(s.button('Посадка: 16:00')).toBeVisible();
+    await expect(s.passTime('Посадка: 16:00')).toBeVisible();
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
   });
 
@@ -132,9 +159,9 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(6);
     await s.button('Посадка').click();
-    await s.button('Посадка: 16:00').click();
+    await s.editTime('Посадка: 16:00');
     await s.app.locator('input[data-time="t2"]').fill('18:15');
-    await expect(s.button('Посадка: 18:15')).toBeVisible();
+    await expect(s.passTime('Посадка: 18:15')).toBeVisible();
     await expect(s.passValue('Без сети')).toHaveText('8 ч 15');
   });
 
@@ -143,7 +170,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(3);
     await s.button('Посадка').click();
-    await s.button('Посадка: 13:00').click();
+    await s.editTime('Посадка: 13:00');
     await s.app.locator('input[data-time="t2"]').fill('01:00');
     await expect(s.passValue('Без сети')).toHaveText('15 ч 00');
   });
@@ -153,7 +180,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await s.button('Взлёт').click();
     await s.addHours(3);
     await s.button('Посадка').click();
-    await s.button('Взлёт: 10:00').click();
+    await s.editTime('Взлёт: 10:00');
     await s.app.locator('input[data-time="t1"]').fill('14:00');
     await expect(s.passValue('Без сети')).toHaveText('0 ч 00');
     await s.tab('Табло').click();
@@ -295,7 +322,7 @@ test.describe('Офлайн-субботы · a flight @e2e', () => {
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
     await backToFlight(s);
     await cancelTakeOff(s);
-    await expect(s.button('Взлёт: —')).toBeVisible();
+    await expect(s.passTime('Взлёт: —')).toBeVisible();
     await s.addHours(42); // Monday 4 January, 16:00
     await s.tab('Табло').click();
     await expect(s.app.getByRole('button', { name: /^02\.01\s*Рейс 01\s*—/ })).toBeVisible();
@@ -371,10 +398,11 @@ test.describe('Офлайн-субботы · stand time panel @e2e', () => {
     });
   }
 
-  // Fixed 8 Dec 2026: «Суббота →» walks the 10:00 of each boarding day: 31 Dec → Fri 1 Jan → Sat 2 Jan → Sat 9 Jan → …
-  test('«Суббота →» walks the boarding days: 31 Dec → Fri 1 Jan → Sat 2 Jan → Sat 9 Jan → Sat 16 Jan', async ({ page }) => {
+  // Fixed 8 Dec 2026: «Суббота →» walks the 10:00 of each boarding day; since Б-65 (3276734, 17 Dec 2026) the first flight
+  // opens on Saturday 2 January too, so there is no Friday stop any more: 31 Dec → Sat 2 Jan → Sat 9 Jan → …
+  test('«Суббота →» walks the boarding days: 31 Dec → Sat 2 Jan → Sat 9 Jan → Sat 16 Jan', async ({ page }) => {
     const s = await openStand(page, T.newYearsEve);
-    for (const want of ['Пт, 1 января 2027 · 10:00', 'Сб, 2 января 2027 · 10:00', SAT_9_JAN, 'Сб, 16 января 2027 · 10:00']) {
+    for (const want of ['Сб, 2 января 2027 · 10:00', SAT_9_JAN, 'Сб, 16 января 2027 · 10:00']) {
       await s.pressStand(s.toSaturday);
       await expect(s.standNow).toHaveText(want);
     }

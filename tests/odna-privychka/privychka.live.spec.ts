@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { axeViolations } from '../../src/utils/a11y';
 import { at } from '../../src/utils/dates';
 import { horizontalOverflow, settle } from '../../src/utils/layout';
-import { release } from '../../src/utils/release';
+import { release, releasedAfter16Dec } from '../../src/utils/release';
 
 /**
  * The REAL «Одна привычка» at okoshki.space/odna-privychka/, from its release (Dasha, 13 Dec 2026, 23:04: production
@@ -49,11 +49,18 @@ test.describe('Одна привычка (live) · before the start @e2e @live',
     expect(await labels(page, '#dzs [data-prev]')).toEqual(['Tamagotchi', 'Crystal', 'Camellia']);
   });
 
-  test('31 December, 3:30: «Уже завтра»; from 4:00 the start form, a day early', async ({ page }) => {
+  // Б-66 (stand 3276734, 17 Dec 2026): from the release after it the form opens at 12:00 on 31 December (it was 4:00)
+  test('31 December, 3:30: «Уже завтра»; the start form from 4:00 (12:00 from the release with Б-66), a day early', async ({ page }) => {
+    const opens = (await releasedAfter16Dec('privychka')) ? 12 : 4;
     await openReal(page, at(2026, 12, 31, 3, 30));
     await expect(page.locator('h2')).toHaveText('Откроется 1 января');
     await expect(page.locator('.card .p').first()).toContainText('Уже завтра.');
-    await page.clock.setSystemTime(at(2026, 12, 31, 4, 0));
+    if (opens === 12) {
+      await page.clock.setSystemTime(at(2026, 12, 31, 11, 59));
+      await page.reload({ waitUntil: 'load' });
+      await expect(page.locator('h2')).toHaveText('Откроется 1 января');
+    }
+    await page.clock.setSystemTime(at(2026, 12, 31, opens, 0));
     await page.reload({ waitUntil: 'load' });
     await expect(page.locator('#q1')).toBeVisible();
     await expect(page.locator('h2', { hasText: 'Откроется 1 января' })).toHaveCount(0);
@@ -99,7 +106,10 @@ test.describe('Одна привычка (live) · the start form @e2e @live', (
 
 test.describe('Одна привычка (live) · the start cards grow @ui @live', () => {
   test.use({ reducedMotion: 'no-preference' });
-  /** 9 frames in privychka-v3 (release 0f07031), 13 from privychka-v4 (stand ced0362), read from the live service worker. */
+  /**
+   * 9 frames in privychka-v3 (release 0f07031), 13 from privychka-v4 (stand ced0362), read from the live service worker;
+   * from the release after 17 Dec 2026 (stand 1d4b630) a short looped video (pv-<design>-<colour>.mp4) instead of frames.
+   */
   const framesNow = async (page: Page) => {
     const sw = await (await page.request.get(ROUTE + 'sw.js')).text();
     const v = Number(/privychka-v(\d+)/.exec(sw)?.[1]);
@@ -107,8 +117,15 @@ test.describe('Одна привычка (live) · the start cards grow @ui @liv
     return v >= 4 ? 13 : 9;
   };
 
-  test('crystal and camellia play their growth frames, the tamagotchi none; the frames are hidden pictures without text', async ({ page }) => {
+  test('crystal and camellia grow (frames before the 17 Dec release, a video after it), the tamagotchi does not; hidden from readers', async ({ page }) => {
+    const video = await releasedAfter16Dec('privychka');
     await openReal(page, at(2027, 1, 5));
+    if (video) {
+      await expect(page.locator('button[data-design] video.pvv')).toHaveCount(2);
+      expect(await page.locator('button[data-design] video.pvv').evaluateAll((vs) => vs.map((v) => [v.closest('button')!.getAttribute('data-design'), v.getAttribute('aria-hidden'), /pv-(crystal|camellia)-\w+\.mp4/.test((v as HTMLVideoElement).src)]))).toEqual([['crystal', 'true', true], ['camellia', 'true', true]]);
+      await expect(page.locator('button[data-design] svg.fr')).toHaveCount(0);
+      return;
+    }
     const n = await framesNow(page);
     await expect(page.locator('button[data-design="crystal"] svg.fr')).toHaveCount(n);
     await expect(page.locator('button[data-design="camellia"] svg.fr')).toHaveCount(n);
@@ -122,6 +139,7 @@ test.describe('Одна привычка (live) · the start cards grow @ui @liv
     await openReal(page, at(2027, 1, 5));
     await expect(page.locator('button[data-design="crystal"] svg')).toHaveCount(1);
     await expect(page.locator('button[data-design] svg.fr')).toHaveCount(0);
+    await expect(page.locator('button[data-design] video')).toHaveCount(0);
   });
 });
 

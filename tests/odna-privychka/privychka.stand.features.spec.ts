@@ -377,7 +377,9 @@ test.describe('Одна привычка · captions on the picture @e2e', () =>
 
 /** The tab and home-screen icon follow the design and the colour (d415fa7, e015654). */
 test.describe('Одна привычка · the app icon @pwa', () => {
-  const links = (page: Page) => page.evaluate(() => ['icon', 'apple-touch-icon', 'manifest'].map((r) => document.querySelector(`link[rel="${r}"]`)?.getAttribute('href')?.replace(/^.*\//, '')));
+  // since 87fe335 (17 Dec 2026) every address carries ?v=2, so the new icons reach phones: names are compared without it
+  const links = (page: Page) => page.evaluate(() => ['icon', 'apple-touch-icon', 'manifest'].map((r) => document.querySelector(`link[rel="${r}"]`)?.getAttribute('href')?.replace(/^.*\//, '').replace(/\?.*$/, '')));
+  const queries = (page: Page) => page.evaluate(() => ['icon', 'apple-touch-icon', 'manifest'].map((r) => new URL(document.querySelector<HTMLLinkElement>(`link[rel="${r}"]`)!.href).search));
   const setOf = (design: Design | null, color: string, en = false) =>
     !design || design === 'pet' || design === 'crystal'
       ? [`icon-${design ?? 'pet'}-${color}-192.png`, `apple-touch-icon-${design ?? 'pet'}-${color}.png`, `manifest-${design ?? 'pet'}-${color}${en ? '-en' : ''}.webmanifest`]
@@ -396,6 +398,7 @@ test.describe('Одна привычка · the app icon @pwa', () => {
     test(`${what}: ${expected[0]}`, async ({ page, request }) => {
       await openAt(page, noonOf(day(1, 5)), o as never);
       expect(await links(page)).toEqual(expected);
+      expect(await queries(page), 'every address ends in ?v=2 (87fe335)').toEqual(['?v=2', '?v=2', '?v=2']);
       for (const r of ['icon', 'apple-touch-icon', 'manifest']) {
         const href = await page.locator(`link[rel="${r}"]`).evaluate((l: HTMLLinkElement) => l.href);
         expect((await request.get(href)).status(), href).toBe(200);

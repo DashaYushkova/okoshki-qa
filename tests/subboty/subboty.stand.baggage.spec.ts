@@ -54,10 +54,10 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
     await expect(s.app.getByRole('heading', { name: 'Багаж', exact: true, level: 2 })).toBeVisible();
   });
 
-  // Check-in runs from the moment a flight opens (Friday 1 January for the first one, Saturday 00:00 for the
-  // rest) to the end of its Saturday; the claim screen comes only after that (fixed 8 Dec 2026).
+  // Check-in runs from the moment a flight opens (Saturday 00:00, the first one too since Б-65, 17 Dec 2026) to the end
+  // of its Saturday; the claim screen comes only after that (fixed 8 Dec 2026).
   for (const [when, hours] of [
-    ['on Friday 1 January (the first flight boards early)', standHours(1, 1, 10)],
+    ['on Saturday 2 January at 0:00 (the first flight, Б-65)', standHours(1, 2, 0)],
     ['on Saturday at 0:00 (boarding opens at midnight)', standHours(1, 9, 0)],
     ['on Saturday at 1:00', standHours(1, 9, 1)],
     ['on Saturday at 23:00', standHours(1, 9, 23)],
@@ -82,8 +82,11 @@ test.describe('Офлайн-субботы · baggage @e2e', () => {
     await expect(s.app.locator('.ltag input[type=checkbox]')).toHaveCount(1);
   });
 
-  test('on Friday 1 January items can already be checked in (the first flight is open)', async ({ page }) => {
-    const s = await openStarted(page, standHours(1, 1, 10));
+  test('Б-65: on Friday 1 January nothing can be checked in yet; on Saturday 2 January it can', async ({ page }) => {
+    const s = await openStarted(page, standHours(1, 1, 23));
+    await s.tab(/Багаж/).click();
+    await expect(s.app.getByRole('textbox', { name: 'Сдать в багаж' })).toHaveCount(0);
+    await s.pressStand(s.plus3h); // Saturday 2 January, 2:00
     await s.tab(/Багаж/).click();
     await expect(s.app.getByRole('textbox', { name: 'Сдать в багаж' })).toBeVisible();
   });

@@ -33,21 +33,25 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await expect(s.home).toHaveAttribute('href', '../');
   });
 
+  // Until the release after 17 Dec 2026 the first flight opens a day early, at midnight on Friday 1 January; from it on
+  // (Б-65, stand 3276734) on Saturday 2 January, like every flight, and the counter counts to 2 January.
   for (const [d, days] of [[20, 12], [26, 6], [31, 1]] as const) {
-    test(`on ${d} December the pass counts ${days} day(s) to boarding (1 January, midnight)`, async ({ page }) => {
+    test(`on ${d} December the pass counts the days to boarding (1 January before Б-65, 2 January after)`, async ({ page }) => {
+      const b65 = await releasedAfter16Dec('subboty');
       const s = await openReal(page, at(2026, 12, d, 12));
       await s.start();
-      await expect(s.app).toContainText(new RegExp(String.raw`Следующий\s+рейс\s+через\s+${days}\s+(день|дня|дней)`));
+      await expect(s.app).toContainText(new RegExp(String.raw`Следующий\s+рейс\s+через\s+${b65 ? days + 1 : days}\s+(день|дня|дней)`));
     });
   }
 
-  test('boarding opens at midnight on Friday 1 January, a day early', async ({ page }) => {
-    const before = await openReal(page, at(2026, 12, 31, 23, 50));
+  test('boarding opens at midnight: Friday 1 January before Б-65, Saturday 2 January after', async ({ page }) => {
+    const b65 = await releasedAfter16Dec('subboty');
+    const before = await openReal(page, b65 ? at(2027, 1, 1, 23, 50) : at(2026, 12, 31, 23, 50));
     await before.start();
     await expect(before.button('Взлёт')).toHaveCount(0);
-    await page.clock.setSystemTime(at(2027, 1, 1, 0, 5));
+    await page.clock.setSystemTime(b65 ? at(2027, 1, 2, 0, 5) : at(2027, 1, 1, 0, 5));
     await before.reload();
-    await expect(before.app).toContainText('Посадка на первый рейс уже открыта');
+    if (!b65) await expect(before.app).toContainText('Посадка на первый рейс уже открыта');
     await expect(before.button('Взлёт')).toBeVisible();
   });
 
@@ -73,11 +77,11 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     const s = await openReal(page, at(2027, 1, 2, 9, 15));
     await s.start();
     await s.button('Взлёт').click();
-    await expect(s.button('Взлёт: 09:15')).toBeVisible();
+    await expect(s.passTime('Взлёт: 09:15')).toBeVisible();
     await page.clock.fastForward('06:00:00');
     await s.reload();
     await s.button('Посадка').click();
-    await expect(s.button('Посадка: 15:15')).toBeVisible();
+    await expect(s.passTime('Посадка: 15:15')).toBeVisible();
     await expect(s.passValue('Без сети')).toHaveText('6 ч 00');
   });
 
@@ -101,7 +105,7 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
     await s.button('Взлёт').click();
     if (await releasedAfter16Dec('subboty')) await cancelTakeOff(s); // the second tap confirms (stand 5fc6db4)
     else await s.button('Отменить взлёт').click();
-    await expect(s.button('Взлёт: —')).toBeVisible();
+    await expect(s.passTime('Взлёт: —')).toBeVisible();
     await page.clock.fastForward('42:00:00'); // Monday 4 January, 04:00
     await s.reload();
     await s.tab('Табло').click();

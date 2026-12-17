@@ -19,7 +19,7 @@ test.describe('Одна привычка · stand static checks @seo @pwa', () =
     expect(meta(html, 'robots')).toMatch(/noindex/);
     expect(htmlLang(html)).toBe('ru');
     // site e015654: before a design is chosen the page shows the aqua tamagotchi; the camellia keeps the plain names
-    expect(link(html, 'manifest')).toBe('manifest-pet-aqua.webmanifest');
+    expect(link(html, 'manifest')).toBe('manifest-pet-aqua.webmanifest?v=2'); // ?v=2 since 87fe335 (17 Dec 2026)
     for (const m of ['manifest', 'manifest-en', ...['pet', 'crystal'].flatMap((d) => (d === 'pet' ? ['aqua', 'pink', 'peach', 'violet'] : ['aqua', 'violet', 'pink', 'silver']).flatMap((c) => [`manifest-${d}-${c}`, `manifest-${d}-${c}-en`]))]) {
       await expectManifest(request, `${BASE_URL}${BASE}${m}.webmanifest`);
       // «25 шагов к новой привычке.» / "25 steps to a new habit." since 395f1b6 (Dasha «да», 13 Dec 2026, 14:32)
@@ -136,7 +136,7 @@ test.describe('Одна привычка · the real site @live @pwa', () => {
     const fonts = [...new Set([...html.matchAll(/url\((?:'|")?(fonts\/[^)'"]+\.woff2)/g)].map((m) => m[1]))];
     expect(fonts.length, 'self-hosted fonts').toBeGreaterThan(0);
     for (const f of fonts) expect((await request.get(`/odna-privychka/${f}`)).status(), f).toBe(200);
-    const manifest = link(html, 'manifest');
+    const manifest = link(html, 'manifest')?.replace(/\?.*$/, ''); // ?v=2 from the release after 87fe335
     expect(manifest, 'a manifest').toBeTruthy();
     for (const m of [manifest!, 'manifest.webmanifest', 'manifest-en.webmanifest']) {
       await expectManifest(request, `${BASE_URL}/odna-privychka/${m}`);
@@ -164,3 +164,54 @@ test.describe('Одна привычка · the real site @live @pwa', () => {
     expect(res.headers()['content-type']).toMatch(/image\/jpeg/);
   });
 });
+
+/**
+ * Home-screen icons and start-screen videos (stand 97c4692, 87fe335, 1d4b630; Dasha, 17 Dec 2026). The new tamagotchi and
+ * crystal icons reach phones because every address carries ?v=2; the crystal and camellia start cards play a short video.
+ */
+test.describe('Одна привычка · icons with ?v=2 and the start-card videos @pwa', () => {
+  const COLORS = { pet: ['aqua', 'pink', 'peach', 'violet'], crystal: ['aqua', 'violet', 'pink', 'silver'] } as const;
+  /** Width and height from a PNG's IHDR. */
+  const pngSize = (b: Buffer) => [b.readUInt32BE(16), b.readUInt32BE(20)];
+  const getBytes = async (request: import('@playwright/test').APIRequestContext, path: string) => {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    return res.body();
+  };
+
+  test('every tamagotchi and crystal icon keeps its size, and every manifest points to icons with ?v=2 that load', async ({ request }) => {
+    for (const [d, colors] of Object.entries(COLORS))
+      for (const c of colors) {
+        expect(pngSize(await getBytes(request, `${BASE}apple-touch-icon-${d}-${c}.png?v=2`)), `${d} ${c} 180`).toEqual([180, 180]);
+        expect(pngSize(await getBytes(request, `${BASE}icon-${d}-${c}-192.png?v=2`)), `${d} ${c} 192`).toEqual([192, 192]);
+        expect(pngSize(await getBytes(request, `${BASE}icon-${d}-${c}-512.png?v=2`)), `${d} ${c} 512`).toEqual([512, 512]);
+        for (const en of ['', '-en']) {
+          const m = JSON.parse((await getBytes(request, `${BASE}manifest-${d}-${c}${en}.webmanifest?v=2`)).toString());
+          const srcs: string[] = m.icons.map((i: { src: string }) => i.src);
+          expect(srcs, `manifest-${d}-${c}${en}`).toEqual([`icon-${d}-${c}-192.png?v=2`, `icon-${d}-${c}-512.png?v=2`]);
+        }
+      }
+    // the camellia keeps the plain names (and its icons), with the same ?v=2
+    expect(pngSize(await getBytes(request, `${BASE}apple-touch-icon.png?v=2`))).toEqual([180, 180]);
+    for (const m of ['manifest', 'manifest-en'])
+      expect(JSON.parse((await getBytes(request, `${BASE}${m}.webmanifest?v=2`)).toString()).icons.map((i: { src: string }) => i.src)).toEqual(['icon-192.png?v=2', 'icon-512.png?v=2']);
+  });
+
+  test('the service worker precaches the ?v=2 addresses and not the start videos', async ({ request }) => {
+    const files = swFiles((await getBytes(request, `${BASE}sw.js`)).toString());
+    const icons = files.filter((f) => /\.(png|webmanifest)(\?|$)/.test(f) && !/og|story/.test(f));
+    expect(icons.length, 'icons and manifests are precached').toBeGreaterThan(30);
+    expect(icons.filter((f) => !f.endsWith('?v=2')), 'every icon and manifest address ends in ?v=2').toEqual([]);
+    expect(files.filter((f) => f.endsWith('.mp4') || f.includes('.mp4?')), 'no video is precached (1d4b630)').toEqual([]);
+  });
+
+  test('the eight start-card videos exist: crystal and camellia, every colour (1d4b630)', async ({ request }) => {
+    for (const v of ['crystal-aqua', 'crystal-violet', 'crystal-pink', 'crystal-silver', 'camellia-cream', 'camellia-terra', 'camellia-sage', 'camellia-powder']) {
+      const res = await request.get(`${BASE}pv-${v}.mp4?v=1`);
+      expect(res.status(), v).toBe(200);
+      const b = await res.body();
+      expect(b.subarray(4, 8).toString('latin1'), `${v} is an MP4`).toBe('ftyp');
+    }
+  });
+});
+

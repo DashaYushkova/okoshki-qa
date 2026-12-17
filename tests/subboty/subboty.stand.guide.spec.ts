@@ -278,3 +278,29 @@ test.describe('Офлайн-субботы · sheets in the middle on a computer
     await expect(s.app.locator('section.card.set button[data-act=ics]')).toHaveCSS('font-size', '15px');
   });
 });
+
+/**
+ * Dasha's bug «Субботы 1» (stand 97c4692, 17 Dec 2026): on slide 3 of the guide the text on the window shade sits on the
+ * shade's slats in English too — 16 px lines from a fixed top (49 px) instead of centred, so the two-line "How was the
+ * flight?" no longer falls between the slats. Russian (three lines) looks as before.
+ */
+test.describe('Офлайн-субботы · guide slide 3: the shade text on the slats (97c4692) @ui', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const lang of ['ru', 'en'] as const)
+    test(`${lang.toUpperCase()}: 16 px lines, each line top 49 + 16·k px below the top of the shade`, async ({ page }) => {
+      const s = await openStand(page, T.newYearsEve, { guide: true, lang });
+      await expect(s.guideDialog).toBeVisible();
+      for (let k = 0; k < 2; k++) await s.guideNext.click();
+      await expect(s.guideCounter).toContainText(lang === 'ru' ? '3 из 4' : '3 of 4');
+      const m = await page.locator('.sheet.how .howpic .shade .stext').first().evaluate((t) => {
+        const shade = t.closest('.shade')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(t);
+        const tops = [...new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top - shade.top)))];
+        return { lh: getComputedStyle(t).lineHeight, tops };
+      });
+      expect(m.lh).toBe('16px');
+      expect(m.tops.length, 'the text has lines').toBeGreaterThanOrEqual(lang === 'ru' ? 3 : 2);
+      for (const [k, top] of m.tops.entries()) expect(Math.abs(top - (49 + 16 * k)), `line ${k + 1} at ${top} px`).toBeLessThanOrEqual(2);
+    });
+});
