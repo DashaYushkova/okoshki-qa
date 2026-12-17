@@ -272,6 +272,10 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
     for (const [w, h] of [[320, 460], [320, 568], [375, 553], [360, 640], [390, 844], [1280, 720]] as const) {
       await page.setViewportSize({ width: w, height: h });
       const slovo = await openStand(page, 5, { idx: 4, lang, seed: { 'slovo-2027-hinted': true, 'slovo-theme': JSON.stringify(theme) } });
+      // the message stays on for 2 s of page time (a setTimeout); WebKit in CI sometimes took longer than that from the
+      // press to the class check, and «Скопировано» had already lost «on» (iphone-15, run 49988800865, 17 Dec 2026):
+      // the page clock holds still while the message is checked and measured
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
       for (const kind of ['ok', 'fail'] as const) {
         if (kind === 'fail') await failFromNow(page);
         await slovo.press(slovo.copy);
@@ -297,6 +301,7 @@ test.describe('Слово дня · the copy message fits the sheet (Б-52, Б-5
           if (lang === 'en') expect(r.font, `${where}: "Copied" is 13 px everywhere`).toBe('13px');
         }
       }
+      await page.clock.resume();
     }
   });
 });

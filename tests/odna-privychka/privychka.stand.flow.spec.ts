@@ -201,7 +201,10 @@ test.describe('Одна привычка · the start form @e2e', () => {
       }
     });
 
-  test('…and the colours are still there for the next habit (ca1581a)', async ({ page }) => {
+  test('…and the colours are still there for the next habit (ca1581a)', async ({ page, browserName }) => {
+    // the start, the end and the next habit: on the iPhones it ran out of the 45 s before its last check
+    // (iphone-15 in run 49933292076, iphone-17-pro-max in run 49988800865, 17 Dec 2026)
+    test.slow(browserName === 'webkit', 'a whole habit and the start of the next one in one test');
     const p = await openAt(page, noonOf(day(1, 5)));
     await p.design('pet').click();
     await p.color('violet').click();

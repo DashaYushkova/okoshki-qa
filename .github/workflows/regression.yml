@@ -251,6 +251,13 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Install ffmpeg (videos of failed tests)
         run: npx playwright install ffmpeg
+      # GitHub rolls a new runner image out job by job: in run 49988800865 (17 Dec 2026) galaxy-s24 got image
+      # 20261214 with Chrome 159 while every other job still had 20261129 with Chrome 158, and five whole-page
+      # baselines of that one device no longer matched. Every Chrome job installs the current stable Chrome,
+      # so all jobs of a run draw with the same one, whatever image they land on.
+      - name: Same Google Chrome on every runner
+        if: ${{ !contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project) }}
+        run: npx playwright install --force chrome
       - name: Google Chrome version
         run: google-chrome --version
       - name: Run

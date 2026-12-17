@@ -9,6 +9,15 @@ on:
         description: 'Only snapshots of tests matching this text (empty = all @visual tests)'
         required: false
         default: ''
+      devices:
+        description: 'Only these devices, comma-separated (empty = all)'
+        required: false
+        default: ''
+      changed_only:
+        description: 'Re-shoot only the snapshots that no longer match (e.g. after a Chrome update)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -33,13 +42,20 @@ jobs:
       - if: contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project)
         run: npx playwright install --with-deps webkit
       - run: npx playwright install ffmpeg
+      # the same Chrome as the test runs (regression.yml, 17 Dec 2026)
+      - name: Same Google Chrome on every runner
+        if: ${{ !contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project) }}
+        run: npx playwright install --force chrome && google-chrome --version
       - name: Re-shoot
         env:
           ONLY: ${{ inputs.grep }}
+          DEVICES: ${{ inputs.devices }}
+          MODE: ${{ inputs.changed_only && 'changed' || 'all' }}
         run: |
+          if [ -n "$DEVICES" ] && [[ ",${DEVICES// /}," != *",${{ matrix.project }},"* ]]; then echo "not in: $DEVICES"; exit 0; fi
           pattern="@visual"
           [ -n "$ONLY" ] && pattern="(?=.*@visual)(?=.*${ONLY})"
-          npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=all
+          npx playwright test --project=${{ matrix.project }} --grep "$pattern" --update-snapshots=$MODE
       # Upload only this device's baselines: every checkout holds all devices' files, and merging
       # whole folders would let one job's stale copies overwrite another job's fresh ones.
       # Collect and upload also when some tests failed: the baselines that were taken are kept (10 Dec 2026)
