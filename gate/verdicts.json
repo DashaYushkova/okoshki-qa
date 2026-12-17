@@ -1825,5 +1825,40 @@
       "redSuites": {},
       "carried": []
     }
+  },
+  "97c4692e12a4": {
+    "waitsForRelease": [
+      "Офлайн-субботы: cover, importMerge, passStory, satTab"
+    ],
+    "site": "97c4692e12a4",
+    "scope": "affected: tests/hub tests/odna-privychka tests/subboty ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50056747876",
+    "at": "2026-12-17T13:36:34.304Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 1,
+      "flaky": 5,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {
+        "odna-privychka": [
+          "failed"
+        ]
+      },
+      "carried": []
+    },
+    "prod": {
+      "verdict": "green",
+      "failed": 0,
+      "flaky": 1,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
+    }
   }
 }
