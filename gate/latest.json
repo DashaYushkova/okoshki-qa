@@ -1,21 +1,28 @@
 {
   "waitsForRelease": [
-    "Офлайн-субботы: cover, importMerge, passStory, satTab"
+    "Год с собой: merge, fillIn (new)",
+    "Офлайн-субботы: bagTab, boardTab, cover, importMerge, passStory, satTab"
   ],
-  "site": "97c4692e12a4",
-  "scope": "affected: tests/hub tests/odna-privychka tests/subboty ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50056747876",
-  "at": "2026-12-17T13:36:34.304Z",
+  "site": "825cb8980629",
+  "scope": "full",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50115038906",
+  "at": "2026-12-17T19:52:50.350Z",
   "stand": {
     "verdict": "red",
-    "failed": 1,
-    "flaky": 5,
+    "failed": 46,
+    "flaky": 0,
     "knownBugsApproved": [
       "Б-58"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {
+      "god-s-soboy": [
+        "failed"
+      ],
       "odna-privychka": [
+        "failed"
+      ],
+      "subboty": [
         "failed"
       ]
     },
@@ -26,7 +33,8 @@
     "failed": 0,
     "flaky": 1,
     "knownBugsApproved": [
-      "Б-58"
+      "Б-58",
+      "П-2"
     ],
     "knownBugsNotApproved": [],
     "redSuites": {},
