@@ -45,7 +45,9 @@ jobs:
       # the same Chrome as the test runs (regression.yml, 17 Dec 2026)
       - name: Same Google Chrome on every runner
         if: ${{ !contains(fromJSON('["desktop-safari","iphone-se","iphone-se-3","iphone-15","iphone-17-pro-max","ipad-mini"]'), matrix.project) }}
-        run: npx playwright install --force chrome && google-chrome --version
+        run: |
+          for i in 1 2 3; do npx playwright install --force chrome && break; echo "try $i failed"; [ $i = 3 ] && exit 1; sleep 20; done
+          google-chrome --version
       - name: Re-shoot
         env:
           ONLY: ${{ inputs.grep }}
