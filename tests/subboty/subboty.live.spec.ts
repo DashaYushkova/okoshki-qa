@@ -166,17 +166,21 @@ test.describe('Офлайн-субботы (live) @e2e @smoke', () => {
 
   test.describe('far from Tbilisi', () => {
     test.use({ timezoneId: 'America/New_York' });
+    // Since the release after 16 Dec (Б-65) the first flight opens on Saturday 2 January, not on 1 January, and the
+    // take-off time is a time field (stand 825cb89), not a button: both follow what production has released.
     test('boarding follows the visitor’s own midnight (New York)', async ({ page }) => {
-      // 1 January 2027, 00:05 in New York = 09:05 in Tbilisi
-      const s = await openReal(page, new Date('2027-01-01T05:05:00Z'));
+      const b65 = await releasedAfter16Dec('subboty');
+      // the first flight day, 00:05 in New York = 09:05 in Tbilisi
+      const s = await openReal(page, new Date(b65 ? '2027-01-02T05:05:00Z' : '2027-01-01T05:05:00Z'));
       await s.start();
-      await expect(s.button('Взлёт')).toBeVisible();
+      await expect(b65 ? s.passTime('Взлёт') : s.button('Взлёт')).toBeVisible();
     });
     test('…and not before it', async ({ page }) => {
-      // 31 December 2026, 23:50 in New York = already 1 January in Tbilisi
-      const s = await openReal(page, new Date('2027-01-01T04:50:00Z'));
+      const b65 = await releasedAfter16Dec('subboty');
+      // the evening before, 23:50 in New York = already the first flight day in Tbilisi
+      const s = await openReal(page, new Date(b65 ? '2027-01-02T04:50:00Z' : '2027-01-01T04:50:00Z'));
       await s.start();
-      await expect(s.button('Взлёт')).toHaveCount(0);
+      await expect(s.passTime('Взлёт')).toHaveCount(0);
     });
   });
 });
