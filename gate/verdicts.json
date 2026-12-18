@@ -1868,12 +1868,12 @@
     ],
     "site": "825cb8980629",
     "scope": "full (watcher)",
-    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50155840696",
-    "at": "2026-12-17T22:15:59.061Z",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50189105103",
+    "at": "2026-12-18T01:07:51.127Z",
     "stand": {
       "verdict": "red",
       "failed": 4,
-      "flaky": 2,
+      "flaky": 0,
       "knownBugsApproved": [
         "Б-58"
       ],
@@ -1884,21 +1884,34 @@
         ],
         "subboty": [
           "failed"
+        ],
+        "*": [
+          "не досчитали: galaxy-s9"
         ]
       },
-      "carried": []
+      "carried": [],
+      "missingDevices": [
+        "galaxy-s9"
+      ]
     },
     "prod": {
-      "verdict": "green",
+      "verdict": "red",
       "failed": 0,
-      "flaky": 1,
+      "flaky": 0,
       "knownBugsApproved": [
         "Б-58",
         "П-2"
       ],
       "knownBugsNotApproved": [],
-      "redSuites": {},
-      "carried": []
+      "redSuites": {
+        "*": [
+          "не досчитали: galaxy-s9"
+        ]
+      },
+      "carried": [],
+      "missingDevices": [
+        "galaxy-s9"
+      ]
     }
   }
 }
