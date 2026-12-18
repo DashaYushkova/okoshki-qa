@@ -1,12 +1,9 @@
 {
-  "waitsForRelease": [
-    "Год с собой: field, merge, openSheet, toast, fillIn (new), fitToast (new), wshMsg (new), wshStory (new)",
-    "Офлайн-субботы: bagTab, boardTab, cover, importMerge, passStory, satTab"
-  ],
-  "site": "816f2bafeab5",
+  "waitsForRelease": [],
+  "site": "8270630ad1e6",
   "scope": "full",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50274825727",
-  "at": "2026-12-18T11:21:18.892Z",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50285847759",
+  "at": "2026-12-18T12:38:12.809Z",
   "stand": {
     "verdict": "green",
     "failed": 0,
@@ -19,15 +16,19 @@
     "carried": []
   },
   "prod": {
-    "verdict": "green",
-    "failed": 0,
-    "flaky": 1,
+    "verdict": "red",
+    "failed": 2,
+    "flaky": 0,
     "knownBugsApproved": [
       "Б-58",
       "П-2"
     ],
     "knownBugsNotApproved": [],
-    "redSuites": {},
+    "redSuites": {
+      "subboty": [
+        "failed"
+      ]
+    },
     "carried": []
   }
 }
