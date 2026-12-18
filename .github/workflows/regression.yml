@@ -16,9 +16,10 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: '*/30 * * * *' # deployment watcher
-    - cron: '17 1 * * *'   # nightly full run (05:17 in Tbilisi)
+  # paused for the break 18 Dec – 4 Jan (Dasha)
+  # schedule:
+  #   - cron: '*/30 * * * *' # deployment watcher
+  #   - cron: '17 1 * * *'   # nightly full run (05:17 in Tbilisi)
   repository_dispatch:
     types: [site-deployed]  # instant trigger from the site repository (see README → CI)
   workflow_dispatch:
