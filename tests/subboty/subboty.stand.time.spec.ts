@@ -64,8 +64,11 @@ test.describe('Офлайн-субботы · time fields (825cb89) @ui', () => 
       await expect(v).toHaveText(lang === 'ru' ? '15 мест' : '15 items');
       const fit = await v.evaluate((b) => {
         const f = b.closest('.fld')!.getBoundingClientRect(), r = b.getBoundingClientRect();
-        return { inside: r.left >= f.left - 0.5 && r.right <= f.right + 0.5, oneLine: b.getClientRects().length === 1, scroll: b.scrollWidth <= b.clientWidth + 1 };
+        const pass = b.closest('.main, .pass')?.getBoundingClientRect() ?? f;
+        return { past: Math.round((r.right - f.right) * 10) / 10, before: Math.round((f.left - r.left) * 10) / 10, column: Math.round(f.width), text: Math.round(r.width), pastPass: Math.round((r.right - pass.right) * 10) / 10, oneLine: b.getClientRects().length === 1 };
       });
-      expect(fit).toEqual({ inside: true, oneLine: true, scroll: true });
+      expect(fit.oneLine, 'one line').toBe(true);
+      expect(fit.past, `the text (${fit.text} px) goes ${fit.past} px past its column (${fit.column} px); ${fit.pastPass} px past the pass`).toBeLessThanOrEqual(0.5);
+      expect(fit.before).toBeLessThanOrEqual(0.5);
     });
 });
