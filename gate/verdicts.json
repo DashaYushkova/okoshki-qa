@@ -2026,53 +2026,39 @@
   },
   "816f2bafeab5": {
     "waitsForRelease": [
-      "Год с собой: field, merge, openSheet, toast, fillIn (new), fitToast (new), wshMsg (new), wshStory (new)"
+      "Год с собой: field, merge, openSheet, toast, fillIn (new), fitToast (new), wshMsg (new), wshStory (new)",
+      "Офлайн-субботы: bagTab, boardTab, cover, importMerge, passStory, satTab"
     ],
     "site": "816f2bafeab5",
-    "scope": "affected: tests/god-s-soboy ",
-    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50257575893",
-    "at": "2026-12-18T08:46:17.535Z",
+    "scope": "full",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50258536771",
+    "at": "2026-12-18T09:41:18.569Z",
     "stand": {
       "verdict": "red",
-      "failed": 0,
-      "flaky": 0,
-      "knownBugsApproved": [],
-      "knownBugsNotApproved": [
-        "не досчитали: galaxy-s9"
+      "failed": 6,
+      "flaky": 1,
+      "knownBugsApproved": [
+        "Б-58"
       ],
+      "knownBugsNotApproved": [],
       "redSuites": {
         "subboty": [
           "failed"
-        ],
-        "hub": [
-          "failed"
-        ],
-        "*": [
-          "не досчитали: galaxy-s9"
         ]
       },
-      "carried": [
-        "Офлайн-субботы (ed829ed): упавшие тесты",
-        "Главная (ed829ed): упавшие тесты",
-        "* (ed829ed): не досчитали: galaxy-s9"
-      ]
+      "carried": []
     },
     "prod": {
-      "verdict": "red",
+      "verdict": "green",
       "failed": 0,
       "flaky": 0,
-      "knownBugsApproved": [],
-      "knownBugsNotApproved": [
-        "не досчитали: galaxy-s9"
+      "knownBugsApproved": [
+        "Б-58",
+        "П-2"
       ],
-      "redSuites": {
-        "*": [
-          "не досчитали: galaxy-s9"
-        ]
-      },
-      "carried": [
-        "* (ed829ed): не досчитали: galaxy-s9"
-      ]
+      "knownBugsNotApproved": [],
+      "redSuites": {},
+      "carried": []
     }
   }
 }
