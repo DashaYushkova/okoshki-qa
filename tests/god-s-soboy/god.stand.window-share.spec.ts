@@ -123,6 +123,43 @@ test.describe('Год с собой · «Поделиться окошком» (
   });
 });
 
+test.describe('Год с собой · «Поделиться окошком»: a long answer and t.me (stand 816f2ba) @e2e', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('long answers in every field: the Telegram link stays under 3000 characters, cut with «…»; «Ещё» gets the whole answer', async ({ page }) => {
+    await fakeShareSheet(page);
+    const god = await openStand(page, 1);
+    await god.openDoor(jan(1));
+    const long = 'QA long answer, word after word. '.repeat(60).trim();
+    const fields = page.locator('#sheet textarea[data-i]');
+    for (let i = 0; i < (await fields.count()); i++) await fields.nth(i).fill(long);
+    await withAnswer(page).locator('#wshA').check();
+    const tg = row(page).locator('[data-wsh=tg]');
+    const msg = (await telegramOnClick(page, tg)).url ?? '';
+    const href = (await tg.getAttribute('href')) ?? '';
+    expect(href.length, 't.me link at most 3000 characters').toBeLessThanOrEqual(3000);
+    expect(msg).toContain(`\n${MY.ru}\n`);
+    expect(msg, 'the answer is cut with «…»').toContain('…');
+    expect(msg.split('\n')[0], 'the header stays').toMatch(/ · /);
+    expect(msg.split('\n').at(-1), 'the link stays').toBe(`${TRY.ru} ${SITE.ru}`);
+    await row(page).locator('[data-wsh=more]').click();
+    await expect.poll(async () => (await sharedSoFar(page)).at(-1)?.text ?? '').toContain(long);
+    const shared = (await sharedSoFar(page)).at(-1)?.text ?? '';
+    expect(shared, '«Ещё»: nothing cut').not.toContain('…');
+    expect(shared.length).toBeGreaterThan(href.length);
+  });
+
+  test('a short answer goes to Telegram whole, without «…»', async ({ page }) => {
+    await openWindow(page);
+    await firstText(page).fill('QA short answer');
+    await withAnswer(page).locator('#wshA').check();
+    const msg = (await telegramOnClick(page, row(page).locator('[data-wsh=tg]'))).url ?? '';
+    expect(msg).toContain(`\n${MY.ru}\n`);
+    expect(msg, 'the whole answer, with its field name when the window has several fields').toMatch(/^(.+: )?QA short answer$/m);
+    expect(msg).not.toContain('…');
+  });
+});
+
 test.describe('Год с собой · answer fields grow downwards (stand) @ui', () => {
   test('one-line answers are one-row textareas; Enter and Shift+Enter start a new line; the field grows, no scroll', async ({ page }) => {
     const god = await openStand(page, 1);
