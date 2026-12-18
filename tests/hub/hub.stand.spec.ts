@@ -293,7 +293,9 @@ test.describe('Hub stand · the «Одна привычка» card video (dfddfa
   test('the card link still works: the video does not catch the tap', async ({ page }) => {
     const hub = new HubPage(page, ROUTES.standHub);
     await hub.open();
-    await card(page).scrollIntoViewIfNeeded(); // on small screens the card starts below the fold (iphone-se, galaxy-s9)
+    // on small screens the card starts below the fold (iphone-se, galaxy-s9), and scrolled just into view its middle
+    // sits under the stand panel at the bottom (#tStand): bring it to the middle of the screen
+    await card(page).evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const box = (await card(page).boundingBox())!;
     const hit = await page.evaluate(([x, y]) => (document.elementFromPoint(x, y) as Element | null)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, box.y + box.height / 2]);
     expect(hit, 'the middle of the picture belongs to the card link').toMatch(/odna-privychka/);
