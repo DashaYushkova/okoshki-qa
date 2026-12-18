@@ -1913,5 +1913,59 @@
         "galaxy-s9"
       ]
     }
+  },
+  "3fb526939f83": {
+    "waitsForRelease": [
+      "Офлайн-субботы: bagTab, boardTab, cover, importMerge, passStory, satTab"
+    ],
+    "site": "3fb526939f83",
+    "scope": "affected: tests/subboty ",
+    "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50238995405",
+    "at": "2026-12-18T06:31:38.942Z",
+    "stand": {
+      "verdict": "red",
+      "failed": 6,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [
+        "не досчитали: galaxy-s9"
+      ],
+      "redSuites": {
+        "subboty": [
+          "failed"
+        ],
+        "hub": [
+          "failed"
+        ],
+        "*": [
+          "не досчитали: galaxy-s9"
+        ]
+      },
+      "carried": [
+        "Главная (825cb89): упавшие тесты",
+        "* (825cb89): не досчитали: galaxy-s9"
+      ]
+    },
+    "prod": {
+      "verdict": "red",
+      "failed": 0,
+      "flaky": 0,
+      "knownBugsApproved": [
+        "Б-58"
+      ],
+      "knownBugsNotApproved": [
+        "не досчитали: galaxy-s9"
+      ],
+      "redSuites": {
+        "*": [
+          "не досчитали: galaxy-s9"
+        ]
+      },
+      "carried": [
+        "* (825cb89): не досчитали: galaxy-s9"
+      ]
+    }
   }
 }
