@@ -2,22 +2,19 @@
   "waitsForRelease": [
     "Год с собой: field, merge, openSheet, toast, fillIn (new), fitToast (new), wshMsg (new), wshStory (new)"
   ],
-  "site": "ed829edbedd4",
-  "scope": "affected: tests/god-s-soboy tests/itogi ",
-  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50252039207",
-  "at": "2026-12-18T08:19:35.832Z",
+  "site": "816f2bafeab5",
+  "scope": "affected: tests/god-s-soboy ",
+  "run": "https://github.com/DashaYushkova/okoshki-qa/actions/runs/50257575893",
+  "at": "2026-12-18T08:46:17.535Z",
   "stand": {
     "verdict": "red",
-    "failed": 9,
+    "failed": 0,
     "flaky": 0,
     "knownBugsApproved": [],
     "knownBugsNotApproved": [
       "не досчитали: galaxy-s9"
     ],
     "redSuites": {
-      "god-s-soboy": [
-        "failed"
-      ],
       "subboty": [
         "failed"
       ],
@@ -29,18 +26,16 @@
       ]
     },
     "carried": [
-      "Офлайн-субботы (3fb5269): упавшие тесты",
-      "Главная (3fb5269): упавшие тесты",
-      "* (3fb5269): не досчитали: galaxy-s9"
+      "Офлайн-субботы (ed829ed): упавшие тесты",
+      "Главная (ed829ed): упавшие тесты",
+      "* (ed829ed): не досчитали: galaxy-s9"
     ]
   },
   "prod": {
     "verdict": "red",
     "failed": 0,
     "flaky": 0,
-    "knownBugsApproved": [
-      "П-2"
-    ],
+    "knownBugsApproved": [],
     "knownBugsNotApproved": [
       "не досчитали: galaxy-s9"
     ],
@@ -50,7 +45,7 @@
       ]
     },
     "carried": [
-      "* (3fb5269): не досчитали: galaxy-s9"
+      "* (ed829ed): не досчитали: galaxy-s9"
     ]
   }
 }
